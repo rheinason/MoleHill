@@ -183,6 +183,19 @@ internal static class UiControls
     {
         comboBox.BackgroundColor = UiTheme.InputBackground;
         comboBox.TextColor = UiTheme.InputText;
+        if (comboBox.Loaded)
+            return;
+
+        // Eto's WPF combo writes TextColor into its template's editable text box, which does not exist until
+        // the control loads. Set before then (a panel styles its controls in its constructor) the colour is
+        // lost and the text draws black on the dark field - the terrain picker did. Set it again on load.
+        void ReapplyTextColor(object? sender, EventArgs e)
+        {
+            comboBox.LoadComplete -= ReapplyTextColor;
+            comboBox.TextColor = UiTheme.InputText;
+        }
+
+        comboBox.LoadComplete += ReapplyTextColor;
     }
 
     public static void StyleInput(TextArea textArea)
