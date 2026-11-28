@@ -1,0 +1,12 @@
+nav:
+  - index.md
+  - contours.md
+  - spot-heights.md
+  - spot-slope.md
+  - grade-callout.md
+  - section-cut.md
+  - section-along-curve.md
+  - cross-sections.md
+  - report-table.md
+  - legend.md
+  - markers.md

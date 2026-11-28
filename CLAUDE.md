@@ -8,6 +8,11 @@ with `generate-file-index.ps1`) and the `README.md` in each source folder. `AGEN
 build/test/convention reference. For native Rhino UI work, also follow
 `docs/rhino-live-testing.md`.
 
+**User manual:** `guide/` is the user-facing manual (MkDocs Material, published to GitHub Pages per
+release by `.github/workflows/guide.yml`); `docs/` stays developer documentation. A change to a card's
+labels, rows or a command's prompts/options updates its manual page in the same change. Authoring rules
+and the screenshot capture protocol are in `guide/README.md`.
+
 **Keep the docs current:** for any architectural change (new/removed/renamed source file, new component
 or service, changed pipeline/data flow, or a shifted convention), update the docs in the same change:
 regenerate `docs/file-index.md` via `generate-file-index.ps1`, revise `docs/architecture.md` and the
@@ -271,7 +276,7 @@ When Triangle.NET inserts Steiner points, their Z must be interpolated. Check in
 - **Output layer routing goes through `LayerRole`.** Never hardcode or plumb a layer path for generated output, and never append a suffix to build one. `GeneratedRhinoObject.Role` is `required` and `LayerRoleTable.Path` is never null, so every producer names a destination and every destination resolves — that is what stops output baking onto Rhino's current layer. Appearance (colour, print width, linetype, annotation style, hatch) comes from the same role, so preview and bake cannot drift apart. See `docs/architecture.md` → "Output layer roles". Layers are **per terrain**: the shipped template's root is `MoleHill {terrain}`, resolved through `LayerRoleTable.Build(template, terrainName)`, so never assume a literal `MoleHill::` path, and never rename, copy or delete a terrain's layers by hand — rename/duplicate/delete go through `TerrainLayerRenamer`, `TerrainController.Duplicate.cs` and `TerrainLayerCleanup`. Survey import is decoupled: it writes to a layer tree named after the file, outside every terrain root.
 - **Analyses and annotations are separate content families.** An analysis *evaluates* the terrain (slope, elevation, cut/fill, earthworks, waterflow — the result is a measurement); an annotation *describes* it (contours, spot labels, callouts, sections — the result is drawing). They are peers, like modifiers/markers/objects: separate definition root, registry, type descriptor, JSON family, and collection on `TerrainDefinition`. Never add a member to one that only the other needs. The parameter vocabulary and the schema row builder are deliberately **not** separate: every family declares its card rows as `ParameterDescriptor<TDefinition>` and renders them through one generic `BuildSchemaRow`. The type parameter is what keeps the families apart — an analysis accessor cannot be handed an annotation — so they cannot be mixed and cannot drift. Annotations have **no** terrain-level visibility flag — an annotation is the drawing, so the per-card `IsEnabled` checkbox is the only control; `ShowAnalysisOutputs` governs analyses alone and must never gate annotation output. `ITerrainContentItem` is identity-only scaffolding, not a shared base. See `docs/architecture.md` → "Analysis vs annotation".
 - **Zone cards**: no GroupBox border — `CreateZoneGroup` returns a plain `Panel`. Same for modifier cards.
-- **Source editor buttons**: `Sel` replaces input objects; `Layers` replaces input layers (not additive — tooltips clarify).
+- **Source editor pills**: **Objects** (reads `N Obj` once set) edits the input object set; **Layers** replaces input layers (not additive — tooltips clarify).
 - **Zone layer editor**: `Use Current` · `▾` · `Clear` — consistent with all other layer assignment patterns.
 - **Modifier name**: editable `TextBox` (collapsed state shows read-only bold label).
 - **"Priority by elevation"**: checkbox on zone cards (was "Use input Z").

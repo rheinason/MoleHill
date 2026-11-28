@@ -38,6 +38,10 @@ relevant folder `README.md`, and update `CLAUDE.md`/`AGENTS.md` when conventions
   MSB3027) even after a clean compile — judge a build by `error CS`, not the copy error.
 - Grading is always watertight 2.5D (no holes/spikes); see the tier cascade in `docs/architecture.md`.
 
+The user manual lives in `guide/` (MkDocs Material; `guide/README.md` has the page template,
+vocabulary and screenshot protocol). Keep a card's or command's manual page in step with its labels,
+rows, prompts and options in the same change.
+
 ## Build, Test, and Development Commands
 - `dotnet restore MoleHill.sln`: restore NuGet dependencies.
 - `dotnet build MoleHill.sln`: build all projects in Debug.

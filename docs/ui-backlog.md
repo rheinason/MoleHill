@@ -958,6 +958,42 @@ actually exercised, including any native checks that could not run.
 Not exercised: the mouse drag gesture itself (scripted input only), and screen-reader names (Eto exposes no
 automation names to set).
 
+### UI-R7 — Found while writing the user manual (2026-11-28) — open
+
+Writing one manual page per card and command (`guide/`) read every label, row and default. Each item
+below was checked in code; agent claims that did not survive the check (Retopo Crease Angle help, In-Situ
+Stair accent) were dropped. None is fixed yet. The manual describes today's behaviour, and the `verify`
+markers in `guide/docs/` name the page to update when an item is fixed.
+
+- **H1 — Legacy markers have no card.** Elevation/slope markers became Spot Heights / Spot Slope
+  annotations, but `terrain.Markers` from old documents still builds (Markers layer), and no schema step
+  converts them and no panel card shows them. Users cannot edit or remove them except through the layer
+  tree. Add a `TerrainSchemaMigrations` step turning each marker into the equivalent Spot card, then retire
+  the marker build path.
+- **H2 — Bake does nothing, silently, when the terrain's eye is off.** `BakeTerrainCore` returns on
+  `!terrain.IsVisible` with no status message. Either bake anyway or say why in Status.
+- **H3 — Grade Pad primary slope is named opposite ways.** The panel card's main slope is **Fill Slope**
+  with **Cut Slope** as the override; the Grasshopper Grade Pad's main slope **Slope Angle** is the cut
+  slope, with **Fill Slope** as the override. Pick one reading.
+- **H4 — Grade Pad `LockCurves` has no card row.** The build reads it (`CombinePadLockCurves`) but nothing
+  in the panel sets it. Either expose it or document where locks come from.
+- **H5 — Add menus disagree.** Add Modifier / Analysis / Annotation open the searchable list; Zones uses a
+  plain context menu whose first item **Add Zone** repeats its own button's name. The modifier list is flat,
+  ordered by `SortOrder`, with ties (Simplify = Add Geometry = 1; Retopo = Sculpt = Displace = Retaining
+  Wall = 4), so its order within a tie is arbitrary. Consider groups (base, shape, grading) or unique orders.
+- **H6 — Missing help text:** Grade Pad **Boundaries**, In-Situ Stair **Wall Curves** and **Reference**.
+- **H7 — In-Situ Stair uses the Grade Path icon** (`IconName => "ModGradePath"`); Sculpt has no
+  `AccentArgb` (neutral), unlike every other modifier.
+- **H8 — Section cards store colours nothing reads.** Cut/fill colour, opacity and hatch fields on the
+  section definitions have no row and the layer roles decide the look. Remove them (schema step) or wire them.
+- **H9 — Units rows vs the slope preference.** Spot Slope and Report Table carry a per-document **Units**
+  row; `mhExportTerrainReport` follows the per-user slope preference instead. Decide which governs.
+- **H10 — Cross-Sections has two station-label rows** (**Station Labels** in plan, **Distance Labels** in
+  the drawing); rename one so they read as different things.
+- **H11 — Grasshopper slopes are degrees only** while the panel accepts any typed unit; the Slope Analysis
+  component takes an integer **Unit** (0 ratio, 1 percent, 2 degrees, 3 promille). Consider the panel's
+  `SlopeInput` parsing for GH slope inputs.
+
 ## Polish deferred by the user
 
 ### UI-P1 — Button captions still look too high — **closed 2026-11-23 by measurement**

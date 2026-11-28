@@ -1,0 +1,19 @@
+nav:
+  - index.md
+  - Base geometry:
+      - triangulate.md
+      - add-geometry.md
+  - Mesh:
+      - simplify.md
+      - remesh.md
+      - retopo.md
+      - smooth.md
+      - sculpt.md
+      - displace.md
+      - project-to.md
+  - Grading:
+      - grade-pad.md
+      - grade-path.md
+      - grade-line.md
+      - retaining-wall.md
+      - in-situ-stair.md

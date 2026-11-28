@@ -55,3 +55,7 @@ screenshots/
 *.3dmbak
 *.3dm.rhl
 /.local-data/
+
+# User guide build output
+/.venv-guide/
+/guide/site/
