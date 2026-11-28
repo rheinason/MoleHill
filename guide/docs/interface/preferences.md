@@ -48,7 +48,6 @@ Three things are stored in your Windows user profile rather than the document:
 - **Field code tables** for [`mhImportSurveyPoints`](../commands/mhimportsurveypoints.md), in
   `field-codes.json` in the same folder, edited with
   [`mhEditFieldCodes`](../commands/mheditfieldcodes.md).
-
 - **Saved colour ramps** (from the **Save** button on a colour ramp), in `color-ramps.json` in the same folder.
 
 The curve inspector also remembers its rule thresholds between sessions.

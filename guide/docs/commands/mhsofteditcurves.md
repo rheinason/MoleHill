@@ -16,7 +16,7 @@ Moves a group of curves with a soft falloff, like a proportional edit: points ne
 
 1. At **Select curves to soft edit**, select the curves and press ++enter++.
 2. At **Select base point**, click the centre of the edit.
-3. At **Select radius for falloff or press Enter <value>**, click to set the radius, type it, or press ++enter++ to keep the remembered value. The first default is 10 metres, converted to model units.
+3. At `Select radius for falloff or press Enter <value>`, click to set the radius, type it, or press ++enter++ to keep the remembered value. The first default is 10 metres, converted to model units.
 4. At **Select offset direction and magnitude**, move and click. A preview shows the edited curves. Options can be changed before the click.
 
 ## Options

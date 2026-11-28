@@ -25,7 +25,7 @@ Mode
 :   Where the merged points go. Choices: `ByDistance`, `AtCenter`, `First`, `Last`. Default `AtCenter`. `First` and `Last` use the first or last picked point.
 
 Distance
-:   Shown only when Mode is `ByDistance`. Model units. Default is the document's tolerance. <!-- verify: exact ByDistance grouping rule (points within Distance of each other are merged) is inferred from the option name, not read from the merge kernel --> Points closer than this are merged.
+:   Shown only when Mode is `ByDistance`. Model units. Default is the document's tolerance. Points closer than this are merged. <!-- verify: ByDistance grouping rule is inferred from the option name, not read from the merge kernel -->
 
 ## Results
 
