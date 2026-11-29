@@ -6,7 +6,7 @@ The **Modifiers** tab is a stack drawn bottom to top, in the order it is applied
 [Triangulate](../modifiers/triangulate.md) card at the bottom makes the base surface; each card above it
 receives the **incoming mesh** produced by everything below and passes a changed mesh up.
 
-<!-- shot: concepts/build-stack-order | Modifiers tab with Triangulate (bottom), Grade Pad, Remesh, Smooth cards; arrow annotation "applied first -> last" running bottom to top -->
+![The modifier stack with Triangulate at the bottom and Grade Pad, Remesh and Smooth above it, and an arrow reading applied first to last.](../images/concepts/build-stack-order.webp){ .screenshot }
 
 Order therefore matters. A Remesh below a Grade Pad evens out triangles before the pad is cut in; above it,
 it re-evens the graded result. Drag a card by its grip to change the order and the terrain rebuilds.

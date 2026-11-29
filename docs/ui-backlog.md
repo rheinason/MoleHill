@@ -1014,6 +1014,11 @@ markers in `guide/docs/` name the page to update when an item is fixed.
   colour override is ticked (seen live 2026-11-28).
 - **H19 — Grid spot labels drop near batters**: Spot Heights on a 20 m grid lost one label near a pad batter,
   and Spot Slope skipped labels over the flat pad (seen live 2026-11-28; may be intended filtering).
+- **H20 — Tab labels clip between widths.** The five tab labels show only from about 540 px; at 500 px
+  "Zones" and "Analysis" clipped to "Zon" and "Ana" (seen live 2026-11-29, despite the earlier fix noted in
+  `MoleHillPanel.Tabs.cs`). Below that they are icon-only, which is fine.
+- **H21 — Grasshopper Grade Pad fans around pad corners** on a sparse (12-point) terrain: very dense
+  triangle fans at each corner (seen live 2026-11-29).
 
 ## Polish deferred by the user
 

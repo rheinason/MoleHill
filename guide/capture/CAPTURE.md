@@ -132,6 +132,23 @@ A single image: `python guide/capture/compose.py <scratch>/<slug>.png guide/docs
 
 ## Field notes (from the first capture run)
 
+- **Never use `CopyFromScreen`.** It copies whatever is on the physical screen, and one run captured the
+  owner's terminal with private text in it. Capture only through `ViewCapture` (viewports) or
+  `PrintWindow` on a window handle owned by the slot PID (panels, forms, popups, the Grasshopper editor).
+  A WPF drop-down can be opened for a shot with `ControlObject.IsDropDownOpen = true`.
+- **A panel capture right after a state change is stale.** Change state in one `run_csharp` call, then in
+  a separate call resize the capture form by ±1 px and capture.
+- Park the capture form at x ≤ 2600; past the screen edge it renders black.
+- `doc.Layers.Add("A::B")` makes one layer literally named `A::B`; create the child with `ParentLayerId`.
+- `run_csharp` scripts print with `Console.WriteLine` (a `return` does not compile). MoleHill's internal
+  types are not visible at compile time: use reflection, and build the `Action<TerrainDefinition>` that
+  `MutateTerrain` takes with a `System.Linq.Expressions` lambda.
+- Card sections and tab clicks: invoke the protected `OnMouseDown` with a primary-button `MouseEventArgs`
+  on the `SectionHeader` (or the tab control) - with `SectionExpansionPreference.Writer` nulled around it.
+- Grasshopper: place the graph with `g1_apply_graph` (`Src` = `""` for params and sliders; keys only within
+  one call), set persistent data on Point/Curve params through `Grasshopper.Instances`, fit the canvas with
+  `Viewport.Zoom` and `MidPoint`, then `PrintWindow` the `DocumentEditor` handle.
+
 - `SetCameraLocations(target, camera)` takes the **target first**; swapping them flips the view.
 - `ZoomBoundingBox` frames loosely; give wide drawings (report tables, cross-section grids) a larger box and
   capture at 2000-3000 px wide so their text stays legible. Capture 3D viewports at least 1600 px wide

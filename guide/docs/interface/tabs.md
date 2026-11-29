@@ -1,14 +1,14 @@
 # Tabs
 
 Below Terrain Settings and Status, the panel has five tabs. Each tab holds one kind of
-[card](cards.md) and answers one question about the terrain. Hover a tab for its one-line purpose; this is also how you read the name when the panel is too narrow
+[card](cards.md) and answers one question about the terrain. The strip shows labels only when the panel is wide enough for all five (roughly 540 px or more); narrower, it shows icons only. Hover a tab for its one-line purpose; this is also how you read the name when the panel is too narrow
 for labels.
 
 !!! reference "Reference"
     Panel
     :   **Modifiers** · **Objects** · **Zones** · **Analysis** · **Annotation**
 
-<!-- shot: interface/tab-strip | The five-tab strip at default width with Modifiers selected, and again at 240 px wide showing icons only; two crops side by side -->
+![The five-tab strip with labels at a wide panel width and with icons only at 240 pixels.](../images/interface/tab-strip.webp){ .screenshot }
 
 | Tab | Purpose | What its cards are |
 |-----|---------|--------------------|

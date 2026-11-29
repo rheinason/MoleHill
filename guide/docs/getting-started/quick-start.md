@@ -10,7 +10,7 @@ draw the whole scene yourself with a few Rhino commands.
     Every number below is in **metres**. If you work in another unit, set the document to metres for this
     tutorial (**File ‣ Properties ‣ Units**), or scale the numbers to suit.
 
-<!-- shot: getting-started/qs-finished | The finished tutorial scene: shaded terrain with graded pad and path, contours and spot heights, panel docked at the right showing the stack; viewport + panel -->
+![The finished tutorial terrain in plan with contours and spot heights, beside the MoleHill panel showing the modifier stack.](../images/getting-started/qs-finished.webp){ .screenshot }
 
 ## Part 1: Draw the scene
 
@@ -58,15 +58,16 @@ Still on `Design`:
 - **Pad.** Use `_Polyline` with **Close** to draw a rectangle through (50, 55, 15), (70, 55, 15),
   (70, 75, 15) and (50, 75, 15). The Z of a pad curve is the finished level of the pad: 15 m. The
   ground there is lower at one corner and higher at another, so the pad will need both cut and fill.
-- **Path.** Use `_Polyline` through (0, 15, 10.9), (40, 20, 11.2) and (80, 15, 11.5). This is the
-  centreline of a road; its Z is the finished road height.
+- **Path.** Use `_Polyline` through (8, 15, 10.9), (40, 20, 11.2) and (72, 15, 11.4). This is the
+  centreline of a road; its Z is the finished road height. It stops short of the terrain border so its
+  side slopes have ground to meet at both ends.
 
 ### Draw a zone area
 
 Switch to the `Zones` layer and draw a closed rectangle through (0, 0, 0), (40, 0, 0), (40, 45, 0) and
 (0, 45, 0). It marks a garden area for later.
 
-<!-- shot: getting-started/qs-drawn | Rhino Perspective viewport showing only the drawn input: 12 points, breakline, pad rectangle, path polyline and zone rectangle on three layers, no terrain yet -->
+![The Rhino perspective viewport showing the twelve points, breakline, pad rectangle, path polyline and zone rectangle on three layers, with no terrain yet.](../images/getting-started/qs-drawn.webp){ .screenshot }
 
 You should see 12 points and four curves floating in the viewport, and no surface yet.
 
@@ -82,7 +83,7 @@ The MoleHill panel opens, a new terrain is selected, and a mesh appears in the v
 **Breaklines**. The panel's **+** button (tooltip: *Create a new terrain*) does the same from the panel.
 With nothing selected, both create an empty terrain that you fill in by hand, as in the next part.
 
-<!-- shot: getting-started/qs-first-terrain | Viewport with the first terrain mesh shaded and wires visible, panel at right with toolbar and the collapsed Triangulate card at the bottom of the Modifiers stack -->
+![The first terrain mesh with wires visible beside the panel toolbar and the collapsed Triangulate card.](../images/getting-started/qs-first-terrain.webp){ .screenshot }
 
 ### Read the panel
 
@@ -105,7 +106,7 @@ be removed. It is where the ground's source geometry is assigned. Click its head
 You see the rows **Points**, **Contours** and **Breaklines**, then closed sections for
 **Additional Sources**, **Boundaries** and **Settings**.
 
-<!-- shot: getting-started/qs-triangulate-card | Triangulate card expanded: Points row shows "12 Obj", Breaklines shows "1 Obj", Contours empty, Additional Sources/Boundaries/Settings collapsed -->
+![The expanded Triangulate card with 12 point objects and 1 breakline object assigned and the Additional Sources, Boundaries and Settings sections closed.](../images/getting-started/qs-triangulate-card.webp){ .screenshot }
 
 ### Objects and Layers
 
@@ -157,7 +158,7 @@ to meet the ground.
 
 The terrain rebuilds with a flat pad at 15 m and sloped sides.
 
-<!-- shot: getting-started/qs-grade-pad | Viewport close-up of the graded pad with batter slopes; Grade Pad card expanded beside it with Boundaries "1 Obj", Fill Slope, Cut Slope, Max Distance, Grade Through Breaklines rows -->
+![A close-up of the graded pad with batter slopes beside the expanded Grade Pad card showing its slopes, Max Distance and Grade Through Breaklines rows.](../images/getting-started/qs-grade-pad.webp){ .screenshot }
 
 !!! note
     The stack is applied from the bottom up: Triangulate first, then each card above it in turn. The
@@ -186,7 +187,7 @@ slope in the panel redisplays. This is a personal preference, stored with your R
 the document.
 <!-- verify: the Terrain Settings card is expanded by default and the dropdown shows these four entries (label text derived from code: Name + Suffix; Ratio is special-cased) -->
 
-<!-- shot: getting-started/qs-slope-units | Terrain Settings card expanded with the Slope Units dropdown open showing the four unit choices -->
+![The Terrain Settings card with the Slope Units dropdown open showing Percent, Promille, Ratio and Degrees.](../images/getting-started/qs-slope-units.webp){ .screenshot }
 
 ## Part 5: Grade a path
 
@@ -199,7 +200,7 @@ A **Grade Path** grades a road or path along a centreline.
 The terrain gains a level strip that follows the centreline's height, with batters to each side. The
 centreline's Z is the finished surface of the road.
 
-<!-- shot: getting-started/qs-grade-path | Viewport showing the graded path cutting across the slope with batters; Grade Path card expanded with Centerlines "1 Obj", Width 4, slope rows -->
+![The graded path cutting across the slope with batters beside the expanded Grade Path card showing Centerlines, Width 4 and the slope rows.](../images/getting-started/qs-grade-path.webp){ .screenshot }
 
 **Variable Width** lets you draw width-edge curves instead of using a constant width. That is covered on
 the [Grade Path](../modifiers/grade-path.md) page.
@@ -216,7 +217,7 @@ Analyses evaluate the terrain without changing it. Open the **Analysis** tab.
 The card has a **Units** choice (Percent, Promille, Ratio, Degrees) for the colour range, a colour ramp
 you can drag, and a result row **Min / Avg / Max** after the build.
 
-<!-- shot: getting-started/qs-slope-analysis | Viewport with terrain coloured by slope; Analysis tab with the Slope card expanded showing Units, the colour ramp, and the Min / Avg / Max result row -->
+![The terrain coloured by slope beside the Slope analysis card with its Units, colour ramp and Min / Avg / Max result row.](../images/getting-started/qs-slope-analysis.webp){ .screenshot }
 
 The eye in the **Analysis** tab header toggles analysis colours on and off.
 
@@ -229,7 +230,7 @@ The eye in the **Analysis** tab header toggles analysis colours on and off.
 The terrain is now coloured by depth of cut and fill, and the card reports **Cut / Fill / Net** volumes.
 Tick **Balance Line** to draw the line where cut meets fill.
 
-<!-- shot: getting-started/qs-cut-fill | Terrain coloured by cut/fill around the pad and path; Cut / Fill card showing the Cut / Fill / Net row and Balance Line ticked -->
+![The terrain coloured by cut and fill with the balance line, beside the Cut / Fill card showing Balance Line ticked and the Cut / Fill / Net row.](../images/getting-started/qs-cut-fill.webp){ .screenshot }
 
 Only one analysis colours the terrain at a time. The card badges tell you which is in **Preview**; turn
 the others off with their checkbox.
@@ -247,7 +248,7 @@ Annotations describe the terrain as drawing: contours, labels and so on. Open th
 
 Contour curves appear on the terrain at every metre, with every fifth level major.
 
-<!-- shot: getting-started/qs-contours | Plan view of the terrain with 1 m contours, major contours labelled; Contours card with Interval 1, Major Every 5, Label Contours ticked -->
+![A plan view of the terrain with 1 m contours and labels beside the Contours card.](../images/getting-started/qs-contours.webp){ .screenshot }
 
 ### Spot Heights
 
@@ -257,7 +258,7 @@ Contour curves appear on the terrain at every metre, with every fifth level majo
 
 Elevation labels appear on a regular grid, each on the terrain surface.
 
-<!-- shot: getting-started/qs-spot-heights | Plan view with a 20 m grid of spot-height labels over the terrain and contours; Spot Heights card with Placement Grid and Grid Spacing 20 -->
+![A plan view with a 20 m grid of spot heights over the contours beside the Spot Heights card set to Grid placement.](../images/getting-started/qs-spot-heights.webp){ .screenshot }
 
 Generated text takes its size from the terrain's annotation style, so labels read correctly at your plot
 scale. See [Annotation](../annotation/index.md).
@@ -275,7 +276,7 @@ A **zone** is a named area of the terrain with its own colour and its own area q
 The terrain is split along the rectangle, and the zone gets its own colour swatch. The **Terrain** and
 **Zones** buttons beside the heading switch the viewport between the whole terrain and the zone meshes.
 
-<!-- shot: getting-started/qs-zones | Viewport with the Garden zone coloured differently from the terrain; Zones tab with the Garden card expanded showing Zone Area and the Plan area / Surface area rows -->
+![The Garden zone shown in the Zones view beside the Zones tab with the Garden card expanded and its Plan area and Surface area results.](../images/getting-started/qs-zones.webp){ .screenshot }
 
 The **Add Zone** menu also offers **From Layers...**, which creates one zone per layer you pick. See
 [Zones](../zones/index.md).

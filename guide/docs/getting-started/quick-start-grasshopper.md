@@ -21,7 +21,7 @@ read Parts 1 and 2 first: you reuse the same scene.
 The **Mesh** output (`M`) is the terrain. Preview it in the viewport. **Vertices** (`V`) and
 **Face Count** (`F`) are also provided.
 
-<!-- shot: getting-started/gh-tin-surface | Grasshopper canvas: Point and Curve parameters wired to a TIN Surface component, with the Mesh output previewed in the Rhino viewport behind -->
+![A Grasshopper canvas with Points and Breakline parameters wired to a TIN Surface component, beside the previewed TIN mesh in the Rhino viewport.](../images/getting-started/gh-tin-surface.webp){ .screenshot }
 
 **Boundary** (`D`) takes a closed curve that limits the terrain. **Tolerance** (`T`), **Max Edge** (`L`),
 **Max Angle** (`A`) and **Slope Limit** (`S`) control how the border of the mesh is trimmed. With the
@@ -47,7 +47,7 @@ override. Check which side you are setting when you move between the two.
 The outputs are the graded **Mesh**, and **Cut Volume**, **Fill Volume** and **Net Volume** (cut minus
 fill, so positive means net cut). Connect a **Panel** to the volumes to read them.
 
-<!-- shot: getting-started/gh-grade-pad | Canvas with Grade Pad connected to TIN Surface, two sliders on Slope Angle and Fill Slope, and Panels showing Cut / Fill / Net volumes; the graded pad visible in the viewport -->
+![A Grasshopper canvas with TIN Surface feeding Grade Pad, two angle sliders and three panels showing cut, fill and net volumes, beside the graded pad in the viewport.](../images/getting-started/gh-grade-pad.webp){ .screenshot }
 
 ## 3. Colour by slope
 
@@ -58,7 +58,7 @@ fill, so positive means net cut). Connect a **Panel** to the volumes to read the
 
 **Colored Mesh** is the result. **Slopes**, **Min**, **Max** and **Average** report the numbers.
 
-<!-- shot: getting-started/gh-slope-analysis | Canvas with Slope Analysis fed by Grade Pad, Unit set to 1; viewport showing the slope-coloured mesh -->
+![A Grasshopper canvas with Grade Pad feeding Slope Analysis with Unit set to 1, beside the slope-coloured mesh in the viewport.](../images/getting-started/gh-slope-analysis.webp){ .screenshot }
 
 ## 4. Bake it
 
@@ -70,14 +70,17 @@ bakes what the graph produced; it does not use the MoleHill panel's bake or its 
 A terrain you have built in the Rhino panel, with all its modifiers, can feed a graph.
 
 1. From the **Terrain** panel place **MoleHill Terrain Snapshot**.
-2. Leave its **Terrain** input (`T`) empty to read the terrain currently selected in the panel, or enter a
-   terrain's name to read a specific one.
+2. Right-click the component and choose **Follow panel selection** to read the terrain currently selected
+   in the panel, or choose a terrain from the list to bind to that one. A freshly placed Snapshot has
+   neither chosen and shows a warning ("Choose a MoleHill terrain from the component menu or supply the
+   Terrain text input") until you pick one. You can also feed a terrain name to its **Terrain** input
+   (`T`).
 
 Its **Terrain** output is a MoleHill Terrain. The other outputs give **Name**, **Revision**,
 **Diagnostics**, **Key**, **Unit System** and **Status**. The snapshot updates when the panel's terrain
 finishes a build. It never delivers a preview build, so what the graph receives is always a final result.
 
-<!-- shot: getting-started/gh-terrain-snapshot | Canvas with MoleHill Terrain Snapshot wired to Deconstruct Terrain and a Panel showing Name/Status; the panel terrain visible in the Rhino viewport -->
+![A Grasshopper canvas with Terrain Snapshot wired to Deconstruct Terrain and panels reading Site and Current, beside the panel terrain in the viewport.](../images/getting-started/gh-terrain-snapshot.webp){ .screenshot }
 
 Wire the **Terrain** output to the **Terrain** input (`T`) of a **Grade Pad**, **Grade Path**,
 **Retaining Wall** or another MoleHill component to keep working on it in the graph; the **Mesh** input

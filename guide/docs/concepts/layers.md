@@ -7,18 +7,27 @@ Preview and bake use the same answer, so they cannot disagree.
 ## Per-terrain layer root
 
 Layers are per terrain. In the default template the root is `MoleHill {terrain}`, where the terrain's
-name is filled in, so a terrain called *Site* uses layers under `MoleHill Site`. Two sub-branches matter:
+name is filled in, so a terrain called *Site* uses layers under `MoleHill Site`. The shipped template
+has no separate `Input` and `Output` branches; every kind of layer is a direct child of the root:
 
-`MoleHill Site::Input`
-:   Where you keep the geometry the terrain reads, such as breaklines, spot points and zone curves. You
-    may watch these layers as sources.
+`MoleHill Site::Inputs`
+:   Sub-layers for geometry you draw for the terrain to read: **Spots**, **Contours**, **Breaklines** and
+    **Boundary**. You may watch these layers as sources.
 
-`MoleHill Site::Output`
-:   Where generated output goes: **Terrain**, **Auxiliary**, **Annotation**, **Zones**, **Scatter**, and
-    beneath them more specific layers such as walls, contours (major and minor), waterflow, catchments,
-    ponding, labels, legend, report table and sections.
+`MoleHill Site::Features`
+:   Sub-layers **Walls**, **Pads** and **Paths** for design geometry.
 
-<!-- shot: concepts/layer-tree | Rhino Layers panel showing MoleHill Site with Input and Output branches expanded, a few output sub-layers -->
+`MoleHill Site::Terrain`, `::Zones`, `::Scatter`
+:   Where the terrain mesh, the split zone meshes and scattered objects go.
+
+`MoleHill Site::Auxiliary`
+:   Grading and wall by-products (**Walls**, **Grading**, **Layer**).
+
+`MoleHill Site::Annotation`
+:   Generated drawing, with more specific layers beneath it such as contours (major and minor),
+    waterflow, labels, markers and sections.
+
+![Rhino Layers panel with the MoleHill Site layer tree expanded to show the Inputs, Features and Auxiliary branches and the Terrain, Scatter and Zones layers.](../images/concepts/layer-tree.webp){ .screenshot }
 
 Do not rename, copy or delete a terrain's layers by hand. Rename the terrain, duplicate it, or delete it
 from the [toolbar](../interface/toolbar.md) and its layers follow; empty layers are cleaned up when a
@@ -35,7 +44,7 @@ A layer template is a named tree of layers with a colour and print width for eac
 column that says which role lands on which layer. The shipped template is **MoleHill Terrain**. The
 document keeps its own copy of the template it uses, so it looks the same on another machine.
 
-<!-- shot: concepts/layer-template-editor | Layer Templates dialog with the MoleHill Terrain template, a layer selected, Color / Print Color / Print Width / Receives fields visible -->
+![The Layer Templates dialog with the MoleHill Terrain template and the Terrain layer selected, showing Color, Print Color, Print Width and Receives.](../images/concepts/layer-template-editor.webp){ .screenshot }
 
 [`mhEditLayerTemplates`](../commands/mheditlayertemplates.md)
 :   Opens the Layer Templates editor (also **Edit…** in [Terrain Settings](../interface/settings.md)).

@@ -8,7 +8,7 @@ It is for landscape architects, civil and site designers, architects and anyone 
 "what does the ground look like, and what happens to it when I put a pad, a road or a wall here?"
 without leaving Rhino. A free Grasshopper companion ships in the same package for graph-driven work.
 
-<!-- shot: getting-started/overview | A finished example terrain in the viewport (shaded, contours and a graded pad and path) with the MoleHill panel docked on the right; both panel and viewport in frame -->
+![A finished example terrain with a graded pad and path, contours and spot heights in the viewport, and the MoleHill panel showing the modifier stack beside it.](../images/getting-started/overview.webp){ .screenshot }
 
 ## What you can do with it
 

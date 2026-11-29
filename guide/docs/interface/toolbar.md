@@ -7,7 +7,7 @@ the terrain picker. It has two rows.
     Panel
     :   Top of the MoleHill panel
 
-<!-- shot: interface/toolbar | Top two rows of the panel, default width, two terrains in the document, picker closed, Live ticked; crop to the toolbar only -->
+![The top two rows of the panel: terrain picker, create, duplicate, delete and more buttons, then Rebuild, Reset Build, Live, Bake, visibility and lock.](../images/interface/toolbar.webp){ .screenshot }
 
 ## Row 1: the terrain
 

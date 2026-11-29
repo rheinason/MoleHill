@@ -35,7 +35,7 @@ Bug reports with a way to reproduce them are the most useful thing you can send.
 6. If a build failed or misbehaved, click **Copy Log** in the **Status** card and paste the build log
    into the issue.
 
-<!-- shot: getting-started/status-card | Status card expanded showing the Copy Log and Copy Case buttons, with a short build log visible -->
+![The expanded Status card showing grading diagnostics, the start of the build log and the Copy Log and Copy Case buttons.](../images/getting-started/status-card.webp){ .screenshot }
 
 A small example that shows the problem is worth more than a description. A terrain of a dozen points
 that reproduces a fault is easier to fix than a survey of a hundred thousand.

@@ -8,7 +8,7 @@ document, except **Slope Units**, which is a personal preference.
     Panel
     :   MoleHill panel ‣ **Terrain Settings**
 
-<!-- shot: interface/terrain-settings | Terrain Settings card expanded at default width with every row visible, Output Layers row showing the template name "MoleHill Terrain" -->
+![The Terrain Settings card expanded with every row visible and Output Layers showing MoleHill Terrain.](../images/interface/terrain-settings.webp){ .screenshot }
 
 ## Display
 

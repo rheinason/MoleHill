@@ -10,7 +10,7 @@ anything you want to colour, assign to a layer, measure or plant into separately
 Zones are drawing and measurement, not modelling. They do not move any ground. To change the ground
 under an area, use a [modifier](../modifiers/index.md) such as [Grade Pad](../modifiers/grade-pad.md).
 
-<!-- shot: zones/tab-overview | Zones tab with three zone cards (Paving, Lawn, Beds) in the viewport split view, panel docked at default width -->
+![The Zones tab with three zone cards, Paving, Lawn and Beds, beside the split zone meshes in the viewport.](../images/zones/tab-overview.webp){ .screenshot }
 
 ## Usage
 
@@ -73,7 +73,7 @@ The swatch tooltip tells you which applies: "Zone color, taken from its source l
 override color." or "Zone color override. Click to change it or revert to the source-layer color."
 
 Each zone mesh is named after its zone, and a zone made of several separate pieces is numbered "Zone",
-"Zone 2" and so on. The meshes are placed on output layers under `Output::Zones`, with the zone's own
+"Zone 2" and so on. The meshes are placed on output layers under the terrain's `Zones` layer (for example `MoleHill Site::Zones`), with the zone's own
 input layer path appended, so the document's zone layers mirror the layers you drew the zones on. How
 output layers are named and coloured is set in the terrain's layer template.
 

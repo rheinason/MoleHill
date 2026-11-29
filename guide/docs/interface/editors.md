@@ -7,7 +7,7 @@ the same way on every card.
     Panel
     :   Any card ‣ a row
 
-<!-- shot: interface/editor-sources | A Sources row (Boundaries) with 2 objects and 1 layer assigned, plus the Layers popover open showing Find a layer... and one watched layer with Remove -->
+![A Sources row with 2 objects and 1 layer assigned and the Layers popover open showing the find box and a watched layer with Remove.](../images/interface/editor-sources.webp){ .screenshot }
 
 ## Sources
 
@@ -98,7 +98,7 @@ layer's colour.
 Analysis cards that colour the terrain (slope, elevation, cut/fill and others) carry a colour ramp
 editor that doubles as the legend.
 
-<!-- shot: interface/editor-colour-ramp | Slope analysis card, Mapping section: ramp bar collapsed with histogram, then expanded with stop table and the Presets / Save buttons -->
+![The Slope card mapping section with the colour ramp collapsed over its histogram, and expanded to show the stop table and the Presets and Save buttons.](../images/interface/editor-colour-ramp.webp){ .screenshot }
 
 Collapsed, it is a legend: a histogram of the terrain's values over the ramp, with tick labels. Click the
 ramp, or **Edit ramp**, to unfold it. Handles appear on the same bar and a table of stops appears below,

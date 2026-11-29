@@ -11,7 +11,7 @@ only sees ordinary viewport geometry until you [bake](../concepts/preview-and-ba
     Panel
     :   Rhino's panel list ‣ **MoleHill**
 
-<!-- shot: interface/panel-overview | Whole MoleHill panel docked at its default width, light theme, one terrain with Triangulate + Grade Pad + Remesh cards on the Modifiers tab, Terrain Settings open, Status collapsed; numbered callouts 1-5 for toolbar, Terrain Settings, Status, tab strip, card stack -->
+![The whole MoleHill panel with numbered callouts for the toolbar, Terrain Settings, Status, tab strip and card stack.](../images/interface/panel-overview.webp){ .screenshot }
 
 ## Layout
 

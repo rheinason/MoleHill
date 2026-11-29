@@ -8,7 +8,9 @@ once you can read one you can read them all.
     Panel
     :   Any tab ‣ a card
 
-<!-- shot: interface/card-anatomy | One expanded Grade Pad card at default width, with numbered callouts on: accent strip, grip, disclosure arrow, enable checkbox, type icon, name box, status word, duplicate and delete buttons, summary line, a section heading, a result row -->
+Callouts 1-9 and 10-12 are on two cards because a Grade Pad card has no status word, section heading or result row; the Slope analysis card on the right carries those three.
+
+![A Grade Pad card and a Slope analysis card with numbered callouts on the accent strip, grip, arrow, enable box, icon, name, duplicate, delete, summary line, status word, section heading and result row.](../images/interface/card-anatomy.webp){ .screenshot }
 
 ## Header
 

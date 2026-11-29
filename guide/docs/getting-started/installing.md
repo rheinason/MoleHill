@@ -44,7 +44,7 @@ keep a copy of important files before updating or trying a beta.
 Run the command `mhPanel`. The MoleHill panel opens docked in Rhino. You can also open it from
 Rhino's **Panels** list, where it is named **MoleHill**, and dock it like any other panel.
 
-<!-- shot: getting-started/panel-docked | Rhino window with the MoleHill panel docked on the right, empty document, "No terrain" state; full window -->
+![The Rhino window with the MoleHill panel docked at the right of an empty document, showing the empty "Create a terrain to start" state.](../images/getting-started/panel-docked.webp){ .screenshot }
 
 `mhCreateTerrain` also opens the panel, after creating a terrain from your current selection. See
 the [Quick Start](quick-start.md).
