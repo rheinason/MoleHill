@@ -6,7 +6,7 @@ An analysis never changes the terrain. It reads the finished mesh and gives back
 as colour painted on the terrain, as a few figures on its card, or as drawn lines such as water paths
 and catchment boundaries.
 
-<!-- shot: analysis/tab-overview | Analysis tab with a Slope card (Preview badge) above a Cut / Fill card (Enabled badge), terrain coloured by slope with the legend visible -->
+![The Analysis tab with a Slope card in Preview above a Cut / Fill card, beside the terrain coloured by slope with its legend.](../images/analysis/tab-overview.webp){ .screenshot }
 
 ## Analysis and annotation
 
@@ -79,13 +79,14 @@ the coloured terrain and the plain one while presenting. It does not hide annota
 
 ## Colour ramps
 
-Every card that paints the terrain by a measured value has a **Colour** block. The ramp is its own
-legend and its own editor.
+Every card that paints the terrain by a measured value has a colour ramp block, headed with the
+measure (for example **Slope**). The ramp is its own legend and its own editor. Click the heading to
+open or close the block.
 
-<!-- shot: analysis/colour-ramp-open | Colour block of a Slope card with Edit ramp open: stops, Linear/Stepped/Constant segments, Interval, Auto-fit range, Min and Max, histogram visible -->
+![A Slope card with its colour ramp open in Stepped mode, showing stops, the Interval, Auto-fit range, Min and Max and the histogram.](../images/analysis/colour-ramp-open.webp){ .screenshot }
 
 Mapping
-:   The header of the block. When the ramp is closed it offers **Edit ramp** and **Presets**.
+:   The label above the ramp's controls. It carries **Edit ramp**, which opens the stops, and **Presets**.
 
 Presets
 :   Replaces the ramp with a built-in or saved one. Built-ins are **Terrain Spectrum** (the default),

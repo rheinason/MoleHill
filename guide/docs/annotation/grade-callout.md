@@ -6,8 +6,8 @@ Draws the grade between the two ends of each curve you give it, as a connector l
     Panel
     :   Annotation ‣ Add Annotation ‣ Grade Callout
 
-<!-- shot: annotation/grade-callout-card | Grade Callout card with two straight line curves assigned under Curves, Decimals 1 decimal place; panel crop -->
-<!-- shot: annotation/grade-callout-plan | Plan view: two lines across a terrain, each with its arrow and a "1:n (x%)" label at the midpoint -->
+![The Grade Callout card with two curves assigned and Results showing two callouts.](../images/annotation/grade-callout-card.webp){ .screenshot }
+![Plan view with one line across the slope labelled 1:10 (10.0%) and one level line labelled level.](../images/annotation/grade-callout-plan.webp){ .screenshot }
 
 ## Usage
 

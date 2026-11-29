@@ -6,7 +6,7 @@ Annotations draw what is already on the terrain: contour lines, elevation and sl
     Panel
     :   **Annotations** tab ‣ **Add Annotation**
 
-<!-- shot: annotation/tab-overview | Annotations tab of a terrain with a Contours card and a Spot Heights card collapsed above the Text Style row, default width -->
+![The Annotation tab with the Text Style row above collapsed Contours and Spot Heights cards.](../images/annotation/tab-overview.webp){ .screenshot }
 
 ## Annotation or analysis
 

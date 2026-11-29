@@ -12,7 +12,7 @@ Builds a road or path corridor along a centerline curve, with batters to dayligh
     Grasshopper
     :   Grade Path
 
-<!-- shot: modifiers/grade-path-card | Grade Path card expanded: one centerline assigned, Width 6, Variable Width off, Fill Slope 1:2, Cut Slope 1:1.5 -->
+![Grade Path card expanded with one centerline, Width 6 m, Fill Slope 50 percent and Cut Slope 66.7 percent.](../images/modifiers/grade-path-card.webp){ .screenshot }
 
 ## Usage
 
@@ -29,8 +29,8 @@ To adjust the road's grades without redrawing the curve, run `mhEditProfile` on 
 
 Tick **Variable Width** and assign **Width Edges**: roughly parallel plan curves, such as the drawn road edges. Each edge is matched to one side of a centerline and takes over that side. Where no edge is matched, **Width** is used.
 
-<!-- shot: modifiers/grade-path-before-after | Viewport pair: hillside with a drawn centerline, then the graded road corridor with cut batter on the uphill side and fill batter on the downhill side -->
-<!-- shot: modifiers/grade-path-variable-width | Plan view: centerline plus two width-edge curves widening toward a junction, corridor following them -->
+![Hillside with a drawn centerline, then the graded road corridor with batters on both sides.](../images/modifiers/grade-path-before-after.webp){ .screenshot }
+![Plan view of a centerline and two width-edge curves widening along the route, with the graded corridor following them.](../images/modifiers/grade-path-variable-width.webp){ .screenshot }
 
 ## Properties
 
@@ -68,7 +68,7 @@ Summary: `2 centerlines · Width 6`, or with variable width `2 centerlines · va
 ## Tips and limitations
 
 - The centerline's own heights are the road's profile, so check them (`mhInspectCurve`) before expecting a particular grade. Use `mhSlopeCurve` or `mhEditProfile` to set them.
-- Build order matters with walls: see the order tip on [Grade Pad](grade-pad.md). <!-- verify: the wall-before-pad hang is recorded for Pad only; applicability to Path unconfirmed -->
+- **Order.** Put a Retaining Wall the path meets *below* the Grade Path in the stack, so the wall is in place before the path is graded to it. See [Recommended order](../concepts/build-stack.md#recommended-order).
 
 ## See also
 

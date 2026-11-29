@@ -11,6 +11,24 @@ receives the **incoming mesh** produced by everything below and passes a changed
 Order therefore matters. A Remesh below a Grade Pad evens out triangles before the pad is cut in; above it,
 it re-evens the graded result. Drag a card by its grip to change the order and the terrain rebuilds.
 
+## Recommended order
+
+Build the stack from the bottom up in this order:
+
+1. **Triangulate** — the base surface (always at the bottom).
+2. **Breaklines and walls** — cards that put fixed edges into the mesh: [Retaining Wall](../modifiers/retaining-wall.md),
+   [Add Geometry](../modifiers/add-geometry.md).
+3. **Grading** — [Grade Pad](../modifiers/grade-pad.md), [Grade Path](../modifiers/grade-path.md),
+   [Grade Line](../modifiers/grade-line.md), [In-Situ Stair](../modifiers/in-situ-stair.md). Grading then
+   works against the walls and breaklines already in the mesh.
+4. **Remesh** — [Remesh](../modifiers/remesh.md) or [Retopo](../modifiers/retopo.md), to even out the
+   triangles the earlier cards left behind.
+5. **Surface finishing** — [Sculpt](../modifiers/sculpt.md), [Smooth](../modifiers/smooth.md),
+   [Displace](../modifiers/displace.md).
+
+Put a Retaining Wall **below** the grading cards that meet it, so the wall is in place before the ground is
+graded to it.
+
 Cards on other tabs are not part of this stack. Objects, zones, analyses and annotations all work on the
 *finished* terrain.
 

@@ -6,7 +6,7 @@ Colours the terrain by how steep each face is, in the slope unit you choose.
     Panel
     :   Analysis ‣ Add Analysis ‣ Slope
 
-<!-- shot: analysis/slope-card | Slope card expanded on a graded site (one pad, one road), Units Percent, ramp closed, Results open -->
+![The Slope card expanded with Units set to Percent, the ramp closed and Results showing Min / Avg / Max.](../images/analysis/slope-card.webp){ .screenshot }
 
 Slope is the first thing to check on a design: where a road is too steep, where a lawn is too steep to
 mow, where a bank needs a retaining wall. Each triangle of the terrain is coloured by its own gradient,
@@ -16,11 +16,11 @@ so a graded pad shows as a flat patch and a batter as a band.
 
 1. Add a **Slope** card. The terrain is coloured at once if no card above it already colours it.
 2. Pick the display unit in **Units**.
-3. Open **Edit ramp** in the **Colour** block to change the colours, or switch to **Stepped** to
+3. Open **Edit ramp** under **Mapping** to change the colours, or switch to **Stepped** to
    see bands, for example one band per 5% (a **Stepped** ramp with Interval 5).
 4. Read the extremes in the card's **Results**.
 
-<!-- shot: analysis/slope-viewport | Terrain coloured by slope in Stepped mode with 5% bands, Legend annotation visible beside the site -->
+![The site coloured by slope in 5% bands, with the legend beside it.](../images/analysis/slope-viewport.webp){ .screenshot }
 
 ## Properties
 

@@ -6,8 +6,8 @@ Cuts the terrain across a path at regular stations and lays the cuts out as a gr
     Panel
     :   Annotation ‣ Add Annotation ‣ Cross-Sections
 
-<!-- shot: annotation/cross-sections-card | Cross-Sections card with one Path assigned, Station Interval 10, Section Width 20, Plan Annotation open; panel crop -->
-<!-- shot: annotation/cross-sections-plan | Plan view: a 120 m path over a graded terrain with station cut lines, and a grid of four columns of cross-section drawings with station titles beside it -->
+![The Cross-Sections card with one path, Station Interval 10, Section Width 30 and Plan Annotation open.](../images/annotation/cross-sections-card.webp){ .screenshot }
+![Plan view with station cut lines across the terrain and a grid of cross-section drawings titled by station.](../images/annotation/cross-sections-plan.webp){ .screenshot }
 
 ## Usage
 

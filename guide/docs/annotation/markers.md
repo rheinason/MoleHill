@@ -23,7 +23,7 @@ The output goes on the terrain's Markers layer. Old markers are not converted in
 
 The labels drawn by Spot Heights and Spot Slope are Rhino block instances, so you can restyle them. Each of those cards has a **Block** row in **Label Settings**.
 
-<!-- shot: annotation/block-row | Spot Heights card, Label Settings open, Block row showing "Built-in" with Pick…, New…, Edit buttons and the "Fills: ..." status line below -->
+![The Block row of Label Settings showing Built-in with the Pick, New and Edit buttons and the status line.](../images/annotation/block-row.webp){ .screenshot }
 
 Block
 :   Shows the name of the block in use, or **Built-in** for MoleHill's own symbol, with these buttons:

@@ -6,8 +6,8 @@ Cuts the terrain along one or more lines and draws each profile as a laid-out se
     Panel
     :   Annotation ‣ Add Annotation ‣ Section Cut
 
-<!-- shot: annotation/section-cut-card | Section Cut card with one Section Line assigned, Vertical Scale 5, Comparison closed showing "Original terrain · cut/fill"; panel crop -->
-<!-- shot: annotation/section-cut-plan | Plan view of a graded 60 x 40 m terrain with a cut line A-A' across the pad, the section drawing laid out beside the terrain with cut and fill hatching -->
+![The Section Cut card with one section line, Vertical Scale 5 and the Comparison section closed.](../images/annotation/section-cut-card.webp){ .screenshot }
+![Plan view with section marks A and A' across the pad and the section drawing below with cut in red and fill in blue.](../images/annotation/section-cut-plan.webp){ .screenshot }
 
 ## Usage
 

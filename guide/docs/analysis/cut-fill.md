@@ -6,7 +6,7 @@ Colours the terrain by how far each point has moved from a reference surface, an
     Panel
     :   Analysis ‣ Add Analysis ‣ Cut / Fill
 
-<!-- shot: analysis/cut-fill-card | Cut / Fill card expanded: Compare To Original, Balance Line and Delta Contours ticked, Delta Interval 0.5, Colour block closed, Results showing three volumes and Drawn -->
+![The Cut / Fill card comparing to the original terrain with Balance Line and Delta Contours on at 0.5 m, and Results showing the volumes.](../images/analysis/cut-fill-card.webp){ .screenshot }
 
 Cut / Fill answers "where did my grading move ground, and by how much". Every point of the terrain is
 compared with the reference surface directly beneath it. Ground that was lowered is **cut**, ground
@@ -23,7 +23,7 @@ ground or another terrain, see [Comparing terrains](comparing-terrains.md).
 3. Optionally tick **Balance Line** and **Delta Contours** to draw them in the model.
 4. Read **Cut / Fill / Net** in Results.
 
-<!-- shot: analysis/cut-fill-viewport | Terrain with a graded pad shaded cool-to-warm, balance line drawn, delta contours at 0.5 m, Legend visible -->
+![The site shaded cool to warm by cut and fill, with the balance line and delta contours drawn.](../images/analysis/cut-fill-viewport.webp){ .screenshot }
 
 If nothing has moved the ground, the card says so and shows zero everywhere. Add a grading modifier, or set a
 reference.

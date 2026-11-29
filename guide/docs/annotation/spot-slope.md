@@ -6,8 +6,8 @@ Labels the terrain's slope, with a downhill arrow, at points you pick, at regula
     Panel
     :   Annotation ‣ Add Annotation ‣ Spot Slope
 
-<!-- shot: annotation/spot-slope-card | Spot Slope card, Placement Grid, Grid Spacing 5, Units Percent, Label Settings open; panel crop -->
-<!-- shot: annotation/spot-slope-plan | Plan view of a 40 x 40 m terrain falling about 8 percent to the east, Grid placement, arrows pointing downhill with percent labels -->
+![The Spot Slope card on a 5 m grid with Units set to Percent and Label Settings open.](../images/annotation/spot-slope-card.webp){ .screenshot }
+![Plan view of terrain falling to the east with 10 percent slope labels and downhill arrows on a 10 m grid.](../images/annotation/spot-slope-plan.webp){ .screenshot }
 
 ## Usage
 

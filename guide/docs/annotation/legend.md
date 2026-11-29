@@ -6,8 +6,8 @@ Draws a key to the colours currently on the terrain, so the analysis colouring c
     Panel
     :   Annotation ‣ Add Annotation ‣ Legend
 
-<!-- shot: annotation/legend-card | Legend card above a Slope analysis card that is colouring the terrain; card shows Colouring "Slope", Layout Vertical, Appearance closed; panel crop -->
-<!-- shot: annotation/legend-plan | Plan view of a terrain coloured by a Slope analysis, with the Legend drawn beside it: title, swatch column and value labels, highest values at the top -->
+![The Legend card keying the Slope analysis with a Vertical layout and Appearance closed.](../images/annotation/legend-card.webp){ .screenshot }
+![Plan view of the terrain coloured by slope with the legend drawn beside it.](../images/annotation/legend-plan.webp){ .screenshot }
 
 ## Usage
 

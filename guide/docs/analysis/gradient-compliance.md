@@ -8,7 +8,7 @@ Checks level areas and accessible routes against an accessibility standard, and 
     Command
     :   [`mhInspectCurve`](../commands/mhinspectcurve.md) (the same three rule states on a single curve)
 
-<!-- shot: analysis/gradient-compliance-card | Gradient Compliance card expanded: Standard ADA 2010 (US), one level area and one route assigned, Level Areas and Routes sections open, Results showing four rows -->
+![The Gradient Compliance card using ADA 2010 with one level area and one route assigned and the Results rows below.](../images/analysis/gradient-compliance-card.webp){ .screenshot }
 
 This is not a slope map with a threshold. Accessibility rules are measured with a level over a length,
 and for routes split by direction of travel. The card measures that way. The colours are verdicts, not
@@ -23,7 +23,7 @@ positions on a scale, so there is no colour ramp.
 4. Read the colours: green passes, amber is reported, red fails, blue is an allowed ramp, teal is a
    landing, grey is unchecked.
 
-<!-- shot: analysis/gradient-compliance-viewport | Terrain with a level landing partly red, a route showing green walk, blue ramp and teal landing, Legend visible -->
+![The site with the road route in red, the landing area in green and the unchecked terrain grey, with the legend beside it.](../images/analysis/gradient-compliance-viewport.webp){ .screenshot }
 
 A new card follows the standard already used elsewhere in the document, so the country is chosen once
 per project.

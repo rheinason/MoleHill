@@ -6,7 +6,7 @@ Splits the terrain into catchments, the areas that drain to the same outlet, and
     Panel
     :   Analysis ‣ Add Analysis ‣ Catchments
 
-<!-- shot: analysis/catchments-card | Catchments card expanded: Flat Below default, Merge Below 1%, Boundaries ticked, Flow Paths ticked, Results showing Catchments and Closed depressions -->
+![The Catchments card with Boundaries and Flow Paths ticked and Results showing the catchment count and closed depressions.](../images/analysis/catchments-card.webp){ .screenshot }
 
 Catchments shows where rain landing on any point goes. It is the map behind a drainage design: how
 many separate outlets, which one is largest, and whether any ground has nowhere to drain.
@@ -19,7 +19,7 @@ The colours are categories, one per catchment, not a scale, so the card has no c
 2. Each catchment gets its own colour on the terrain, with its boundary drawn.
 3. If there are too many small ones, raise **Merge Below**.
 
-<!-- shot: analysis/catchments-viewport | Terrain coloured in four categorical catchments with boundaries and one flow path per catchment -->
+![The site coloured in separate catchments, with boundaries and flow paths drawn.](../images/analysis/catchments-viewport.webp){ .screenshot }
 
 ## Properties
 

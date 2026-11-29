@@ -6,7 +6,7 @@ Colours the terrain by height.
     Panel
     :   Analysis ‣ Add Analysis ‣ Elevation
 
-<!-- shot: analysis/elevation-card | Elevation card expanded with Colour block open showing the ramp and Auto-fit range ticked -->
+![The Elevation card with its colour ramp open, Auto-fit range ticked and Results showing area.](../images/analysis/elevation-card.webp){ .screenshot }
 
 Elevation turns a terrain into a hypsometric map: low ground in one colour and high ground in another,
 with as many bands as you choose. It is the quickest way to read the shape of a site.

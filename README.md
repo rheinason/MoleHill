@@ -4,7 +4,8 @@ MoleHill is a Rhino 8 terrain modeling toolkit centered on a document-backed Rhi
 
 It uses [Triangle.NET](https://github.com/wo80/Triangle.NET) for constrained Delaunay triangulation and targets .NET 7-based Rhino 8 plugins.
 
-**Status: 1.2.1.** Install it from Rhino's Package Manager; see [CHANGELOG.md](CHANGELOG.md) for what changed.
+Install it from Rhino's Package Manager; see [CHANGELOG.md](CHANGELOG.md) for the current release and what changed.
+The user manual is at <https://rheinason.github.io/MoleHill/>.
 Bug reports with a repro case are very welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). MoleHill is free,
 and because its triangulator derives from Triangle it may not be sold or bundled in a commercial product;
 see [License](#license).
@@ -69,14 +70,12 @@ copied into the package. The Revit step is not yet verified in a Revit host.
 | **Grade Pad** | Flatten terrain at pad elevations with slope transitions and cut/fill reporting |
 | **Grade Path** | Grade roads and paths from centerline elevations, with constant fallback width or automatically matched variable-width edge curves |
 | **Retaining Wall** | Pair open wall rails, generate wall solids, and grade terrain between toe and top rails |
-| **In Situ Stair** | Generate stair geometry and terrain transitions from stair references |
+| **In-Situ Stair** | Generate stair geometry and terrain transitions from stair references |
 
 ### Analysis
 | Component | Description |
 |-----------|-------------|
 | **Slope Analysis** | Apply per-face slope coloring with a configurable legend range |
-| **Waterflow from Points** | Trace terrain-conforming downhill paths from point sources to boundaries or local sinks |
-| **Terrain Sections** | Overlay multiple terrain profiles and shade proposed-versus-reference cut/fill regions |
 | **Mesh Areas** | Split a mesh by closed boundary curves |
 | **Mesh Collage** | Combine meshes in 2D planning mode or as 3D colored terrain |
 

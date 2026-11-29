@@ -6,7 +6,7 @@ Cut and fill need two surfaces. Pick which with **Compare To**.
 
 ## The modes
 
-<!-- shot: analysis/compare-to-modes | Cut / Fill card with Compare To segments Original / Terrain / Geometry, Terrain selected and a terrain chosen -->
+![The Cut / Fill card with Compare To set to Terrain and a second terrain, Existing Ground, chosen.](../images/analysis/compare-to-modes.webp){ .screenshot }
 
 Original
 :   This terrain's own surface before its modifiers moved it. No second model is needed. The card

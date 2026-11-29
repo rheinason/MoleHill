@@ -6,7 +6,7 @@ Colours the terrain by the compass direction each face drains towards.
     Panel
     :   Analysis ‣ Add Analysis ‣ Aspect
 
-<!-- shot: analysis/aspect-card | Aspect card expanded, Flat Below at default, Colour block closed, Results showing Facing and Flat -->
+![The Aspect card expanded, showing the Flat Below threshold and Results with Facing and Flat.](../images/analysis/aspect-card.webp){ .screenshot }
 
 Aspect tells you which way a slope faces: where the sun lands on a garden, which banks shed water
 towards the street. It is the direction water would run down the face, measured from the document's
@@ -18,7 +18,7 @@ north (see [`mhSetSunNorth`](../commands/mhsetsunnorth.md) if your model north i
 2. The terrain is coloured in eight compass sectors. Flat ground is grey.
 3. Raise **Flat Below** if survey noise on a level pad shows as a hillside.
 
-<!-- shot: analysis/aspect-viewport | Terrain with a mound coloured in eight aspect sectors, flat pad in grey, Legend beside it -->
+![The site coloured by aspect, with the mound split into direction sectors and the flat pad grey.](../images/analysis/aspect-viewport.webp){ .screenshot }
 
 ## Properties
 

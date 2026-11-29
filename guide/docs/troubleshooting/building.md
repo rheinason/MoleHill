@@ -52,7 +52,7 @@ These appear in the Status log under the card's name.
 ## Cards that say "Not applied"
 
 A card that cannot change the terrain yet is skipped, passes the terrain through untouched, and
-shows **Not applied** with the reason. This is information, not an error, and costs no rebuild time.
+is reported as **Not applied**, with the reason. The card's header counts it as *1 info*; tick **Show Issues** on the card to draw the note in the viewport. The full reason is a line in the Status log, under the card's name. This is information, not an error, and costs no rebuild time.
 
 | Reason shown | Card | What to do |
 |--------------|------|------------|
@@ -72,7 +72,7 @@ shows **Not applied** with the reason. This is information, not an error, and co
 
 Other cards, such as Sculpt, are never reported as not applied.
 
-<!-- shot: troubleshooting/not-applied-card | Grade Pad card with no boundaries assigned, showing the "Not applied — no boundaries selected." note -->
+![A Grade Pad card with no boundaries, and the Status log line that gives the reason: Not applied, no boundaries selected.](../images/troubleshooting/not-applied-card.webp){ .screenshot }
 
 ## Slow rebuilds
 
@@ -99,9 +99,10 @@ clear **Warn Before Slow Builds** in Settings, to stop being asked.
 
 ## Card order
 
-Cards run top to bottom in the stack, and each works on the result of the one before it. If a result
-surprises you, check the order first.
-<!-- verify: project memory notes a Retaining Wall stacked before a Grade Pad could hang a rebuild and advises putting the Pad first; neither CHANGELOG nor docs/ record it as current advice, so it is not stated here. Confirm whether it still applies -->
+Cards run from the bottom of the stack up, and each works on the result of the one below it. If a result
+surprises you, check the order first against the
+[recommended order](../concepts/build-stack.md#recommended-order): walls and breaklines, then grading,
+then remesh, then sculpting and smoothing.
 
 ## See also
 

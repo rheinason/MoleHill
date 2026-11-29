@@ -8,7 +8,7 @@ Reports the volume of earth cut and filled between the terrain and a reference s
     Command
     :   [`mhExportTerrainReport`](../commands/mhexportterrainreport.md) (export the figures as CSV)
 
-<!-- shot: analysis/earthworks-card | Earthworks card expanded: Compare To Original, Boundary empty, Results Summary showing Cut, Fill, Net and Mode -->
+![The Earthworks card comparing to the original terrain, with the Results summary of cut, fill, net and mode.](../images/analysis/earthworks-card.webp){ .screenshot }
 
 Earthworks is the figure behind a cut-and-fill schedule. It measures the same two surfaces as
 [Cut / Fill](cut-fill.md) but only reports volumes. It is also the reference the

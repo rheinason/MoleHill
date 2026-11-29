@@ -6,7 +6,7 @@ Traces the downhill path water would take from each point you place, and draws i
     Panel
     :   Analysis ‣ Add Analysis ‣ Waterflow from Points
 
-<!-- shot: analysis/waterflow-card | Waterflow from Points card expanded with three point objects assigned, Max Length blank (No limit), Results showing Points / Paths and Ends -->
+![The Waterflow from Points card with three points assigned, Max Length at No limit and Results showing points and path ends.](../images/analysis/waterflow-card.webp){ .screenshot }
 
 Use it to check where a downspout, a gully or a spring would run: does it reach the drain, or the
 neighbour's boundary?
@@ -17,7 +17,7 @@ neighbour's boundary?
 2. Add a **Waterflow from Points** card and assign them in **Points**.
 3. A curve is drawn from each point down the terrain to its end.
 
-<!-- shot: analysis/waterflow-viewport | Terrain with three flow paths in blue running from point sources to the border and to a low point -->
+![Three blue flow paths running downhill from their start points across the site.](../images/analysis/waterflow-viewport.webp){ .screenshot }
 
 ## Properties
 

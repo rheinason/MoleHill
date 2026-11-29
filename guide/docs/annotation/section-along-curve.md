@@ -6,8 +6,8 @@ Unrolls the terrain along a curve into a profile drawing: elevation against dist
     Panel
     :   Annotation ‣ Add Annotation ‣ Section Along Curve
 
-<!-- shot: annotation/section-along-curve-card | Section Along Curve card with one Path assigned, Sample Interval blank showing the greyed Detail Size, Vertical Scale 5; panel crop -->
-<!-- shot: annotation/section-along-curve-plan | Plan view: a curved path over a 80 x 50 m terrain and its unrolled profile drawn beside it with baseline, grid lines and distance labels -->
+![The Section Along Curve card with one path assigned and Vertical Scale 5.](../images/annotation/section-along-curve-card.webp){ .screenshot }
+![Plan view of a curved path with two bends across the terrain and its unrolled profile drawn below.](../images/annotation/section-along-curve-plan.webp){ .screenshot }
 
 ## Usage
 

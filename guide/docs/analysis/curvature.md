@@ -6,7 +6,7 @@ Shows where the ground is convex, planar or concave, measured at a landform size
     Panel
     :   Analysis ‣ Add Analysis ‣ Curvature / Landform
 
-<!-- shot: analysis/curvature-card | Curvature card expanded in Landforms mode: Landform Size Auto showing a greyed resolved value, Key with three swatches, Flatness Tolerance 0.05, Results showing shares -->
+![The Curvature card in Landforms mode with the Key, Landform Size, Flatness Tolerance and the landform shares in Results.](../images/analysis/curvature-card.webp){ .screenshot }
 
 Curvature finds ridges, hollows and flats. It reads the ground at the scale of the landform you ask
 about, so small surface noise averages away. One measurement, two displays: flat landform classes, or
@@ -19,7 +19,7 @@ a continuous curvature value on a ramp.
 3. Change **Landform Size** to look at larger or smaller features.
 4. Switch **Show** to **Curvature** for a graded colour.
 
-<!-- shot: analysis/curvature-viewport | Terrain with a mound and a hollow coloured in three landform classes, Legend visible -->
+![The site coloured by landform, with the mound convex in orange and the hollow concave in blue.](../images/analysis/curvature-viewport.webp){ .screenshot }
 
 ## Properties
 

@@ -6,8 +6,8 @@ Draws contour lines across the terrain at a fixed vertical interval, with major 
     Panel
     :   Annotation ‣ Add Annotation ‣ Contours
 
-<!-- shot: annotation/contours-card | Contours card expanded on a hilly terrain, Interval 1, Major Every 5, Label Contours on; panel crop -->
-<!-- shot: annotation/contours-plan | Plan view of the same terrain: major contours darker and heavier than minor, labels on the major levels -->
+![The Contours card with Interval 1, Base Elevation 0, Major Every 5, labels on every fifth contour, and Results showing curves and levels.](../images/annotation/contours-card.webp){ .screenshot }
+![Plan view of the terrain with minor and major contours and labels on the major ones.](../images/annotation/contours-plan.webp){ .screenshot }
 
 ## Usage
 

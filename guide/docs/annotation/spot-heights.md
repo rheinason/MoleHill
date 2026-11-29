@@ -6,8 +6,8 @@ Labels the terrain's elevation at points you pick, at regular stations along cur
     Panel
     :   Annotation ‣ Add Annotation ‣ Spot Heights
 
-<!-- shot: annotation/spot-heights-card | Spot Heights card, Placement Points with three point objects assigned, Label Settings open; panel crop -->
-<!-- shot: annotation/spot-heights-plan | Plan view of a 40 x 40 m terrain with a 10 m Grid placement, one elevation block per node showing 2 decimals -->
+![The Spot Heights card in Points placement with three points assigned, Label Settings open and Results below.](../images/annotation/spot-heights-card.webp){ .screenshot }
+![Plan view of the terrain with spot height labels on a 10 m grid, two decimal places.](../images/annotation/spot-heights-plan.webp){ .screenshot }
 
 ## Usage
 

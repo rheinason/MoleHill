@@ -993,6 +993,27 @@ markers in `guide/docs/` name the page to update when an item is fixed.
 - **H11 — Grasshopper slopes are degrees only** while the panel accepts any typed unit; the Slope Analysis
   component takes an integer **Unit** (0 ratio, 1 percent, 2 degrees, 3 promille). Consider the panel's
   `SlopeInput` parsing for GH slope inputs.
+- **H12 — Zones tab note uses the retired label.** It reads "Use input Z when stacked inputs should
+  resolve by elevation" (`MoleHillPanel.Zones.cs`); the checkbox is **Priority by elevation**.
+- **H13 — Grasshopper Remesh and Retopo name their breakline input "Constraints"**, a retired word in
+  user-facing text (`ModifierVocabularyGuardTests` covers only the panel cards).
+- **H14 — Command option inconsistencies.** `mhDrapeCurve` defaults Output to Copy while the other curve
+  edit commands default to Replace; the drape miss lists differ (Split/Bridge/KeepZ vs KeepZ/Bridge);
+  `mhOffsetFeature` calls the height **DeltaZ** where `mhCreateWall` says **HeightOffset**;
+  `mhScanToTerrain` and `mhTerrainToCurves` share a panel layout but default the contour interval to 0.5 m
+  and 0.25 m.
+- **H15 — `mhCreateTerrain` has a toolbar macro that no button uses**, and the core commands (`mhPanel`,
+  `mhCreateTerrain`, `mhConvertToRhino`) have no toolbar button.
+- **H16 — Scatter labels.** Two rows are both labelled **Source** (the mode and the boundary/curve
+  picker), and **Per Area** is both a density mode and a value row; the CHANGELOG calls "Show rejected
+  samples" "Show Issues".
+- **H17 — Waterflow from Points traces nothing from a source on a mesh vertex or edge** (seen live
+  2026-11-28: points at integer coordinates on a 1 m grid TIN gave zero-length paths and "3 sink";
+  offsetting the points fixed it). Not yet reproduced in a test.
+- **H18 — Zone meshes draw black by default**: they take the template's Zones layer colour unless the card's
+  colour override is ticked (seen live 2026-11-28).
+- **H19 — Grid spot labels drop near batters**: Spot Heights on a 20 m grid lost one label near a pad batter,
+  and Spot Slope skipped labels over the flat pad (seen live 2026-11-28; may be intended filtering).
 
 ## Polish deferred by the user
 

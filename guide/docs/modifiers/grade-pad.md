@@ -12,7 +12,7 @@ Levels a pad inside a closed boundary curve and batters the ground away from its
     Grasshopper
     :   Grade Pad, Balance Grade Pad
 
-<!-- shot: modifiers/grade-pad-card | Grade Pad card expanded, one closed pad curve assigned under Boundaries, Fill Slope 1:2, Cut Slope blank, Max Distance 0 -->
+![Grade Pad card expanded with one boundary assigned, Fill Slope 50 percent and Max Distance 0.](../images/modifiers/grade-pad-card.webp){ .screenshot }
 
 ## Usage
 
@@ -23,7 +23,7 @@ Levels a pad inside a closed boundary curve and batters the ground away from its
 
 To find the pad height at which cut and fill cancel, run `mhBalancePad` on the pad curve.
 
-<!-- shot: modifiers/grade-pad-before-after | Viewport pair on a sloping site: ungraded terrain with the pad curve, then the graded pad with fill batter on the low side and cut batter on the high side, daylight line visible -->
+![Hillside with the pad curve drawn on it, then the same view with the pad levelled and batters running out to daylight.](../images/modifiers/grade-pad-before-after.webp){ .screenshot }
 
 ## Properties
 
@@ -48,7 +48,7 @@ Summary: `1 boundary · Fill 65%` (in your slope unit). With no boundary assigne
 
 ## Tips and limitations
 
-- **Order.** The stack builds bottom-up. A Retaining Wall that builds *before* a Grade Pad (below it in the stack) can make the build very slow; put the Pad lower in the stack than the wall. <!-- verify: the wall-before-pad hang is recorded as an open issue; confirm current status before shipping this advice -->
+- **Order.** The stack builds bottom-up. Put a Retaining Wall the pad meets *below* the Grade Pad, so the wall is in place before the pad is graded to it. See [Recommended order](../concepts/build-stack.md#recommended-order).
 - A boundary curve whose Z varies gives a sloped pad.
 - Very flat slopes reach very far; use **Max Distance** to stop them.
 

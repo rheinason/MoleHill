@@ -6,7 +6,7 @@ Finds the closed depressions where water would stand, and measures how deep, how
     Panel
     :   Analysis ‣ Add Analysis ‣ Ponding
 
-<!-- shot: analysis/ponding-card | Ponding card expanded: Ignore Below 0.05, Shorelines and Spill Points ticked, Results open showing Standing water, Deepest / Volume, Wet area -->
+![The Ponding card with its default settings and Results showing standing water, deepest depth and volume, and wet area.](../images/analysis/ponding-card.webp){ .screenshot }
 
 Ponding is the check that reports a mistake rather than describing the design: "did I build a bathtub?"
 It is worth leaving on while you grade. Ground that drains is left alone, and depressions are coloured
@@ -18,7 +18,7 @@ by depth.
 2. Ponds are coloured by depth, outlined at the level they overflow, and marked with a spill point.
 3. Raise **Ignore Below** if survey dimples show up as ponds.
 
-<!-- shot: analysis/ponding-viewport | Terrain with one pond coloured by depth, shoreline drawn and a spill marker at its lowest lip -->
+![Two ponds coloured by depth with shorelines and spill points, one at the low spot in the south-east corner.](../images/analysis/ponding-viewport.webp){ .screenshot }
 
 ## Properties
 

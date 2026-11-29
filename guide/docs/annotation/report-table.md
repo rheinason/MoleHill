@@ -8,8 +8,8 @@ Draws the terrain's measured quantities into the model as a table, and keeps it 
     Command
     :   `mhExportTerrainReport` (writes the same report as a CSV file)
 
-<!-- shot: annotation/report-table-card | Report Table card with Contents open: Terrain, Zone Schedule and Earthworks ticked, Appearance closed; panel crop -->
-<!-- shot: annotation/report-table-plan | Plan view: terrain with two zones and an Earthworks analysis, the Report Table drawn beside it with a Terrain overview, a zone schedule with totals row and an Earthworks table, rules under headings -->
+![The Report Table card with Terrain, Zone Schedule and Earthworks ticked under Contents.](../images/annotation/report-table-card.webp){ .screenshot }
+![Plan view of the terrain with the quantity report drawn beside it as terrain, zone and earthworks tables.](../images/annotation/report-table-plan.webp){ .screenshot }
 
 ## Usage
 

@@ -34,6 +34,23 @@ using var bmp = cap.CaptureToBitmap(view);
 bmp.Save(@"<scratch>\<slug>-view.png");
 ```
 
+**House style for 3D shots** (chosen 2026-11-28 from a side-by-side of every display mode; Shaded on
+white was too low-contrast for gentle terrain): **Rendered** mode on a document gradient background, the
+terrain's mesh wires on, and a raised camera so the slope reads.
+
+```csharp
+var rs = doc.RenderSettings;
+rs.BackgroundStyle = Rhino.Display.BackgroundStyle.Gradient;
+rs.BackgroundColorTop = System.Drawing.Color.FromArgb(150, 160, 172);
+rs.BackgroundColorBottom = System.Drawing.Color.FromArgb(225, 228, 232);
+doc.RenderSettings = rs;
+view.ActiveViewport.DisplayMode = Rhino.Display.DisplayModeDescription.FindByName("Rendered");
+// wires: TerrainController.Instance.GetSelectedTerrain(doc).ShowMeshWires = true; then RefreshTerrainDisplay(doc, id)
+```
+
+Exceptions: analysis colouring shots keep wires off; plan (Top) shots of drawings (contours, labels,
+tables) use Shaded on white so they read like a drawing.
+
 Deselect everything first (`doc.Objects.UnselectAll()`) unless the shot is about a selection.
 Terrain preview is conduit-drawn, which `ViewCapture` includes; `get_viewport_image` does not.
 
@@ -112,6 +129,21 @@ python guide/capture/compose.py <scratch>/<slug>-panel.png <scratch>/<slug>-view
 ```
 
 A single image: `python guide/capture/compose.py <scratch>/<slug>.png guide/docs/images/<section>/<slug>.webp`.
+
+## Field notes (from the first capture run)
+
+- `SetCameraLocations(target, camera)` takes the **target first**; swapping them flips the view.
+- `ZoomBoundingBox` frames loosely; give wide drawings (report tables, cross-section grids) a larger box and
+  capture at 2000-3000 px wide so their text stays legible. Capture 3D viewports at least 1600 px wide
+  so the on-screen legend is readable after scaling.
+- `doc.Objects` enumeration skips hidden objects: use `GetObjectList` with `HiddenObjects = true`.
+- Editing source geometry from a script does not schedule a rebuild; call the controller's
+  `ForceResetTerrainBuild` then `BuildTerrainSynchronously`.
+- The panel is easiest to drive through its own private methods (`AddAnalysis`, `AddAnnotation`,
+  `MutateAndRefreshAnalysis`, `MutateAndRefreshAnnotation`, `RefreshUi`) and the card stacks'
+  `ToggleCollapsed`. Section open/closed state goes through `SectionExpansionPreference.SetExpanded`,
+  which **persists to the user's settings**: disable its writer first.
+- A waterflow source exactly on a mesh vertex or edge traces nothing; offset it slightly.
 
 ## 4. Replace the marker
 
