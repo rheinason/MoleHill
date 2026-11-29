@@ -12,7 +12,7 @@ Builds the base terrain mesh from your points, contours, breaklines, an exact TI
     Grasshopper
     :   TIN Surface (pure constrained Delaunay, no quality refinement; quality lives in Remesh)
 
-<!-- shot: modifiers/triangulate-card | Triangulate card expanded on a new terrain with points, contours and breaklines assigned, Additional Sources and Boundaries sections open -->
+![Triangulate card on a new terrain with Points, Contours and Breaklines layers, an outer boundary, Additional Sources and Boundaries sections open and Contour Mode Auto.](../images/modifiers/triangulate-card.webp){ .screenshot }
 
 ## Usage
 

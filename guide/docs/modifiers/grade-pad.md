@@ -34,7 +34,7 @@ Fill Slope
 :   Fill slope, used where terrain sits below the pad. This is the main slope; the cut slope inherits it unless overridden. Default 33 degrees (about 65% or 1:1.5, shown in your unit). Flatter slopes extend farther.
 
 Cut Slope
-:   Cut slope override, used where terrain sits above the pad. Blank inherits **Fill Slope**.
+:   Cut slope override, used where terrain sits above the pad. Left unset, it inherits **Fill Slope** and the field shows that inherited value.
 
 Max Distance
 :   Maximum grading reach away from the pad, model units. `0` (default) means unlimited; smaller values stop the batter sooner.

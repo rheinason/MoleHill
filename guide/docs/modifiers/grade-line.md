@@ -9,7 +9,7 @@ Batters the terrain away from a single design line, with no flat width: a ditch,
     Grasshopper
     :   Grade Line
 
-<!-- shot: modifiers/grade-line-card | Grade Line card expanded, one design line, Separate Left and Right Slopes on with the four side rows visible -->
+![Grade Line card expanded with Separate Left and Right Slopes on, showing the four side slope rows.](../images/modifiers/grade-line-card.webp){ .screenshot }
 
 ## Usage
 
@@ -21,7 +21,7 @@ The terrain grades away from the line on both sides. Where the terrain already m
 
 For a ditch with a steep back and a flat front, tick **Separate Left and Right Slopes** and set each side.
 
-<!-- shot: modifiers/grade-line-before-after | Viewport pair: slope with a drawn ditch line, then a graded ditch with a steep upslope side and a flat downslope side; section across it -->
+![Hillside with a section cut across the line, then the same view with the ditch graded, steep on one side and flat on the other, and the section showing the cut.](../images/modifiers/grade-line-before-after.webp){ .screenshot }
 
 ## Properties
 

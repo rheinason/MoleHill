@@ -7,7 +7,7 @@ that must follow the grade, a thousand trees scattered across a planting area. A
 alters the terrain mesh. It moves existing objects (Plant and Orient) or adds new block instances
 (Scatter), and it re-does that every time the terrain rebuilds.
 
-<!-- shot: objects/tab-overview | Objects tab with one Plant, one Orient and one Scatter card collapsed, panel docked at default width -->
+![The Objects tab with a Plant, an Orient and a Scatter card, all collapsed.](../images/objects/tab-overview.webp){ .screenshot }
 
 ## The three object types
 

@@ -12,7 +12,7 @@ Turns pairs of top and toe curves into wall solids, forces the curves into the t
     Grasshopper
     :   Retaining Wall
 
-<!-- shot: modifiers/retaining-wall-card | Retaining Wall card expanded: two wall curves assigned, Max Wall Width 1, Mode Grade terrain, Fill Slope 1:2 -->
+![Retaining Wall card expanded with two wall curves, Max Wall Width 1 m, Grade terrain mode and Fill Slope 50 percent.](../images/modifiers/retaining-wall-card.webp){ .screenshot }
 
 ## Usage
 
@@ -23,7 +23,7 @@ Turns pairs of top and toe curves into wall solids, forces the curves into the t
 
 **Rail elevations are authoritative.** The terrain is forced to the toe and top heights along the rails; nothing downstream moves a rail.
 
-<!-- shot: modifiers/retaining-wall-before-after | Viewport pair: bank with two wall rails, then the wall solid standing between them with the terrain meeting top and toe; Grade terrain mode with batters on a second view -->
+![A hillside with two wall rails drawn, then the same view with the wall solid standing between them and the terrain graded to meet top and toe.](../images/modifiers/retaining-wall-before-after.webp){ .screenshot }
 
 ### Modes
 
@@ -39,7 +39,7 @@ For a different slope on each side, tick **Separate Top and Toe Slopes**. A blan
 
 Set **Wall Height** above 0 for freestanding walls: two curves sketched anywhere make a wall. Both curves are laid on the terrain as breaklines, **the ground is left as it is**, and the wall solid stands that height above the higher of the two. **Mode** and grading do not apply and their rows are hidden. `0` uses the curves' own heights.
 
-<!-- shot: modifiers/retaining-wall-freestanding | Plan and perspective: two sketched curves on flat ground, Wall Height 1.2, wall solid standing, ground unchanged -->
+![Plan and perspective of a freestanding wall standing on flat ground, with the Retaining Wall card showing Wall Height 1.2 m and no Mode row.](../images/modifiers/retaining-wall-freestanding.webp){ .screenshot }
 
 ### Kerbs, ends and cuts
 
@@ -49,7 +49,7 @@ A kerb is a low wall, and the same card builds it.
 - **Cuts.** A wall whose top curve drops to the toe's height for a crossing keeps its solid: it is built as one solid each side, tapering into the cut. A wall tapering to zero height at an end is a closed solid too.
 - Rails closer together than the grade's snap distance, as on a narrow kerb, are inserted without grading where the graded terrain cannot hold them apart.
 
-<!-- shot: modifiers/retaining-wall-kerb-nose | Close-up of a kerb with a round nose and a crossing cut: wall solid and terrain closing the nose -->
+![Close-up of a kerb with a cut and a round nose, the wall solid standing on the terrain with the ground closing the nose.](../images/modifiers/retaining-wall-kerb-nose.webp){ .screenshot }
 
 ## Properties
 

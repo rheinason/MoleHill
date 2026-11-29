@@ -6,7 +6,7 @@ Rests each source object on the terrain by moving it up or down until its lowest
     Panel
     :   Objects ‣ Add Object ‣ Plant
 
-<!-- shot: objects/plant-card | Plant card expanded, two sources assigned (a bench block and a layer), default values, Base section closed -->
+![Plant card expanded with a bench block and a Furniture layer as Sources, default values and the Base section closed.](../images/objects/plant-card.webp){ .screenshot }
 
 Use Plant for things that stand on the ground and must stay upright: a bench, a lamp post, a boulder,
 a car. Use [Orient](orient.md) for things that must lie along the slope, such as a ramp or a

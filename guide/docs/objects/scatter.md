@@ -8,7 +8,7 @@ Fills boundaries, or lines curves, with instances of one or more blocks, placed 
     Command
     :   `mhExternalizeBlock` (link a block to its own file), `mhUpdateAllLinkedBlocks` (refresh linked blocks)
 
-<!-- shot: objects/scatter-card | Scatter card expanded: Distribution and Block Mix open, three blocks in the mix, results showing placed and removed counts -->
+![Scatter card with Distribution and Block Mix open, three tree blocks mixed, Count 100, and the Results rows showing 100 placed.](../images/objects/scatter-card.webp){ .screenshot }
 
 Unlike [Plant](plant.md) and [Orient](orient.md), Scatter does not move your objects. It creates new block
 instances, shows them as a preview in the viewport, and turns them into real Rhino blocks only when

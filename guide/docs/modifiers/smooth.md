@@ -9,7 +9,7 @@ Evens out terrain heights without moving anything in plan, or rounds the creases
     Grasshopper
     :   Mesh Smooth
 
-<!-- shot: modifiers/smooth-card-round | Smooth card in Round Creases mode, Rounding Length 2, Crease Angle 10, one Protect curve assigned -->
+![Smooth card in Round Creases mode with Rounding Length 2 m, Crease Angle 10 degrees and one Protect curve.](../images/modifiers/smooth-card-round.webp){ .screenshot }
 
 ## Usage
 
@@ -28,7 +28,7 @@ Evens out terrain heights without moving anything in plan, or rounds the creases
 
 Round Creases leaves ground alone except across its creases (batter crests, toes and slope breaks): crests drop, toes rise, and the plan never moves.
 
-<!-- shot: modifiers/smooth-before-after | Viewport pair: a batter meeting level ground with a sharp crest and toe, then the same after Round Creases with Rounding Length 2; a section line drawn across both -->
+![A pad with 1:3 batters and a section across it, then the same after Round Creases: the sharp crest and toe in the section are rounded.](../images/modifiers/smooth-before-after.webp){ .screenshot }
 
 ## Properties
 

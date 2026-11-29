@@ -9,7 +9,7 @@ Raise, lower, flatten, smooth and otherwise shape the ground by hand with brushe
     Viewport
     :   The Sculpt toolbar and the session prompt (see below)
 
-<!-- shot: modifiers/sculpt-card | Sculpt card expanded: Sculpt row with Start and Clear, Protect with one closed curve, Feather 1, Stored Sculpt "3 tiles, ~12 KB" -->
+![Sculpt card with the Start and Clear buttons, one Protect curve, Feather 1 m and the Stored Sculpt readout.](../images/modifiers/sculpt-card.webp){ .screenshot }
 
 ## Usage
 
@@ -22,8 +22,8 @@ Raise, lower, flatten, smooth and otherwise shape the ground by hand with brushe
 
 The strokes are stored on the card, not on vertices, so Sculpt can sit anywhere in the stack and survives a Remesh or Retopo below it.
 
-<!-- shot: modifiers/sculpt-session-toolbar | Viewport during a sculpt session: floating Sculpt toolbar (brushes, Radius, Strength, falloff, Done) above a hillside with the brush circle on the terrain -->
-<!-- shot: modifiers/sculpt-before-after | Viewport pair: flat pad terrain, then the same after a few Raise and Smooth strokes forming a mound, brush circle visible in neither -->
+![The floating Sculpt toolbar (Raise brush, Radius 8, Strength 0.5, Smooth falloff, Done) over a sculpted terrain viewport.](../images/modifiers/sculpt-session-toolbar.webp){ .screenshot }
+![A flat pad terrain, then the same terrain with a mound sculpted into it.](../images/modifiers/sculpt-before-after.webp){ .screenshot }
 
 ## The sculpt session
 

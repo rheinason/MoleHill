@@ -6,7 +6,7 @@ A modifier is one step in the list that turns your input geometry into a terrain
 Modifiers live on the **Modifiers** tab of the MoleHill panel, in the **MODIFIER STACK**. Each one is a
 card (see [Cards](../interface/cards.md)); this section describes every card type.
 
-<!-- shot: modifiers/stack-overview | Modifiers tab with a stack of four collapsed cards (Triangulate pinned at the bottom, then Add Geometry, Remesh, Grade Pad), each showing its summary line -->
+![The Modifiers tab with four collapsed cards (Triangulate pinned at the bottom, then Add Geometry, Grade Pad and Remesh), each showing its summary line.](../images/modifiers/stack-overview.webp){ .screenshot }
 
 ## How the stack works
 

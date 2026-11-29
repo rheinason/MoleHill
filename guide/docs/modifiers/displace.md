@@ -6,7 +6,7 @@ Raises and lowers the incoming ground by procedural noise or by a greyscale imag
     Panel
     :   Modifiers ‣ Add Modifier ‣ Displace
 
-<!-- shot: modifiers/displace-card-noise | Displace card expanded in Noise mode: Height 0.5, Noise Size 10, Octaves 4, Roughness 0.5, Seed 1, Feather 2 -->
+![Displace card in Noise mode with Height 0.5 m, Noise Size 10 m, 4 octaves, Roughness 0.5, Seed 1 and Feather 2 m, with the Results rows open.](../images/modifiers/displace-card-noise.webp){ .screenshot }
 
 ## Usage
 
@@ -24,7 +24,7 @@ Raises and lowers the incoming ground by procedural noise or by a greyscale imag
 
 The edit holds the heights of breaklines, wall rails, graded edges, walls and **Protect** curves, and fades in from them over **Feather**. The terrain's outer edge keeps its height while **Hold Border** is on.
 
-<!-- shot: modifiers/displace-before-after | Viewport pair: flat graded site, then the same with Noise displacement Height 0.5 inside a Boundary, Feather 2; the pad edge visibly held -->
+![A graded hillside, then the same with Noise displacement (Height 2 m, for visibility) inside a boundary on the left half, the pad edge held by a Protect curve.](../images/modifiers/displace-before-after.webp){ .screenshot }
 
 ## Properties
 

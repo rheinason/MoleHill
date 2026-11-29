@@ -1019,6 +1019,31 @@ markers in `guide/docs/` name the page to update when an item is fixed.
   `MoleHillPanel.Tabs.cs`). Below that they are icon-only, which is fine.
 - **H21 — Grasshopper Grade Pad fans around pad corners** on a sparse (12-point) terrain: very dense
   triangle fans at each corner (seen live 2026-11-29).
+- **H22 — A path or pad that reaches the terrain border warns as if grading failed.** The Quick Start's
+  road ran from border to border (x = 0 to 80) and Grade Path reported "batter did not reach existing
+  ground at 2 station(s); the slope was clamped to the search extent there", turning the status orange on
+  the manual's hero image. The daylight check (`*.daylight.incomplete` in `PadGrader.Explicit.cs`,
+  `PadGrader.RegionRemesh.cs`, `PathGrader.Explicit.cs`, `PathGrader.SplitKeep.cs`) counts a station whose
+  batter leaves the mesh border the same as one whose batter runs out of search distance inside the terrain.
+  Running off the border is an ordinary, expected design case. Distinguish it: either end the batter at the
+  border and report it as info ("batter meets the terrain border at N stations"), or exclude those stations
+  from the warning. Keep the warning for stations that fail inside the terrain. The tutorial path was moved
+  off the border meanwhile; that the two warned stations were the border ones is inferred from where they sit, not yet
+  confirmed by a test.
+- **H23 — Retaining walls preview solid black.** The Walls role (`LayerRoleRegistry`, "Retaining Walls")
+  declares `new LayerAppearanceDefaults()` with no colour, so the layer is created black and the wall
+  preview draws black in Rendered mode (seen live 2026-11-29; H18's black zone meshes look like the same
+  gap). Give the role a colour, e.g. a concrete grey.
+- **H24 — Simplify after Remesh fails verification (modelling bug, not UI).** Remesh at 0.5 m or 1 m, then
+  Simplify in any of its three modes, ends in "VerificationFailed" ("changed the terrain boundary or
+  introduced a crack": boundary edges 640 → 643, or "did not preserve every required segment") and makes no
+  change; the 0.5 m case also spent 19 s. Simplify on the raw TIN works. Repro: 100 m hillside
+  z = 0.15x + 0.1y + 1.5 sin(x/12), 41×41 grid TIN, Remesh then Simplify (seen live 2026-11-29).
+- **H25 — A synchronous build hung (>300 s)** with Remesh disabled and Simplify (Deviation 0.05) enabled on
+  the same 41×41 TIN; a second synchronous build of that terrain hung too, a fresh terrain built fine, and
+  an async rebuild of the same setup worked. Not reproduced.
+- **H26 — Scatter's collapsed summary reads "0 objects · 0 layers"** while its Results row says 100 placed
+  (seen live 2026-11-29).
 
 ## Polish deferred by the user
 

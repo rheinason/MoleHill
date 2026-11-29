@@ -9,7 +9,7 @@ Rebuilds the terrain's triangles so they are even in size, while keeping every v
     Grasshopper
     :   Remesh
 
-<!-- shot: modifiers/remesh-card | Remesh card expanded, Mode Even Triangles, Edge Length 2, Crease Angle 10, one breakline layer assigned -->
+![Remesh card expanded in Even Triangles mode with one breakline layer, Edge Length 2 m and Crease Angle 10 degrees.](../images/modifiers/remesh-card.webp){ .screenshot }
 
 ## Usage
 
@@ -18,7 +18,7 @@ Rebuilds the terrain's triangles so they are even in size, while keeping every v
 3. Set **Edge Length**. Smaller is denser, larger is coarser. Leave it at `0` to keep the mesh's approximate face density.
 4. Add **Breaklines** if curves must survive as edges.
 
-<!-- shot: modifiers/remesh-before-after | Viewport before/after pair on a surveyed hillside: ragged long triangles, then Remesh at Edge Length 2 with even triangles; edges visible, same camera -->
+![A hillside triangulated from scattered points with ragged triangles, then the same terrain remeshed to even 2 m triangles that follow the breaklines.](../images/modifiers/remesh-before-after.webp){ .screenshot }
 
 Preview builds run at twice the Edge Length, so a live drag is faster than the final build.
 

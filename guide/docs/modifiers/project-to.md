@@ -9,7 +9,7 @@ Blends the terrain's heights toward another mesh or another MoleHill terrain.
     Grasshopper
     :   Project To
 
-<!-- shot: modifiers/project-to-card | Project To card expanded: Target Terrain None, Target Mesh "1 Mesh", one boundary, Strength 1, Feather 1 -->
+![Project To card with Target Terrain None, one target mesh, one boundary, Strength 1 and Feather 1 m.](../images/modifiers/project-to-card.webp){ .screenshot }
 
 ## Usage
 
@@ -18,7 +18,7 @@ Blends the terrain's heights toward another mesh or another MoleHill terrain.
 3. Optionally assign closed **Boundaries** to limit the effect.
 4. Set **Strength**: 1 moves every covered vertex fully onto the target, lower values move it part way.
 
-<!-- shot: modifiers/project-to-before-after | Viewport pair: existing ground with a design mesh floating above a boundary region, then the terrain pulled to the design mesh inside the boundary with a 1 m Feather at its edge -->
+![Existing ground with a translucent design mesh floating 1 m above it, then the terrain pulled up to the design surface inside the boundary with a 1 m feather.](../images/modifiers/project-to-before-after.webp){ .screenshot }
 
 ## Properties
 

@@ -6,7 +6,7 @@ Tilts each source object so its base lies on the terrain beneath it, and rests i
     Panel
     :   Objects ‣ Add Object ‣ Orient
 
-<!-- shot: objects/orient-card | Orient card expanded with one building-footprint block assigned on a sloping terrain, default values, Base section closed -->
+![Orient card expanded with one deck block as Source, default values and the Base section closed.](../images/objects/orient-card.webp){ .screenshot }
 
 Use Orient for objects that should follow the ground: a paving slab, a decking platform, a ramp, a
 container sitting on a slope. For things that stay upright use [Plant](plant.md).

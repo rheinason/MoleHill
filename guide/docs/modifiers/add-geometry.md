@@ -9,7 +9,7 @@ Adds extra points, breaklines and contours to the incoming mesh, so the terrain 
     Grasshopper
     :   Add Geometry
 
-<!-- shot: modifiers/add-geometry-card | Add Geometry card expanded above Triangulate with two breaklines and a handful of spot points assigned, Peel Border section closed -->
+![Add Geometry card expanded above Triangulate with eight points and two breaklines assigned and the Peel Border section closed.](../images/modifiers/add-geometry-card.webp){ .screenshot }
 
 ## Usage
 

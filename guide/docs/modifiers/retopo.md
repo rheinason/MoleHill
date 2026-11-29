@@ -9,7 +9,7 @@ Replaces the terrain with a quad-dominant mesh whose edges flow along creases an
     Grasshopper
     :   Retopo
 
-<!-- shot: modifiers/retopo-card | Retopo card expanded with Quads on, Show Field on, Edge Length 3, Crease Angle 25 -->
+![Retopo card expanded with Quads on, Show Field on, Crease Angle 25 degrees and Edge Length 3 m.](../images/modifiers/retopo-card.webp){ .screenshot }
 
 ## Usage
 
@@ -17,7 +17,7 @@ Replaces the terrain with a quad-dominant mesh whose edges flow along creases an
 2. With **Show Field** on, check that the crossed segments run along road edges, ridges and batter toes. Assign **Breaklines** to steer them.
 3. Tick **Quads** to replace the mesh with the quad-dominant result. Set **Edge Length** to the quad size you want.
 
-<!-- shot: modifiers/retopo-before-after | Viewport pair: triangulated hillside with batters, then the Retopo quad mesh with edges aligned to the batter toe; Show Field overlay visible on the second -->
+![A graded hillside as triangles, then the Retopo quad mesh with edges aligned to the pad and the field overlay drawn.](../images/modifiers/retopo-before-after.webp){ .screenshot }
 
 ## Properties
 

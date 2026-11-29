@@ -9,7 +9,7 @@ Reduces the number of vertices in the incoming mesh while keeping it within a st
     Grasshopper
     :   Mesh Simplify
 
-<!-- shot: modifiers/simplify-card | Simplify card expanded in Deviation mode with Max Deviation 0.05 -->
+![Simplify card expanded in Deviation mode with Max Deviation 0.05 m.](../images/modifiers/simplify-card.webp){ .screenshot }
 
 ## Usage
 
@@ -19,7 +19,7 @@ Reduces the number of vertices in the incoming mesh while keeping it within a st
 
 The mesh border and grading and wall breaklines are kept. The mesh shown should look the same, with fewer triangles on flat ground.
 
-<!-- shot: modifiers/simplify-before-after | Viewport before/after pair: 111k-face terrain as shaded-with-edges, then Simplify at Max Deviation 0.05 showing large triangles on flat ground and dense triangles at crests -->
+![A 65,000-face terrain mesh as a regular grid, then the same terrain simplified within 0.05 m: large triangles on flat ground and dense triangles where it curves.](../images/modifiers/simplify-before-after.webp){ .screenshot }
 
 ## Properties
 

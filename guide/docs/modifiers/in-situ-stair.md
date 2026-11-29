@@ -9,7 +9,7 @@ Builds stair solids on a walkable surface you supply, deriving the tread depth f
     Grasshopper
     :   In-Situ Stair
 
-<!-- shot: modifiers/in-situ-stair-card | In-Situ Stair card expanded after a build: Reference "1 Obj", Riser Height 0.15, Min Tread Depth 0.28, Tread Depth and Step Count read-only values filled -->
+![In-Situ Stair card after a build with two reference surfaces, Riser Height 0.15 m, Min Tread Depth 0.28 m and the read-only Tread Depth and Step Count filled.](../images/modifiers/in-situ-stair-card.webp){ .screenshot }
 
 ## Usage
 
@@ -18,7 +18,7 @@ Builds stair solids on a walkable surface you supply, deriving the tread depth f
 3. Set **Riser Height**. Rebuild: MoleHill derives the tread depth from the surface and the riser height, builds the stair solids, and shows the results in **Tread Depth** and **Step Count**.
 4. Set **Min Tread Depth** to flag steps that are too shallow: undersized solids are coloured bright red.
 
-<!-- shot: modifiers/in-situ-stair-before-after | Viewport pair: a bank with a reference ramp surface, then the stair solids cut into it with tread labels shown, one undersized step in red -->
+![A bank with two reference ramps, then the stair solids cut into it with tread-depth labels; the steeper flight with undersized treads is red.](../images/modifiers/in-situ-stair-before-after.webp){ .screenshot }
 
 ## Properties
 
