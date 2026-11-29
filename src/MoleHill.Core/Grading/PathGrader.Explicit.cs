@@ -324,9 +324,9 @@ public static partial class PathGrader
         if (nonDaylightingStations > 0)
         {
             string message =
-                $"Grade Path batter did not reach existing ground at {nonDaylightingStations} station(s); the slope was clamped to the search extent there.";
+                $"Grade Path batter runs to the terrain border before meeting existing ground at {nonDaylightingStations} station(s).";
             diagnostics.Add(message);
-            structured.Add(GradingDiagnostic.Warning("grade_path.daylight.incomplete", message, operation: "grade_path"));
+            structured.Add(GradingDiagnostic.Information("grade_path.daylight.border", message, operation: "grade_path"));
         }
 
         return GradingResultBuilder.BuildFromXyz(

@@ -382,9 +382,9 @@ public static partial class PadGrader
         if (nonDaylightingStations > 0)
         {
             string message =
-                $"Grade Pad batter did not reach existing ground at {nonDaylightingStations} station(s); the slope was clamped to the search extent there.";
+                $"Grade Pad batter runs to the terrain border before meeting existing ground at {nonDaylightingStations} station(s).";
             diagnostics.Add(message);
-            structured.Add(GradingDiagnostic.Warning("grade_pad.daylight.incomplete", message, operation: "grade_pad"));
+            structured.Add(GradingDiagnostic.Information("grade_pad.daylight.border", message, operation: "grade_pad"));
         }
 
         OutputPolyline[] outputPolylines = BuildPadBoundaryPolylines(pads).ToArray();

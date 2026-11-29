@@ -23,7 +23,12 @@ internal static class BatterStripBuilder
         /// <summary>A lock-curve barrier interrupted the ray before it could daylight.</summary>
         ClampedToBarrier,
 
-        /// <summary>No max distance was set and the ray never met ground within the terrain extent.</summary>
+        /// <summary>
+        /// No max distance was set and the ray never met ground within the terrain extent. The search then
+        /// runs the terrain's full diagonal, so this status always means the batter crossed the terrain's
+        /// border (or a hole) first: a road or pad designed out to the edge. The graders report it as
+        /// information, not a warning; it is an ordinary design case, not a failed grade.
+        /// </summary>
         NonDaylighting,
 
         /// <summary>Footprint and terrain elevations coincide here, so there is no batter (day == foot).</summary>
