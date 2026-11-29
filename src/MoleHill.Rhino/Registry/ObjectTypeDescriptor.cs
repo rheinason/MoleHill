@@ -36,4 +36,11 @@ internal abstract class ObjectTypeDescriptor
     public virtual IReadOnlyList<ParameterDescriptor<TerrainObjectDefinition>> Parameters => ObjectParameterCatalog.Common;
 
     public abstract TerrainObjectDefinition Create();
+
+    /// <summary>
+    /// The source counts at the head of the collapsed card summary ("2 objects · 1 layer"). Types that
+    /// read their geometry from somewhere other than <see cref="TerrainObjectDefinition.Sources"/> say so
+    /// here, or the summary reports none while the card has placed hundreds.
+    /// </summary>
+    public virtual string SourceSummary(TerrainObjectDefinition definition) => SummaryText.Sources(definition.Sources);
 }

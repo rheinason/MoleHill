@@ -663,7 +663,8 @@ public sealed partial class MoleHillPanel
     {
         var parts = new List<string>
         {
-            SummaryText.Sources(definition.Sources)
+            ObjectTypeRegistry.ForType(definition.GetType())?.SourceSummary(definition)
+                ?? SummaryText.Sources(definition.Sources)
         };
 
         if (definition.RandomRotationMinDegrees > 1e-6 ||

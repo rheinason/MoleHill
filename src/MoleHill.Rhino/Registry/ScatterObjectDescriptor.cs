@@ -17,6 +17,12 @@ internal sealed class ScatterObjectDescriptor : ObjectTypeDescriptor
     public override int SortOrder => 2;
     public override TerrainObjectDefinition Create() => new ScatterObjectDefinition();
 
+    /// <summary>A scatter fills its Boundaries (Region) or follows its Paths (Curve); its base Sources set is unused.</summary>
+    public override string SourceSummary(TerrainObjectDefinition definition) =>
+        definition is ScatterObjectDefinition scatter
+            ? SummaryText.Sources(scatter.SourceMode == ScatterSourceMode.Curve ? scatter.Paths : scatter.Boundaries)
+            : base.SourceSummary(definition);
+
     public override IReadOnlyList<ObjectParam> Parameters { get; } = BuildParameters();
 
     private static IReadOnlyList<ObjectParam> BuildParameters()
