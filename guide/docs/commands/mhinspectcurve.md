@@ -12,7 +12,7 @@ Opens the Inspect Curve window: an elevation profile of a curve coloured by grad
     Related panel
     :   Curves assigned to [Grade Path](../modifiers/grade-path.md); the cut and fill figures use the selected terrain
 
-<!-- shot: commands/inspect-curve-form | Inspect Curve window beside a viewport, profile coloured by Grade, Checks section with one warning, Events list, Display toggles; viewport shows the matching ribbon overlay on the curve -->
+![The Inspect Curve window next to a viewport: profile coloured by grade, a failing Maximum grade check, two Sharp radius events, and the matching ribbon on the curve.](../images/commands/inspect-curve-form.webp){ .screenshot }
 
 ## Usage
 
@@ -29,7 +29,7 @@ Elevation profile
 :   The curve's height against distance in plan. A list above it picks what colours it: **Grade**, **Elevation**, **Cut / fill** or **Plan radius**. The same colouring is drawn on the curve in the viewport.
 
 Checks
-:   One line per rule: **Maximum grade**, **Minimum plan radius**, **Vertical grade change** and **Terrain coverage**. Each shows a coloured chip (green passing, red warning), the value the curve has and the limit. Click a failing line to zoom to its first occurrence. **Rule limits** opens the thresholds: each rule has a mode (`Off`, `Report`, `Warn`) and a limit you can type. The slope limit is read in your chosen slope unit. Limits are remembered with your settings.
+:   One line per rule: **Maximum grade**, **Minimum plan radius**, **Vertical grade change** and **Terrain coverage**. Each shows a coloured chip (green passing, amber for a rule set to Report that is exceeded, red for a rule set to Warn that is exceeded), the value the curve has and the limit. Click a failing line to zoom to its first occurrence. **Rule limits** opens the thresholds: each rule has a mode (`Off`, `Report`, `Warn`) and a limit you can type. The slope limit is read in your chosen slope unit. Limits are remembered with your settings.
 
 Measurements
 :   Length, height range and similar figures for the curve.

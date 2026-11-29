@@ -12,7 +12,7 @@ Suggests up to three different routes between points you pick, over a terrain, t
     Related panel
     :   Keep a route, then assign it to a [Grade Path](../modifiers/grade-path.md) card
 
-<!-- shot: commands/suggest-route-preview | Perspective view of a hillside with three coloured route previews between a start and end point, command line showing the Keep options and the route summary lines -->
+![Two suggested routes previewed in colour between a start and an end point on a hillside, with the route summary lines and the Keep prompt on the command line.](../images/commands/suggest-route-preview.webp){ .screenshot }
 
 ## Usage
 

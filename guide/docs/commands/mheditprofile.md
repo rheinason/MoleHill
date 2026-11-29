@@ -12,7 +12,7 @@ Draws a long section of a curve, a side-on elevation profile you edit with ordin
     Related panel
     :   Curves assigned to [Grade Path](../modifiers/grade-path.md)
 
-<!-- shot: commands/edit-profile-section | Perspective or Top view with a plan curve and its long section drawn below it with a grid, section selected with control points on, Inspect Curve window in profile mode -->
+![A plan curve and its long section drawn with a grid, the section selected with control points showing, and the Inspect Curve window in profile mode with Accept changes, Cancel and Keep smooth.](../images/commands/edit-profile-section.webp){ .screenshot }
 
 ## Usage
 

@@ -12,7 +12,7 @@ Cleans up selected terrain points and curves: duplicates, doubled segments, near
     Related panel
     :   The inputs a [Triangulate](../modifiers/triangulate.md) card reads
 
-<!-- shot: commands/validate-terrain-inputs-dialog | Validate Terrain Inputs dialog with the four checkboxes ticked, Tolerance filled, and a Preview summary showing in the note line -->
+![The Validate Terrain Inputs dialog with all four cleanups ticked, the tolerance set and a Preview summary showing.](../images/commands/validate-terrain-inputs-dialog.webp){ .screenshot }
 
 ## Usage
 

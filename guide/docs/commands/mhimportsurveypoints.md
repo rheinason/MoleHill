@@ -12,7 +12,7 @@ Reads a surveyor's coded point file and draws it as points, breaklines, contours
     Related panel
     :   The layers it creates can be assigned to a [Triangulate](../modifiers/triangulate.md) card
 
-<!-- shot: commands/import-survey-points-dialog | Import Survey Points dialog on a PNEZD csv: Format, Separator, Header Rows, File Units, Vertical Offset, preview grid, summary line -->
+![The Import Survey Points dialog on a PNEZD file with format, separator, header rows, units, the preview grid and the row summary.](../images/commands/import-survey-points-dialog.webp){ .screenshot }
 
 ## Usage
 

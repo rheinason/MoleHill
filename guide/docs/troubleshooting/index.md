@@ -16,9 +16,9 @@ When something does not work, start with the page that matches what you see.
    the first failure, else the first warning, else the outcome (for example *Built in 0.17 s*). Open
    it for the whole build log.
 2. **The command line.** MoleHill prints build start, finish and failure lines prefixed `[MoleHill]`.
-3. **A card's own message.** A card that cannot change the terrain says why on the card. See
+3. **A card's own message.** A card that cannot change the terrain counts an *info* on its header (tick **Show Issues** to see it) and gives the reason in the Status log. See
    [Build problems](building.md#cards-that-say-not-applied).
 4. **In Grasshopper**, the orange or red balloon on the component. Each page in the
    [Grasshopper](../grasshopper/index.md) section lists its messages.
 
-<!-- shot: troubleshooting/status-card | Status card expanded after a failed build, showing the log text and the Copy Log and Copy Case buttons -->
+![The Status card expanded after a Grade Pad was given an open curve, showing the build log line Grade Pad has no valid closed boundaries and the Copy Log and Copy Case buttons.](../images/troubleshooting/status-card.webp){ .screenshot }

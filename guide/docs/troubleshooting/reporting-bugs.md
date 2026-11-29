@@ -21,7 +21,7 @@ Copy Case
 
 Attach the bundle to the issue. Remove any project data you cannot share before you do.
 
-<!-- shot: troubleshooting/copy-case-buttons | Status card expanded with the Copy Log and Copy Case buttons visible -->
+![The Status card expanded, with the build log and the Copy Log and Copy Case buttons beneath it.](../images/troubleshooting/copy-case-buttons.webp){ .screenshot }
 
 ## Where to report
 

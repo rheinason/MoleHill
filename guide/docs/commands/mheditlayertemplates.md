@@ -12,7 +12,7 @@ Opens the layer template editor: the layers generated output goes on, and how th
     Related panel
     :   The **Output Layers** row in the Settings card
 
-<!-- shot: commands/layer-templates-dialog | Layer Templates dialog with a template selected, the layer tree, and the colour and print settings of a selected layer -->
+![The Layer Templates dialog with the layer tree expanded, one layer selected, and its colour, print width and routing settings below.](../images/commands/layer-templates-dialog.webp){ .screenshot }
 
 ## Usage
 

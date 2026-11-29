@@ -12,7 +12,7 @@ Re-grades a picked stretch of a curve: set a grade, interpolate between the curr
     Related panel
     :   Curves you assign to [Grade Path](../modifiers/grade-path.md)
 
-<!-- shot: commands/slope-curve-section | Perspective view of a curve with a graded section previewed in the tracking colour, command line showing the mode prompt with grade and end heights -->
+![A curve with the graded section previewed in the viewport and the command line showing the section edit prompt with grade 5% and end heights.](../images/commands/slope-curve-section.webp){ .screenshot }
 
 ## Usage
 

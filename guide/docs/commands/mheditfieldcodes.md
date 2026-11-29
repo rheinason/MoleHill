@@ -12,7 +12,7 @@ Opens the field code table: what each surveyor's code means and how a crew marks
     Related panel
     :   Used by [mhImportSurveyPoints](mhimportsurveypoints.md)
 
-<!-- shot: commands/field-codes-dialog | Field Codes dialog with the rule grid (Code, Role, Layer, Closed, Note), Markers section and button row -->
+![The Field Codes dialog with the rule grid, the Markers section and the button row.](../images/commands/field-codes-dialog.webp){ .screenshot }
 
 ## Usage
 

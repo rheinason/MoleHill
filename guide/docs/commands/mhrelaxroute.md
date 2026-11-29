@@ -12,7 +12,7 @@ Takes a route you sketched and relaxes it over the terrain like an elastic band,
     Related panel
     :   Keep the result, then assign it to a [Grade Path](../modifiers/grade-path.md) card
 
-<!-- shot: commands/relax-route-form | Floating Relax Route panel beside a viewport: score, Max grade / Min radius / Corridor width fields, Balance triangle, Keep to sketch and Plainness sliders, issue list, Help me find a route button; viewport shows the sketch ghost and the relaxed route with pins -->
+![The Relax Route panel beside the viewport: score line, settings, Balance triangle, sliders and figures, with the relaxed route, the faint sketch and the end pins in the view.](../images/commands/relax-route-form.webp){ .screenshot }
 
 ## Usage
 

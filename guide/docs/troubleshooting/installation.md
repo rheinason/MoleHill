@@ -22,7 +22,7 @@ Files downloaded from the internet carry a *Mark of the Web*, and Windows may bl
 This mainly affects a package or build you copied by hand. Installing from Rhino's Package Manager
 normally avoids it.
 
-<!-- shot: troubleshooting/unblock-properties | Windows file Properties dialog for MoleHill.Rhino.rhp with the Unblock checkbox visible at the bottom of the General tab -->
+![The Properties dialog for MoleHill.Rhino.rhp, with the Unblock checkbox in the Security note at the bottom of the General tab.](../images/troubleshooting/unblock-properties.webp){ .screenshot }
 
 ## Version mismatch
 
