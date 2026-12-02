@@ -47,7 +47,7 @@ These appear in the Status log under the card's name.
 | *Label*: the target terrain has no completed final mesh yet. | The terrain it projects onto has not built. | Build that terrain first. |
 | Add Geometry needs at least three unique points after deduplication. | Too little geometry. | Assign more points. |
 | *Label*: *n* inserted line(s) could not be traced through the terrain and were kept as drawn. | A grading note. | Review the result. |
-| The terrain is *x* from the world origin, where coordinates round to about *y* … Expect slivers, merged points and failed wall or grading insertions. | The site is far from the origin. | Run `mhOrientToOrigin`. It moves the project to the origin and keeps the georeference. |
+| The terrain is *x* from the world origin, where Rhino's display and some of its mesh tools round coordinates to about *y* … Expect slivers, merged points and failed wall or grading insertions. | The site is far from the origin. | Run `mhOrientToOrigin`. It moves the project to the origin and keeps the georeference. |
 
 ## Cards that say "Not applied"
 

@@ -332,8 +332,8 @@ internal sealed partial class TerrainBuildService
 
         ModelUnitContext units = snapshot.ResolvedUnitContext;
         string problem =
-            $"The terrain is {units.FormatLength(magnitude, "N0")} from the world origin, where coordinates round to " +
-            $"about {units.FormatLength(CoordinatePrecision.RoundingStep(magnitude), "G2")} between build stages " +
+            $"The terrain is {units.FormatLength(magnitude, "N0")} from the world origin, where Rhino's display and " +
+            $"some of its mesh tools round coordinates to about {units.FormatLength(CoordinatePrecision.RoundingStep(magnitude), "G2")} " +
             $"({limitedBy} works at {units.FormatLength(tolerance, "G3")}). Expect slivers, merged points and failed " +
             "wall or grading insertions. ";
 

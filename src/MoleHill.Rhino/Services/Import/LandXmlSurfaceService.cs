@@ -37,7 +37,7 @@ internal static class LandXmlSurfaceService
 
         // Placement follows survey import: a file far from the origin is mapped through the project base, or the
         // user is asked to create one. At real-world coordinates a road file sits hundreds of kilometres out,
-        // where build stages round to about 0.1 m and the boundary trim fails.
+        // where Rhino's display and some of its mesh tools round to about 0.1 m.
         var placementPoints = new List<SurveyPoint>();
         foreach (TinSurfaceData surface in surfaces)
         {
