@@ -16,7 +16,7 @@ public static class TerrainBoundaryTrimmer
 
     public static Result? Trim(
         IndexedTriMesh terrain,
-        MeshAreaSplitter.AreaBoundary? outer,
+        IReadOnlyList<MeshAreaSplitter.AreaBoundary> outers,
         IReadOnlyList<MeshAreaSplitter.AreaBoundary> hides,
         IReadOnlyList<MeshAreaSplitter.AreaBoundary> shows,
         double tolerance,
@@ -26,8 +26,7 @@ public static class TerrainBoundaryTrimmer
         (double[] vertices, int vertexCount, int[] faces, int faceCount) = terrain;
         errorMessage = null;
         var all = new List<MeshAreaSplitter.AreaBoundary>();
-        if (outer != null)
-            all.Add(outer);
+        all.AddRange(outers);
         all.AddRange(hides);
         all.AddRange(shows);
         if (all.Count == 0)
@@ -46,7 +45,7 @@ public static class TerrainBoundaryTrimmer
         if (split == null)
             return null;
 
-        bool[] insideOuter = ClassifyUnion(split, outer == null ? Array.Empty<MeshAreaSplitter.AreaBoundary>() : new[] { outer }, tolerance, defaultWhenEmpty: true);
+        bool[] insideOuter = ClassifyUnion(split, outers, tolerance, defaultWhenEmpty: true);
         bool[] insideHide = ClassifyUnion(split, hides, tolerance, defaultWhenEmpty: false);
         bool[] insideShow = ClassifyUnion(split, shows, tolerance, defaultWhenEmpty: false);
         var keep = new bool[split.FaceCount];

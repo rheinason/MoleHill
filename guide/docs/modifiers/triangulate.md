@@ -51,7 +51,7 @@ DEM Surface
 Closed curves that trim or clip. Each row has its own **Objects** and **Layers** pills.
 
 Outer
-:   Closed curves that trim the finished terrain to the largest valid region they enclose in plan.
+:   Closed curves that trim the finished terrain to the regions they enclose in plan. Several separate curves keep every region (two carriageways, islands).
 
 Hide
 :   Closed curves whose interiors are removed from the finished terrain.

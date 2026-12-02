@@ -88,7 +88,7 @@ internal sealed class TriangulateModifierDescriptor : ModifierTypeDescriptor
             "OuterBoundaries", "Outer",
             m => ((TriangulateModifierDefinition)m).OuterBoundaries,
             RhinoObjectType.Curve,
-            "Closed curves that trim the finished terrain to the largest valid region they enclose in plan."),
+            "Closed curves that trim the finished terrain to the regions they enclose in plan; separate curves keep every region."),
         ModifierParam.Sources(
             "HideBoundaries", "Hide",
             m => ((TriangulateModifierDefinition)m).HideBoundaries,

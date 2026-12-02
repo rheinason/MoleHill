@@ -63,20 +63,6 @@ internal sealed partial class TerrainBuildService
         return result;
     }
 
-    private static MeshAreaSplitter.AreaBoundary? SelectOuterBoundary(
-        List<MeshAreaSplitter.AreaBoundary> boundaries,
-        TerrainBuildResult build)
-    {
-        if (boundaries.Count == 0)
-            return null;
-        MeshAreaSplitter.AreaBoundary selected = boundaries
-            .OrderByDescending(boundary => Math.Abs(Geometry2D.SignedArea(boundary.XyVertices, boundary.VertexCount)))
-            .First();
-        if (boundaries.Count > 1)
-            build.Diagnostics.Add($"Outer resolved {boundaries.Count:N0} valid loops; only the largest loop is used.");
-        return selected;
-    }
-
     internal static (List<Point3d> Points, List<Curve> Breaklines, List<Curve> Contours) FilterInputsToDataClip(
         TerrainBuildSnapshot snapshot,
         TerrainDefinition terrain,
@@ -155,12 +141,12 @@ internal sealed partial class TerrainBuildService
         }
 
         double tolerance = GetToleranceProfile(snapshot, terrain).CurveChordTolerance;
-        MeshAreaSplitter.AreaBoundary? outer = SelectOuterBoundary(
-            ResolveBoundaryAreas(snapshot, owner.OuterBoundaries, tolerance, "Outer", build), build);
+        // Every outer loop keeps its area: a surface in separate pieces (two carriageways, islands) is their union.
+        List<MeshAreaSplitter.AreaBoundary> outers = ResolveBoundaryAreas(snapshot, owner.OuterBoundaries, tolerance, "Outer", build);
         List<MeshAreaSplitter.AreaBoundary> hides = ResolveBoundaryAreas(snapshot, owner.HideBoundaries, tolerance, "Hide", build);
         List<MeshAreaSplitter.AreaBoundary> shows = ResolveBoundaryAreas(snapshot, owner.ShowBoundaries, tolerance, "Show", build);
 
-        TerrainBoundaryTrimmer.Result? result = TerrainBoundaryTrimmer.Trim(new IndexedTriMesh(vertices, vertices.Length / 3, faces, faces.Length / 3), outer, hides, shows, tolerance, out string? error, shouldCancel);
+        TerrainBoundaryTrimmer.Result? result = TerrainBoundaryTrimmer.Trim(new IndexedTriMesh(vertices, vertices.Length / 3, faces, faces.Length / 3), outers, hides, shows, tolerance, out string? error, shouldCancel);
         if (result == null)
         {
             build.Diagnostics.Add(error ?? "Terrain boundary trim failed.");

@@ -21,7 +21,7 @@ public class TerrainBoundaryTrimmerTests
     {
         var outer = Boundary(0.25, 0.25, 1.75, 1.75);
 
-        TerrainBoundaryTrimmer.Result result = TerrainBoundaryTrimmer.Trim(new IndexedTriMesh(Vertices, 4, Faces, 2), outer, Array.Empty<MeshAreaSplitter.AreaBoundary>(), Array.Empty<MeshAreaSplitter.AreaBoundary>(), 1e-8, out string? error) !;
+        TerrainBoundaryTrimmer.Result result = TerrainBoundaryTrimmer.Trim(new IndexedTriMesh(Vertices, 4, Faces, 2), new[] { outer }, Array.Empty<MeshAreaSplitter.AreaBoundary>(), Array.Empty<MeshAreaSplitter.AreaBoundary>(), 1e-8, out string? error) !;
 
         Assert.Null(error);
         Assert.True(result.FaceCount > 0);
@@ -39,7 +39,7 @@ public class TerrainBoundaryTrimmerTests
     [Fact]
     public void Trim_HideAndShow_ShowRestoresNestedIsland()
     {
-        TerrainBoundaryTrimmer.Result result = TerrainBoundaryTrimmer.Trim(new IndexedTriMesh(Vertices, 4, Faces, 2), null, new[] { Boundary(0.25, 0.25, 1.75, 1.75) }, new[] { Boundary(0.75, 0.75, 1.25, 1.25) }, 1e-8, out string? error) !;
+        TerrainBoundaryTrimmer.Result result = TerrainBoundaryTrimmer.Trim(new IndexedTriMesh(Vertices, 4, Faces, 2), Array.Empty<MeshAreaSplitter.AreaBoundary>(), new[] { Boundary(0.25, 0.25, 1.75, 1.75) }, new[] { Boundary(0.75, 0.75, 1.25, 1.25) }, 1e-8, out string? error) !;
 
         Assert.Null(error);
         Assert.True(result.ShowRestoredAnyFace);
@@ -58,7 +58,7 @@ public class TerrainBoundaryTrimmerTests
     [Fact]
     public void Trim_HideEverything_ReturnsEmptyResult()
     {
-        TerrainBoundaryTrimmer.Result result = TerrainBoundaryTrimmer.Trim(new IndexedTriMesh(Vertices, 4, Faces, 2), null, new[] { Boundary(-1, -1, 3, 3) }, Array.Empty<MeshAreaSplitter.AreaBoundary>(), 1e-8, out string? error) !;
+        TerrainBoundaryTrimmer.Result result = TerrainBoundaryTrimmer.Trim(new IndexedTriMesh(Vertices, 4, Faces, 2), Array.Empty<MeshAreaSplitter.AreaBoundary>(), new[] { Boundary(-1, -1, 3, 3) }, Array.Empty<MeshAreaSplitter.AreaBoundary>(), 1e-8, out string? error) !;
 
         Assert.Null(error);
         Assert.Equal(0, result.FaceCount);
@@ -87,7 +87,7 @@ public class TerrainBoundaryTrimmerTests
             }
         }
 
-        TerrainBoundaryTrimmer.Result? result = TerrainBoundaryTrimmer.Trim(new IndexedTriMesh(vertices.ToArray(), vertices.Count / 3, faces.ToArray(), faces.Count / 3), null, new[] { Boundary(0.3, 0.3, 0.7, 0.7) }, Array.Empty<MeshAreaSplitter.AreaBoundary>(), 0.0125, out string? error);
+        TerrainBoundaryTrimmer.Result? result = TerrainBoundaryTrimmer.Trim(new IndexedTriMesh(vertices.ToArray(), vertices.Count / 3, faces.ToArray(), faces.Count / 3), Array.Empty<MeshAreaSplitter.AreaBoundary>(), new[] { Boundary(0.3, 0.3, 0.7, 0.7) }, Array.Empty<MeshAreaSplitter.AreaBoundary>(), 0.0125, out string? error);
 
         Assert.NotNull(result);
         Assert.Null(error);
@@ -101,6 +101,32 @@ public class TerrainBoundaryTrimmerTests
 
         Assert.Equal(1.0 - 0.16, area, 9);
         Assert.Equal(2, MeshTopologyValidator.AnalyzeBoundaryGraph(result.Faces, result.FaceCount).BoundaryComponentCount);
+    }
+
+    [Fact]
+    public void Trim_TwoSeparateOuterLoops_KeepsBothPiecesAndNothingBetween()
+    {
+        // Two carriageways with a strip between them: each outer loop keeps its own area.
+        TerrainBoundaryTrimmer.Result result = TerrainBoundaryTrimmer.Trim(
+            new IndexedTriMesh(Vertices, 4, Faces, 2),
+            new[] { Boundary(0.1, 0.1, 0.9, 1.9), Boundary(1.1, 0.1, 1.9, 1.9) },
+            Array.Empty<MeshAreaSplitter.AreaBoundary>(),
+            Array.Empty<MeshAreaSplitter.AreaBoundary>(),
+            1e-8,
+            out string? error)!;
+
+        Assert.Null(error);
+        bool left = false, right = false;
+        for (int f = 0; f < result.FaceCount; f++)
+        {
+            double cx = 0;
+            for (int k = 0; k < 3; k++)
+                cx += result.Vertices[result.Faces[f * 3 + k] * 3] / 3;
+            Assert.False(cx > 0.9 && cx < 1.1, "a face survived in the strip between the loops");
+            left |= cx < 0.9;
+            right |= cx > 1.1;
+        }
+        Assert.True(left && right);
     }
 
     private static MeshAreaSplitter.AreaBoundary Boundary(double minX, double minY, double maxX, double maxY) =>
