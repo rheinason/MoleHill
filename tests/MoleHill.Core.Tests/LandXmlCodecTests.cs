@@ -106,6 +106,70 @@ public sealed class LandXmlCodecTests
         Assert.Throws<FormatException>(() => LandXmlCodec.Read(xml));
     }
 
+    [Fact]
+    public void Read_InvisibleFaces_AreLeftOutAndCounted()
+    {
+        const string xml = """
+            <LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2">
+              <Units><Metric linearUnit="meter" /></Units>
+              <Surfaces><Surface name="Road"><Definition surfType="TIN">
+                <Pnts><P id="1">0 0 0</P><P id="2">0 1 0</P><P id="3">1 0 0</P><P id="4">1 1 0</P></Pnts>
+                <Faces><F n="0 2 0">1 2 3</F><F i="1" n="1 0 0">2 4 3</F></Faces>
+              </Definition></Surface></Surfaces>
+            </LandXML>
+            """;
+
+        TinSurfaceData result = LandXmlCodec.Read(xml);
+
+        Assert.Equal([new TinSurfaceTriangle(1, 2, 3)], result.Triangles);
+        Assert.Equal(1, result.HiddenTriangleCount);
+    }
+
+    [Fact]
+    public void Read_SourceData_ReadsBreaklinesBoundariesAndContoursInCartesianOrder()
+    {
+        const string xml = """
+            <LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2">
+              <Units><Metric linearUnit="meter" /></Units>
+              <Surfaces><Surface name="Road">
+                <SourceData>
+                  <Boundaries>
+                    <Boundary bndType="outer" edgeTrim="true"><PntList3D>0 0 1 0 10 2 10 10 3</PntList3D></Boundary>
+                  </Boundaries>
+                  <Breaklines>
+                    <Breakline brkType="standard" desc="3D linjur"><PntList3D>200 100 7 210 100 8</PntList3D>
+                      <Feature code="BreakLine"><Property label="weedDistance" value="0" /></Feature>
+                    </Breakline>
+                    <Breakline brkType="wall"><PntList3D>1 2</PntList3D></Breakline>
+                  </Breaklines>
+                  <Contours>
+                    <Contour elev="12.5"><PntList2D>0 0 0 5</PntList2D></Contour>
+                  </Contours>
+                </SourceData>
+                <Definition surfType="TIN">
+                  <Pnts><P id="1">0 0 0</P><P id="2">0 1 0</P><P id="3">1 0 0</P></Pnts>
+                  <Faces><F>1 2 3</F></Faces>
+                </Definition>
+              </Surface></Surfaces>
+            </LandXML>
+            """;
+
+        TinSurfaceData result = LandXmlCodec.Read(xml);
+
+        TinSurfaceSourceLine breakline = Assert.Single(result.Breaklines); // the malformed one is skipped
+        Assert.Equal("standard", breakline.Kind);
+        Assert.Equal("3D linjur", breakline.Description);
+        Assert.Equal([new TinSurfaceVertex(100, 200, 7), new TinSurfaceVertex(100, 210, 8)], breakline.Vertices);
+
+        TinSurfaceSourceLine boundary = Assert.Single(result.Boundaries);
+        Assert.Equal("outer", boundary.Kind);
+        Assert.Equal(new TinSurfaceVertex(10, 0, 2), boundary.Vertices[1]);
+
+        TinSurfaceSourceLine contour = Assert.Single(result.Contours);
+        Assert.True(contour.HasElevation);
+        Assert.Equal([new TinSurfaceVertex(0, 0, 12.5), new TinSurfaceVertex(5, 0, 12.5)], contour.Vertices);
+    }
+
     [Theory]
     [InlineData("<P id=\"1\">0 0 0</P><P id=\"1\">0 1 0</P><P id=\"3\">1 0 0</P>", "<F>1 1 3</F>")]
     [InlineData("<P id=\"1\">0 0 0</P><P id=\"2\">0 1 0</P><P id=\"3\">1 0 0</P>", "<F>1 2 99</F>")]

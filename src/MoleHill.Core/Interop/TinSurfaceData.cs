@@ -1,5 +1,6 @@
 namespace MoleHill.Core.Interop;
 
+/// <summary>One LandXML TIN surface: its points, visible faces and the source lines it was built from.</summary>
 public sealed class TinSurfaceData
 {
     public List<TinSurfacePoint> Points { get; } = new();
@@ -8,11 +9,41 @@ public sealed class TinSurfaceData
 
     /// <summary>The linear unit used by point coordinates in the LandXML document.</summary>
     public LandXmlLinearUnit LinearUnit { get; set; } = LandXmlLinearUnit.Meter;
+
+    /// <summary>
+    /// Faces the producer marked invisible (<c>i="1"</c>): trimmed away by a boundary, or the convex-hull fill
+    /// between a corridor's edges. They are not part of the surface and are not in <see cref="Triangles"/>.
+    /// </summary>
+    public int HiddenTriangleCount { get; set; }
+
+    /// <summary>The breaklines the surface was built from (<c>SourceData/Breaklines</c>), when the producer wrote them.</summary>
+    public List<TinSurfaceSourceLine> Breaklines { get; } = new();
+
+    /// <summary>The surface's boundaries (<c>SourceData/Boundaries</c>), when the producer wrote them.</summary>
+    public List<TinSurfaceSourceLine> Boundaries { get; } = new();
+
+    /// <summary>The contours the surface was built from (<c>SourceData/Contours</c>), each at its own elevation.</summary>
+    public List<TinSurfaceSourceLine> Contours { get; } = new();
 }
 
 public readonly record struct TinSurfacePoint(int Id, double X, double Y, double Z);
 
 public readonly record struct TinSurfaceTriangle(int A, int B, int C);
+
+/// <summary>A vertex of a source polyline, in Cartesian X, Y, Z like <see cref="TinSurfacePoint"/>.</summary>
+public readonly record struct TinSurfaceVertex(double X, double Y, double Z);
+
+/// <summary>
+/// One polyline from a surface's <c>SourceData</c>. <see cref="Kind"/> is the producer's type word as written
+/// (<c>brkType</c> for a breakline: standard, wall, proximity...; <c>bndType</c> for a boundary: outer, void,
+/// island, dataClip...). <see cref="HasElevation"/> is false for a 2D list, whose vertices carry Z = 0.
+/// </summary>
+public sealed record TinSurfaceSourceLine(
+    string? Name,
+    string? Description,
+    string? Kind,
+    bool HasElevation,
+    IReadOnlyList<TinSurfaceVertex> Vertices);
 
 public enum LandXmlLinearUnit
 {

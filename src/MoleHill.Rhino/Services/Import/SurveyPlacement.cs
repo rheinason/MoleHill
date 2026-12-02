@@ -87,7 +87,8 @@ internal static class SurveyPlacement
         IReadOnlyList<SurveyPoint> points,
         ModelUnitContext units,
         out Transform transform,
-        out SurveyPlacementChoice choice)
+        out SurveyPlacementChoice choice,
+        string subject = "survey")
     {
         transform = Transform.Identity;
         choice = SurveyPlacementChoice.RealWorld;
@@ -121,23 +122,24 @@ internal static class SurveyPlacement
         if (!farFromOrigin)
             return Result.Success;
 
-        return PromptForFarFromOrigin(doc, points, units, ref transform, ref choice);
+        return PromptForFarFromOrigin(doc, points, units, subject, ref transform, ref choice);
     }
 
     private static Result PromptForFarFromOrigin(
         RhinoDoc doc,
         IReadOnlyList<SurveyPoint> points,
         ModelUnitContext units,
+        string subject,
         ref Transform transform,
         ref SurveyPlacementChoice choice)
     {
         Point3d centre = Centre(points, units);
         RhinoApp.WriteLine(
-            $"MoleHill: this survey is centred near {centre.X:N0}, {centre.Y:N0} {units.Abbreviation}, " +
+            $"MoleHill: this {subject} is centred near {centre.X:N0}, {centre.Y:N0} {units.Abbreviation}, " +
             "far enough from the origin to affect tolerances. It has no project base.");
 
         var getOption = new GetOption();
-        getOption.SetCommandPrompt("Place the survey");
+        getOption.SetCommandPrompt($"Place the {subject}");
         getOption.AcceptNothing(true);
         int setBase = getOption.AddOption("SetProjectBase");
         int realWorld = getOption.AddOption("RealWorldCoordinates");
@@ -160,7 +162,7 @@ internal static class SurveyPlacement
         var plane = new Plane(new Point3d(centre.X, centre.Y, 0.0), Vector3d.ZAxis);
         if (!ProjectBaseCPlaneService.SaveProjectBasePlane(doc, plane))
         {
-            RhinoApp.WriteLine("MoleHill: could not save a project base at the survey centre.");
+            RhinoApp.WriteLine($"MoleHill: could not save a project base at the {subject} centre.");
             return Result.Failure;
         }
 

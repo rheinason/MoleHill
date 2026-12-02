@@ -356,7 +356,7 @@ internal static class SurveyImportCommandService
     /// Creates a survey layer path segment by segment. Only a layer created here takes the role's
     /// starting colour, and only the leaf does; a layer that already exists stays as the user has it.
     /// </summary>
-    private static int EnsureSurveyLayerPath(RhinoDoc doc, string fullPath, FieldCodeRole role)
+    internal static int EnsureSurveyLayerPath(RhinoDoc doc, string fullPath, FieldCodeRole role)
     {
         int parentIndex = -1;
         string currentPath = string.Empty;

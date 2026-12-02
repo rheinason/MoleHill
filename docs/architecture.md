@@ -369,7 +369,16 @@ TriangleNet (vendored)  ←  MoleHill.Core  ←  MoleHill.Grasshopper (GH host)
 LandXML support is provided by `mhImportLandXml` and `mhExportLandXml` for TIN point/triangle
 surfaces. The streaming importer validates point ids and face references, imports every surface,
 converts its declared linear unit into document units, swaps LandXML Northing/Easting into Rhino Y/X,
-and retains source face topology through a hidden exact-TIN mesh input. Export converts the completed
+and leaves out faces marked invisible (`i="1"`, Civil 3D's hull fill outside the surface). A surface whose
+`SourceData` declares breaklines is rebuilt from its sources: the breaklines joined by
+`LandXmlBreaklineJoiner`, the visible-face border from `TinSurfaceBorder` as outer/hide boundaries, and the
+remaining vertices as spot points, all on a layer tree named after the file (like survey import), with the
+exact TIN kept hidden beside them for comparison. A surface without breaklines retains its source face
+topology through a hidden exact-TIN mesh input, and `LandXmlSourceRecovery` adds the lines its point order
+reveals (contours, breaklines, corridor feature lines) as curves beside it, not as inputs: measured on Civil 3D
+files, re-triangulating recovered lines missed the TIN by up to 3 m. Placement goes through
+`SurveyPlacement.Resolve`, as survey import does. Triangulate's Outer boundaries trim to the union of every
+outer loop (previously only the largest), so a surface in separate pieces keeps them all. Export converts the completed
 final mesh to metres, writes complete metric unit metadata, and applies the saved project-base transform
 when present. The pinned **Triangulate** card accepts a planar Rhino surface carrying a GeoTIFF bitmap
 texture as a DEM source. Its import action places a georeferenced picture-frame surface and assigns it to

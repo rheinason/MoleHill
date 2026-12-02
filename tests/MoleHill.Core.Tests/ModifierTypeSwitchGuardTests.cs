@@ -28,7 +28,7 @@ public class ModifierTypeSwitchGuardTests
         ["src/MoleHill.Rhino/Services/Controller/TerrainController.Build.cs"] = (8, "Five are the 'expensive stage' set for the slow-build warning (a descriptor flag would replace them); two pick Smooth/Sculpt for protect-curve checks; one copies In-Situ Stair results between terrains."),
         ["src/MoleHill.Rhino/Services/Controller/TerrainController.Diagnostics.cs"] = (3, "Smooth/Sculpt protect-curve diagnostics and a Remesh-present test; per-type diagnostics that have no descriptor hook yet."),
         ["src/MoleHill.Rhino/Services/Controller/TerrainController.Edits.cs"] = (3, BasePinned),
-        ["src/MoleHill.Rhino/Services/Controller/TerrainController.Terrains.cs"] = (3, "Seeding and updating the pinned base Triangulate from the selection when a terrain is created."),
+        ["src/MoleHill.Rhino/Services/Controller/TerrainController.Terrains.cs"] = (2, "Seeding and updating the pinned base Triangulate from the selection when a terrain is created."),
         ["src/MoleHill.Rhino/Services/Output/LayerRoutingMigration.cs"] = (1, "Load-time migration of legacy Retaining Wall layers; it must name the type it migrates."),
         ["src/MoleHill.Rhino/Services/Persistence/TerrainUnitScaler.cs"] = (1, "The encoded sculpt field is not a plain multiply, so Sculpt keeps explicit scaling code."),
         ["src/MoleHill.Rhino/Services/Sculpt/SculptConstraintMaskBuilder.cs"] = (1, "Sculpt reads the Grade Path stages stacked above it to build its protect mask: a deliberate cross-type dependency."),

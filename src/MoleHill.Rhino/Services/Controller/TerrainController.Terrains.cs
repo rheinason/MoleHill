@@ -44,32 +44,46 @@ internal sealed partial class TerrainController
         return terrain;
     }
 
-    public TerrainDefinition? CreateTerrainFromPointIds(RhinoDoc doc, IEnumerable<Guid> pointIds, string? name = null)
-    {
-        using TerrainUndoTransaction? undo = BeginTerrainUndoTransaction(doc, "Create MoleHill Terrain");
-        TerrainDefinition? terrain = CreateTerrainCore(doc, seedFromSelection: false);
-        if (terrain == null)
-            return null;
+    public TerrainDefinition? CreateTerrainFromPointIds(RhinoDoc doc, IEnumerable<Guid> pointIds, string? name = null) =>
+        CreateTerrainWithInputs(doc, name, triangulate => triangulate.Points.ReplaceObjects(pointIds));
 
-        if (!string.IsNullOrWhiteSpace(name))
-            terrain.Name = UniqueTerrainName(GetState(doc), terrain, name);
-        if (terrain.Modifiers[0] is TriangulateModifierDefinition triangulate)
+    /// <summary>
+    /// A terrain triangulated from source geometry: spot points, breaklines, contours, outer boundaries, holes, and
+    /// islands inside holes (Show boundaries). Used by
+    /// imports that recover a surface's sources rather than keeping its mesh.
+    /// </summary>
+    public TerrainDefinition? CreateTerrainFromSources(
+        RhinoDoc doc,
+        IEnumerable<Guid> pointIds,
+        IEnumerable<Guid> breaklineIds,
+        IEnumerable<Guid> contourIds,
+        IEnumerable<Guid> outerBoundaryIds,
+        IEnumerable<Guid> holeBoundaryIds,
+        IEnumerable<Guid> islandBoundaryIds,
+        string? name = null) =>
+        CreateTerrainWithInputs(doc, name, triangulate =>
+        {
             triangulate.Points.ReplaceObjects(pointIds);
-
-        DocumentState state = GetState(doc);
-        Save(doc, state);
-        if (terrain.LiveUpdateEnabled)
-            ScheduleRebuild(doc, terrain.TerrainId);
-        else
-            RaiseStateChanged();
-        return terrain;
-    }
+            triangulate.Breaklines.ReplaceObjects(breaklineIds);
+            triangulate.Contours.ReplaceObjects(contourIds);
+            triangulate.OuterBoundaries.ReplaceObjects(outerBoundaryIds);
+            triangulate.HideBoundaries.ReplaceObjects(holeBoundaryIds);
+            triangulate.ShowBoundaries.ReplaceObjects(islandBoundaryIds);
+        });
 
     public TerrainDefinition? CreateTerrainFromTinMeshId(RhinoDoc doc, Guid meshId, string? name = null)
     {
         if (meshId == Guid.Empty || doc.Objects.FindId(meshId)?.Geometry is not global::Rhino.Geometry.Mesh)
             return null;
+        return CreateTerrainWithInputs(doc, name, triangulate => triangulate.TinMesh.ReplaceObjects([meshId]));
+    }
 
+    /// <summary>A new named terrain whose base Triangulate reads the inputs <paramref name="assign"/> gives it.</summary>
+    private TerrainDefinition? CreateTerrainWithInputs(
+        RhinoDoc doc,
+        string? name,
+        Action<TriangulateModifierDefinition> assign)
+    {
         using TerrainUndoTransaction? undo = BeginTerrainUndoTransaction(doc, "Create MoleHill Terrain");
         TerrainDefinition? terrain = CreateTerrainCore(doc, seedFromSelection: false);
         if (terrain == null)
@@ -78,7 +92,7 @@ internal sealed partial class TerrainController
         if (!string.IsNullOrWhiteSpace(name))
             terrain.Name = UniqueTerrainName(GetState(doc), terrain, name);
         if (terrain.Modifiers[0] is TriangulateModifierDefinition triangulate)
-            triangulate.TinMesh.ReplaceObjects([meshId]);
+            assign(triangulate);
 
         DocumentState state = GetState(doc);
         Save(doc, state);

@@ -3,7 +3,14 @@
 Pure, host-independent exchange algorithms and formats.
 
 - `TinSurfaceData.cs` and `LandXmlCodec.cs` provide unit-aware LandXML TIN import/export data and XML
-  encoding. Coordinate-system reprojection remains outside Core.
+  encoding. Coordinate-system reprojection remains outside Core. Faces marked invisible (`i="1"`) are left
+  out, and each surface's `SourceData` breaklines, boundaries and contours are read.
+- `LandXmlBreaklineJoiner.cs` joins declared breaklines into the fewest continuous lines (a segment written
+  twice counts once; branches carry straight on; ends heading at each other across a small gap join).
+  `TinSurfaceBorder.cs` traces the closed outlines (outer and holes) of a surface's visible faces.
+  `LandXmlSourceRecovery.cs` reads a surface's source lines back out of its point order when the file lists
+  none: consecutive points joined by a TIN edge are one line; level runs are contours when most points lie on
+  them; corridor cross-sections are transposed into longitudinal feature lines.
 - `SurveyPoint.cs`, `SurveyColumnMap.cs`, `SurveyReadOptions.cs`, `SurveyReadDiagnostic.cs`,
   `SurveyPointFile.cs` and `SurveyPointFileReader.cs` read delimited survey point files (PNEZD / PENZD /
   ENZ / NEZ / XYZ, or a hand-set column map) into coordinates plus an untouched description string.
