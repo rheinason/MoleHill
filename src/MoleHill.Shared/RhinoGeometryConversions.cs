@@ -462,16 +462,54 @@ internal static class RhinoGeometryConversions
         return true;
     }
 
+    /// <summary>
+    /// The mesh's vertices as stored: its double-precision copy when it has one. <c>Vertices[i]</c> is the
+    /// single-precision copy, which rounds to about 1 mm at 10 km from the origin. Read that way, every stage
+    /// handed the next a terrain moved off the exact boundary and breakline coordinates it was built on, and
+    /// a trim along those lines failed (an Outer 10 km out left the hull untrimmed).
+    /// </summary>
+    private static unsafe double[] ReadVertices(Mesh mesh)
+    {
+        int count = mesh.Vertices.Count;
+        var vertices = new double[count * 3];
+        if (count == 0)
+            return vertices;
+        MeshUnsafeLock access = mesh.GetUnsafeLock(false);
+        try
+        {
+            if (mesh.Vertices.UseDoublePrecisionVertices)
+            {
+                Point3d* exact = access.VertexPoint3dArray(out int exactCount);
+                if (exact != null && exactCount == count)
+                {
+                    for (int i = 0; i < count; i++)
+                    {
+                        vertices[i * 3] = exact[i].X;
+                        vertices[i * 3 + 1] = exact[i].Y;
+                        vertices[i * 3 + 2] = exact[i].Z;
+                    }
+                    return vertices;
+                }
+            }
+
+            Point3f* points = access.VertexPoint3fArray(out int pointCount);
+            for (int i = 0; i < Math.Min(count, pointCount); i++)
+            {
+                vertices[i * 3] = points[i].X;
+                vertices[i * 3 + 1] = points[i].Y;
+                vertices[i * 3 + 2] = points[i].Z;
+            }
+            return vertices;
+        }
+        finally
+        {
+            mesh.ReleaseUnsafeLock(access);
+        }
+    }
+
     private static ExtractedMeshData BuildMeshData(Mesh mesh)
     {
-        var vertices = new double[mesh.Vertices.Count * 3];
-        for (int i = 0; i < mesh.Vertices.Count; i++)
-        {
-            var pt = mesh.Vertices[i];
-            vertices[i * 3] = pt.X;
-            vertices[i * 3 + 1] = pt.Y;
-            vertices[i * 3 + 2] = pt.Z;
-        }
+        double[] vertices = ReadVertices(mesh);
 
         // Quad-aware flattening: a quad face becomes two triangles (A,B,C)+(A,C,D). Triangle meshes are
         // unaffected; this keeps quad output (from Retopo) geometrically correct for any triangle consumer.
