@@ -3,6 +3,16 @@
 Released through Rhino's Package Manager (Yak) as `MoleHill`. Versions before 1.0.0 were
 beta prereleases. Earlier versions are recorded only in the git history.
 
+## 1.7.3-beta — 2026-12-02
+
+- **Terrains away from the origin keep their full precision between build stages.** Each stage handed the
+  next its mesh rounded to single precision: about 1 mm at 10 km from the origin, 6 cm at 900 km. Boundary
+  curves and breaklines stayed exact, so the rounded terrain no longer met them. An Outer boundary 10 km out
+  failed to trim ("Boundary trim produced invalid topology") and the terrain kept everything outside it.
+  Trims, wall and grading insertions on sites away from the origin should all be more reliable.
+- The far-from-origin warning now says what still rounds there: Rhino's display and some of its own mesh
+  tools. Setting a project base (`mhOrientToOrigin`) remains the advice.
+
 ## 1.7.2-beta — 2026-12-02
 
 - **LandXML import brings in the lines a surface was built from**, not just a mesh.
