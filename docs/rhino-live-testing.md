@@ -689,6 +689,14 @@ it leaves the curve alone:
   launching a process through the restricted router, but requires user-managed window cleanup before
   rebuilding. If no session is advertised, report that live testing remains unverified and ask for
   the startup command output, or hand testing to a host that permits breakaway.
+- **`startup_timeout` on every spawn ("has a main window but did not bind port 10500") can be a leftover
+  autosave, not a slow machine.** After any unclean Rhino exit, `%LOCALAPPDATA%\McNeel\Rhinoceros\8.0\AutoSave\RhinoAutosave.3dm`
+  remains and every later start opens the modal **Rhino 8 Autosave Recovery** dialog before startup
+  scripts run, so the MCP listener never binds. It feeds itself: the router kills each timed-out Rhino,
+  which is another unclean exit. Found 2026-12-02 after a 29 Nov autosave stopped every spawn for days. Diagnose by
+  capturing the slot PID's visible windows (`EnumWindows` + `GetWindowRect` on that PID): a window titled
+  `Rhino 8  Autosave Recovery` confirms it. Fix by moving the file aside (never deleting it: it may hold
+  someone's work), then `spawn_slot` again.
 - **Modal-dialog commands wedge the slot.** `_PlugInManager`, `_Options` and friends open a dialog;
   `run_command` never returns, and after aborting the tool call the slot stays inside a command.
   Recovery is `close_slot` + `spawn_slot` — there is no in-place unwedge. Use script APIs, or the
