@@ -3,6 +3,36 @@
 Released through Rhino's Package Manager (Yak) as `MoleHill`. Versions before 1.0.0 were
 beta prereleases. Earlier versions are recorded only in the git history.
 
+## 1.7.2-beta — 2026-12-02
+
+- **LandXML import brings in the lines a surface was built from**, not just a mesh.
+  - A surface whose file lists its breaklines (Civil 3D writes them as the surface's source data) is rebuilt
+    from them. The breaklines are joined first: a line written twice is kept once, a line that shares a
+    stretch with another and then splits off becomes the shared stretch plus the branch, and pieces that run
+    straight into each other across a gap of up to 0.2 m become one line. They come in as ordinary curves on a
+    layer tree named after the file (`<file>::<surface>::Breaklines`, `::Boundary`, `::Spot Heights`), with the
+    original surface kept hidden on `::Source TIN` for comparison. On a Civil 3D road surface the rebuilt
+    terrain matched the original to 1.9 mm (99th percentile).
+  - A surface without breaklines keeps its exact TIN, and MoleHill reads its lines back out of the file's
+    point order: contours (`::Contours`), breaklines, and for a road corridor the lines that run along the road
+    (kerb top and bottom, edge of pavement, ditch, daylight) instead of hundreds of cross-sections.
+  - Its outline follows the faces the file keeps visible, holes included, and an island of surface inside a
+    hole is kept. Breaklines without elevations (2D) are left out, with a message.
+  - Faces the file marks invisible are left out. Civil 3D includes them to fill the space between a road's
+    edges out to the convex hull, and they used to come in as terrain.
+  - A file far from the origin asks to set a project base, as survey import does. At real-world coordinates
+    build stages round to about 0.1 m, enough to break the outline trim.
+- **Triangulate's Outer boundaries keep every region they enclose.** Before, only the largest loop was used,
+  so a terrain in separate pieces (two carriageways, islands) lost all but one. An existing terrain whose
+  Outer source picks up a stray closed curve outside the site now keeps that region too: remove the curve.
+- A Grade Pad or Grade Path batter that runs off the terrain's border is reported as information, not as a
+  warning: an ordinary design out to the edge no longer turns the status orange.
+- The Objects card summary counts Scatter's boundaries or paths; a scatter that had placed blocks read
+  "0 objects".
+- The terrain picker keeps its light text on the dark theme after the panel loads.
+- The user manual (MkDocs, published with each release) is drafted for every section, with screenshots for
+  most of them.
+
 ## 1.7.1-beta — 2026-11-28
 
 - **Edit Profile** (`mhEditProfile`) replaces Extract Profile / Apply Profile. Pick a curve and MoleHill draws
