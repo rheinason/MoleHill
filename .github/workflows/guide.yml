@@ -55,14 +55,14 @@ jobs:
           if [[ "$REF" == refs/tags/v* ]]; then
             VERSION="${REF_NAME#v}"
             if [[ "$VERSION" == *-* ]]; then
-              $M deploy --push --update-aliases "$VERSION" beta
+              M deploy --push --update-aliases "$VERSION" beta
               # Until a stable version has a guide, the beta is the landing page.
-              $M list | grep -q '\[.*latest.*\]' || $M set-default --push beta
+              M list | grep -q '\[.*latest.*\]' || M set-default --push beta
             else
-              $M deploy --push --update-aliases "$VERSION" latest
-              $M set-default --push latest
+              M deploy --push --update-aliases "$VERSION" latest
+              M set-default --push latest
             fi
           else
-            $M deploy --push dev
-            $M list | grep -qE '\[.*(latest|beta).*\]' || $M set-default --push dev
+            M deploy --push dev
+            M list | grep -qE '\[.*(latest|beta).*\]' || M set-default --push dev
           fi
