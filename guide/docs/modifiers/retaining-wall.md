@@ -41,6 +41,8 @@ Set **Wall Height** above 0 for freestanding walls: two curves sketched anywhere
 
 ![Plan and perspective of a freestanding wall standing on flat ground, with the Retaining Wall card showing Wall Height 1.2 m and no Mode row.](../images/modifiers/retaining-wall-freestanding.webp){ .screenshot }
 
+For a top that steps or slopes, draw it: pick 3D curves at the height of the wall top under **Wall Tops**. A top curve may run along either face or the middle of the wall; only where it lies in plan matters. Each wall stands to the height of the top curve over it, and the wall is stationed under every point of that curve, so a straight wall drawn with two points can still take a stepped top. Draw a step as a short steep run rather than a vertical jump. Wall tops make the card freestanding just as **Wall Height** does: the ground is left as it is. A top covers a wall only as far as it is drawn: where it ends partway along a wall, the wall changes height there in a vertical joint, to **Wall Height** beyond it or, when that is `0`, to nothing. A wall with no top drawn over it at all stands by **Wall Height**, or, when that is `0`, is breaklines only and the card says so. Where a top drops to the ground, the wall is cut there.
+
 ### Kerbs, ends and cuts
 
 A kerb is a low wall, and the same card builds it.
@@ -60,14 +62,17 @@ Max Wall Width
 :   Maximum expected spacing between paired wall rails, model units. Default 1 m on a new card. Wall cleanup uses an automatic internal tolerance derived from wall width and terrain detail size.
 
 Wall Height
-:   For freestanding walls. `0` (default) uses the curves' own heights. See above.
+:   For freestanding walls. `0` (default) uses the curves' own heights. With **Wall Tops**, the height of any wall with no top drawn over it. See above.
+
+Wall Tops
+:   Optional curves at the height of the wall top, drawn over freestanding walls. Any wall top makes the card freestanding. See above.
 
 Mode
-:   **Breaklines only** or **Grade terrain**. Default **Breaklines only**. Hidden when **Wall Height** is above 0.
+:   **Breaklines only** or **Grade terrain**. Default **Breaklines only**. Hidden when **Wall Height** is above 0 or **Wall Tops** are set.
 
 ### Grade terrain rows
 
-These rows show when **Mode** is **Grade terrain** and **Wall Height** is 0.
+These rows show when **Mode** is **Grade terrain**, **Wall Height** is 0 and there are no **Wall Tops**.
 
 Fill Slope
 :   Fill slope, used where terrain sits below the rail. The cut slope inherits it unless overridden. Default 33 degrees (about 65% or 1:1.5, in your unit).
@@ -86,7 +91,7 @@ Top Cut Slope, Top Fill Slope, Toe Cut Slope, Toe Fill Slope
 
 ## Results
 
-Summary: `2 wall curves · breaklines only`, `2 wall curves · grade terrain, Fill 65%`, or `2 wall curves · freestanding, Wall Height 1.2`. With no curves the card shows *Not applied — no wall curves selected.* Diagnostics name curves that could not be paired (ambiguous pairs, mixed open and closed, self-intersecting rails, crossing walls, widths below tolerance) and focus on them in the viewport. The card has no result rows of its own.
+Summary: `2 wall curves · breaklines only`, `2 wall curves · grade terrain, Fill 65%`, `2 wall curves · freestanding, Wall Height 1.2`, or `4 wall curves · freestanding, 2 wall tops`. With no curves the card shows *Not applied — no wall curves selected.* Diagnostics name curves that could not be paired (ambiguous pairs, mixed open and closed, self-intersecting rails, crossing walls, widths below tolerance) and focus on them in the viewport. The card has no result rows of its own.
 
 ## Tips and limitations
 

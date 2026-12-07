@@ -42,16 +42,54 @@ internal static class RetainingWallBrepBuilder
     /// height for a crossing, or rails drawn to a point or round nose, leave stations with no section at
     /// all, and a loft through them collapses; so the wall is cut there, each piece ending in a tiny cap at
     /// the interpolated point where its section vanishes. Empty when no piece could be made watertight.
-    /// A <paramref name="freestandingHeight"/> stands the wall up from two rails lying on the ground: at each
-    /// station it runs from the lower rail up to the higher one plus that height, so the wall is that tall
-    /// above the ground on its higher side however the ground falls across it.
+    /// A <paramref name="freestandingHeight"/> or <paramref name="wallTops"/> stands the wall up from two rails
+    /// lying on the ground (see <see cref="StandUp"/>). The wall is first cut square across wherever a top
+    /// ends over it (<see cref="RetainingWallTopProfile.SplitAtTopEnds"/>), and each piece's toe rail stationed
+    /// under every vertex of a top within <paramref name="topReach"/>, so the solid follows the top's every
+    /// change of slope and changes height exactly where a top ends.
     /// </summary>
     public static IReadOnlyList<Brep> BuildPieces(
-        Point3d[] toePts, Point3d[] topPts, double tolerance, bool isClosed = false, double freestandingHeight = 0.0)
+        Point3d[] toePts,
+        Point3d[] topPts,
+        double tolerance,
+        bool isClosed = false,
+        double freestandingHeight = 0.0,
+        RetainingWallTopProfile? wallTops = null,
+        double topReach = 0.0)
     {
         int minimum = isClosed ? 3 : 2;
         if (toePts.Length < minimum || topPts.Length < minimum)
             return Array.Empty<Brep>();
+        if (wallTops is { IsEmpty: true })
+            wallTops = null;
+
+        var cut = wallTops?.SplitAtTopEnds(toePts, topPts, isClosed, topReach, tolerance);
+        if (cut == null)
+            return BuildSegment(toePts, topPts, tolerance, isClosed, freestandingHeight, wallTops, topReach, false, false);
+
+        var result = new List<Brep>();
+        foreach (var piece in cut)
+        {
+            if (piece.Toe.Length >= 2 && piece.Top.Length >= 2)
+                result.AddRange(BuildSegment(piece.Toe, piece.Top, tolerance, false, freestandingHeight, wallTops, topReach, piece.CutStart, piece.CutEnd));
+        }
+
+        return result;
+    }
+
+    private static IReadOnlyList<Brep> BuildSegment(
+        Point3d[] toePts,
+        Point3d[] topPts,
+        double tolerance,
+        bool isClosed,
+        double freestandingHeight,
+        RetainingWallTopProfile? wallTops,
+        double topReach,
+        bool cutStart,
+        bool cutEnd)
+    {
+        if (wallTops != null)
+            toePts = StationUnderTops(toePts, wallTops, topReach, tolerance, isClosed);
 
         WallRailStationing.Result stations = WallRailStationing.Synchronize(
             Flatten(toePts), Flatten(topPts), isClosed, tolerance);
@@ -59,8 +97,8 @@ internal static class RetainingWallBrepBuilder
         Point3d[] top = Unflatten(stations.Second);
         if (toe.Length < 2 || toe.Length != top.Length)
             return Array.Empty<Brep>();
-        if (freestandingHeight > 0.0)
-            StandUp(toe, top, freestandingHeight);
+        if (freestandingHeight > 0.0 || wallTops != null)
+            StandUp(toe, top, freestandingHeight, wallTops, topReach, RetainingWallTopProfile.EndTolerance(tolerance), cutStart, cutEnd);
 
         var result = new List<Brep>();
         foreach ((Point3d[] pieceToe, Point3d[] pieceTop, bool pieceClosed) in SplitAtVanishingSections(toe, top, isClosed, SectionEpsilon(tolerance)))
@@ -146,15 +184,78 @@ internal static class RetainingWallBrepBuilder
         return pieces;
     }
 
-    private static void StandUp(Point3d[] toe, Point3d[] top, double height)
+    /// <summary>
+    /// Stands a freestanding wall up from synchronized rails lying on the ground. Each station runs from the
+    /// lower rail up to its top: the elevation of a wall top over the station's middle (within
+    /// <paramref name="topReach"/>, never below the lower rail), else the higher rail plus
+    /// <paramref name="height"/>, so the wall is that tall above its higher side however the ground falls
+    /// across it. A station with neither has no height, and the wall is cut there. A piece's end that is a cut
+    /// at a top's end (<paramref name="cutStart"/>, <paramref name="cutEnd"/>) lies exactly at that end, so whether
+    /// a top covers it is judged a little way into the piece: the piece on the top's side takes the top's height
+    /// right to the cut, the piece beyond it does not.
+    /// </summary>
+    internal static void StandUp(
+        Point3d[] toe,
+        Point3d[] top,
+        double height,
+        RetainingWallTopProfile? wallTops = null,
+        double topReach = 0.0,
+        double topEndTolerance = 0.0,
+        bool cutStart = false,
+        bool cutEnd = false)
     {
-        for (int i = 0; i < toe.Length; i++)
+        int n = toe.Length;
+        var midX = new double[n];
+        var midY = new double[n];
+        for (int i = 0; i < n; i++)
+        {
+            midX[i] = 0.5 * (toe[i].X + top[i].X);
+            midY[i] = 0.5 * (toe[i].Y + top[i].Y);
+        }
+
+        for (int i = 0; i < n; i++)
         {
             double low = Math.Min(toe[i].Z, top[i].Z);
-            double high = Math.Max(toe[i].Z, top[i].Z) + height;
+            double high;
+            double topZ = 0.0;
+            bool covered = false;
+            if (wallTops != null)
+            {
+                int inward = i == 0 && cutStart && n > 1 ? 1 : i == n - 1 && cutEnd && n > 1 ? n - 2 : -1;
+                if (inward < 0)
+                {
+                    covered = wallTops.TryGetTopZ(midX[i], midY[i], topReach, out topZ, topEndTolerance);
+                }
+                else
+                {
+                    double probeX = midX[i] + 0.25 * (midX[inward] - midX[i]);
+                    double probeY = midY[i] + 0.25 * (midY[inward] - midY[i]);
+                    covered = wallTops.TryGetTopZ(probeX, probeY, topReach, out double probeZ, 0.0);
+                    if (covered && !wallTops.TryGetTopZ(midX[i], midY[i], topReach, out topZ, double.PositiveInfinity))
+                        topZ = probeZ;
+                }
+            }
+
+            if (covered)
+                high = Math.Max(topZ, low);
+            else if (height > 0.0)
+                high = Math.Max(toe[i].Z, top[i].Z) + height;
+            else
+                high = low;
             toe[i] = new Point3d(toe[i].X, toe[i].Y, low);
             top[i] = new Point3d(top[i].X, top[i].Y, high);
         }
+    }
+
+    // A closed rail omits its repeated end point, so it is stationed with the closing segment put back.
+    private static Point3d[] StationUnderTops(
+        Point3d[] rail, RetainingWallTopProfile wallTops, double reach, double tolerance, bool isClosed)
+    {
+        if (!isClosed)
+            return wallTops.StationRail(rail, reach, tolerance);
+
+        Point3d[] stationed = wallTops.StationRail(rail.Append(rail[0]).ToArray(), reach, tolerance);
+        return stationed[..^1];
     }
 
     private static double Section(Point3d toe, Point3d top)

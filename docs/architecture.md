@@ -440,6 +440,24 @@ lower rail to the higher one plus the height, so the wall is that tall above its
 ground falls across it. Because the plan then reads the terrain, the plan cache key adds the incoming mesh
 fingerprint in that mode only.
 
+**Wall Tops (freestanding walls with a varying top).** The card's Wall Tops source set takes 3D curves drawn
+over the walls; any makes the card freestanding (`IsFreestanding`), exactly as a Wall Height does. Tops are a
+separate input rather than a third curve inferred from height, because pairing works in plan and a top drawn
+over a wall would read as a third rail, and because "the higher curve is the top" already means the retained
+ground in the curves'-own-heights mode. `RetainingWallTopProfile` (Shared) reads tops in plan only. Where an
+open top ends over a wall, `SplitAtTopEnds` first cuts both rails square across (the end's projection on the
+toe rail and the other rail's closest point to it), and each piece is built on its own. This is needed because
+stationing pairs the rails by fraction along each run, so on an L-shaped wall the cross-sections lean by up to
+the wall's width, and a change of top between two stations came out as a skewed ramp (found live: 0.38 m off
+just inside a top's end). Then each piece's toe rail is stationed under every top vertex within Max Wall Width
+(`StationRail`), and `StandUp` raises each station to the top over its middle (never below the lower rail; a
+top covers only as far as it is drawn, and a cut end judges coverage just inside its piece), else the higher
+rail plus Wall Height, else leaves it with no height so `SplitAtVanishingSections` cuts the solid there. A wall with no top near it and no
+Wall Height is reported (`NoWallTop`) and keeps only its breaklines. The plan cache key adds the tops' source
+fingerprint in freestanding mode. The Grasshopper component does not take tops. Live coverage:
+`HostedWallTopTests` (straight, stepped, sloped along a face, L-shaped with full and partial tops, curved,
+rings with full and partial tops, a top dipping below the ground, a wall with no top).
+
 Graded rails are adopted from the graded mesh by tracing them at the conform's snap reach, which can be
 wider than the gap between a wall's rails (a narrow kerb, a converged tip). There the top rail traced along
 the toe's vertices and pinned them to its own height, so `FindSharedRailVertex` refuses an adoption in

@@ -28,8 +28,13 @@ internal sealed class RetainingWallModifierDescriptor : ModifierTypeDescriptor
         var w = (RetainingWallModifierDefinition)modifier;
         int curves = CountSources(w.WallCurves);
         string count = Count(curves, "wall curve", "wall curves");
-        if (w.UsesWallHeight)
-            return $"{count} · freestanding, Wall Height {w.WallHeight:G4}";
+        if (w.IsFreestanding)
+        {
+            string height = w.WallHeight > 0.0 ? $", Wall Height {w.WallHeight:G4}" : string.Empty;
+            return w.WallTops.HasReferences
+                ? $"{count} · freestanding, {Count(CountSources(w.WallTops), "wall top", "wall tops")}{height}"
+                : $"{count} · freestanding{height}";
+        }
         return w.GradesTerrain
             ? $"{count} · grade terrain, {(w.UseAsymmetricSides ? "asymmetric sides" : $"Fill {AnalysisFormatting.FormatSlopeDegreesBrief(w.SlopeAngle)}")}"
             : $"{count} · breaklines only";
@@ -71,16 +76,21 @@ internal sealed class RetainingWallModifierDescriptor : ModifierTypeDescriptor
             "WallHeight", "Wall Height",
             m => ((RetainingWallModifierDefinition)m).WallHeight,
             (m, v) => ((RetainingWallModifierDefinition)m).WallHeight = v,
-            "For freestanding walls. 0 uses the curves' own heights. A height lays both curves on the terrain as breaklines, leaving the ground as it is, and stands the wall solid this high above the higher of the two: two curves sketched anywhere make a wall. Mode and grading do not apply.",
+            "For freestanding walls. 0 uses the curves' own heights. A height lays both curves on the terrain as breaklines, leaving the ground as it is, and stands the wall solid this high above the higher of the two: two curves sketched anywhere make a wall. Mode and grading do not apply. With Wall Tops, it is the height of any wall without a top drawn over it.",
             unit: ParameterUnit.ModelLength,
             rebuildAfterCommit: true),
+        ModifierParam.Sources(
+            "WallTops", "Wall Tops",
+            m => ((RetainingWallModifierDefinition)m).WallTops,
+            RhinoObjectType.Curve,
+            "For freestanding walls whose top varies. Curves drawn over the walls in plan, along either face or the middle, at the height of the wall top: the wall stands to each curve's own height, stepping or sloping with it. As with Wall Height, both wall curves lie on the terrain and the ground is left as it is. A wall with no top drawn over it uses Wall Height, or has no solid when that is 0."),
         ModifierParam.Choice(
             "Mode", "Mode", ModeOptions,
             m => ((RetainingWallModifierDefinition)m).Mode,
             (m, v) => ((RetainingWallModifierDefinition)m).Mode = v ?? RetainingWallModifierDefinition.BreaklineOnlyMode,
             "Breaklines only: the wall rails are forced into the terrain and nothing else changes. Grade terrain: the terrain also batters away from each rail out to daylight. Rail elevations are authoritative in both.",
             rebuildAfterCommit: true,
-            visibleWhen: m => !((RetainingWallModifierDefinition)m).UsesWallHeight),
+            visibleWhen: m => !((RetainingWallModifierDefinition)m).IsFreestanding),
         ModifierParam.Slope(
             "SlopeAngle", "Fill Slope",
             m => ((RetainingWallModifierDefinition)m).SlopeAngle,

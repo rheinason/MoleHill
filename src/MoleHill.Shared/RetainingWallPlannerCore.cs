@@ -34,6 +34,7 @@ internal static class RetainingWallPlannerCore
         CornerResolved,
         CornerRejected,
         SolidFailed,
+        NoWallTop,
         Timing
     }
 
@@ -375,7 +376,8 @@ internal static class RetainingWallPlannerCore
         double? curveParsingTolerance = null,
         double? curveCleanupTolerance = null,
         bool buildSolids = true,
-        double wallHeight = 0.0)
+        double wallHeight = 0.0,
+        IReadOnlyList<Curve>? wallTopCurves = null)
     {
         double resolvedMaxWallWidth = PositiveLength(maxWallWidth, maxWallWidth);
         double geometryTolerance = ResolveGeometryTolerance(resolvedMaxWallWidth, curveParsingTolerance);
@@ -407,6 +409,31 @@ internal static class RetainingWallPlannerCore
             rails[i] = new RailPolyline(polyline.ToArray(), curve.IsClosed);
         }
 
+        RetainingWallTopProfile? wallTops = null;
+        if (wallTopCurves is { Count: > 0 })
+        {
+            var topPolylines = new List<Point3d[]>(wallTopCurves.Count);
+            for (int i = 0; i < wallTopCurves.Count; i++)
+            {
+                Curve? curve = wallTopCurves[i];
+                if (curve == null)
+                    continue;
+                if (curve.TryGetPolyline(out Polyline topPolyline))
+                {
+                    topPolylines.Add(topPolyline.ToArray());
+                    continue;
+                }
+
+                using PolylineCurve? poly = curve.ToPolyline(chordTol, angleTol, 0.0, 0.0);
+                if (poly != null && poly.TryGetPolyline(out topPolyline))
+                    topPolylines.Add(topPolyline.ToArray());
+                else
+                    report.Add(new ReportEntry(ReportLevel.Warning, ReportReason.TessellationFailed, $"Wall top {i}: tessellation failed; skipped."));
+            }
+
+            wallTops = new RetainingWallTopProfile(topPolylines);
+        }
+
         return PlanPolylines(
             rails,
             maxWallWidth,
@@ -414,7 +441,8 @@ internal static class RetainingWallPlannerCore
             curveCleanupTolerance,
             buildSolids,
             seedReport: report,
-            wallHeight: wallHeight);
+            wallHeight: wallHeight,
+            wallTops: wallTops);
     }
 
     /// <summary>
@@ -430,7 +458,8 @@ internal static class RetainingWallPlannerCore
         double? curveCleanupTolerance = null,
         bool buildSolids = true,
         List<ReportEntry>? seedReport = null,
-        double wallHeight = 0.0)
+        double wallHeight = 0.0,
+        RetainingWallTopProfile? wallTops = null)
     {
         var report = seedReport ?? new List<ReportEntry>();
         var totalTimer = Stopwatch.StartNew();
@@ -461,7 +490,7 @@ internal static class RetainingWallPlannerCore
         interactionTimer.Stop();
 
         var wallTimer = Stopwatch.StartNew();
-        List<PlannedWall> walls = BuildWalls(pairs, resolvedMaxWallWidth, geometryTolerance, buildSolids, report, wallHeight);
+        List<PlannedWall> walls = BuildWalls(pairs, resolvedMaxWallWidth, geometryTolerance, buildSolids, report, wallHeight, wallTops);
         wallTimer.Stop();
         totalTimer.Stop();
 
@@ -781,12 +810,15 @@ internal static class RetainingWallPlannerCore
         double tolerance,
         bool buildSolids,
         List<ReportEntry> report,
-        double wallHeight = 0.0)
+        double wallHeight = 0.0,
+        RetainingWallTopProfile? wallTops = null)
     {
         var walls = new List<PlannedWall>();
-        // A Wall Height makes a freestanding wall: both rails lie on the ground and stay there as the
-        // terrain's breaklines; only the solid stands up from them.
-        bool freestanding = wallHeight > 0.0;
+        // A Wall Height or wall tops make a freestanding wall: both rails lie on the ground and stay there as
+        // the terrain's breaklines; only the solid stands up, to the wall top drawn over it or by the height.
+        if (wallTops is { IsEmpty: true })
+            wallTops = null;
+        bool freestanding = wallHeight > 0.0 || wallTops != null;
         int pairIndex = 0;
         foreach (Pair pair in pairs)
         {
@@ -819,7 +851,26 @@ internal static class RetainingWallPlannerCore
 
             // A freestanding wall has its height by construction: its rails lie on the ground and may well
             // be level with each other, which is exactly what the height is for.
-            double maxHeight = freestanding ? wallHeight : EstimateMaxHeight(toeCurve, topCurve);
+            // A wall top drawn over a wall sets its height, and one with no top near it stands by the Wall
+            // Height. With neither it stays the two breaklines it is drawn as, which is said as such rather
+            // than reported as a failed solid.
+            bool hasTop = wallTops != null &&
+                (wallTops.IsNear(toeCurve.Points, maxWallWidth) || wallTops.IsNear(topCurve.Points, maxWallWidth));
+            bool breaklinesOnly = wallTops != null && !hasTop && !(wallHeight > 0.0);
+            if (breaklinesOnly)
+            {
+                report.Add(new ReportEntry(
+                    ReportLevel.Warning,
+                    ReportReason.NoWallTop,
+                    $"Pair ({pair.A.SourceIndex}, {pair.B.SourceIndex}): no wall top is drawn over it and Wall Height is 0, so it has no solid; its curves are still breaklines.",
+                    pair.A.SourceIndex,
+                    pair.B.SourceIndex,
+                    pairIndex));
+            }
+
+            double maxHeight = hasTop || breaklinesOnly
+                ? double.PositiveInfinity
+                : freestanding ? wallHeight : EstimateMaxHeight(toeCurve, topCurve);
             double minAllowedHeight = MinAllowedHeight(tolerance);
             if (maxHeight < minAllowedHeight)
             {
@@ -853,9 +904,10 @@ internal static class RetainingWallPlannerCore
             var rails = new WallRails(toePts, terrainTopPts, pair.IsClosed, minWidth, convergedEnds);
 
             IReadOnlyList<Brep>? breps = null;
-            if (buildSolids)
+            if (buildSolids && !breaklinesOnly)
             {
-                breps = RetainingWallBrepBuilder.BuildPieces(toePts, topPts, tolerance, pair.IsClosed, wallHeight);
+                breps = RetainingWallBrepBuilder.BuildPieces(
+                    toePts, topPts, tolerance, pair.IsClosed, wallHeight, hasTop ? wallTops : null, maxWallWidth);
                 if (breps.Count == 0)
                 {
                     report.Add(new ReportEntry(

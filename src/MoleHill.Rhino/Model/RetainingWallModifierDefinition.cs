@@ -16,6 +16,13 @@ public sealed class RetainingWallModifierDefinition : ModifierDefinition
     public SourceReferenceSet WallCurves { get; set; } = new();
 
     /// <summary>
+    /// Wall tops for freestanding walls: 3D curves drawn over the walls, whose height is the wall top's
+    /// elevation wherever they lie over a wall in plan. Any makes the card freestanding, as a Wall Height does;
+    /// a wall with no top drawn over it stands by the Wall Height. Empty in every document saved before them.
+    /// </summary>
+    public SourceReferenceSet WallTops { get; set; } = new();
+
+    /// <summary>
     /// Defaults to the breakline-only behaviour, so a document saved before grading existed
     /// deserializes with no <c>mode</c> key and keeps exactly the result it had.
     /// </summary>
@@ -58,18 +65,20 @@ public sealed class RetainingWallModifierDefinition : ModifierDefinition
     [ModelLength]
     public double WallHeight { get; set; }
 
-    /// <summary>Derived from <see cref="WallHeight"/>, so it is never written to the document.</summary>
+    /// <summary>
+    /// A freestanding wall: a Wall Height or any wall top. Derived, so it is never written to the document.
+    /// </summary>
     [JsonIgnore]
-    public bool UsesWallHeight => WallHeight > 0.0;
+    public bool IsFreestanding => WallHeight > 0.0 || WallTops.HasReferences;
 
     /// <summary>
     /// Derived from <see cref="Mode"/>, so it is never written to the document. A freestanding wall
-    /// (<see cref="UsesWallHeight"/>) never grades: its rails lie on the ground, so grading from them could
+    /// (<see cref="IsFreestanding"/>) never grades: its rails lie on the ground, so grading from them could
     /// only nudge the ground it is meant to leave alone.
     /// </summary>
     [JsonIgnore]
     public bool GradesTerrain =>
-        !UsesWallHeight && string.Equals(Mode, GradeMode, StringComparison.OrdinalIgnoreCase);
+        !IsFreestanding && string.Equals(Mode, GradeMode, StringComparison.OrdinalIgnoreCase);
 
     [ModelLength]
     public double MaxWallWidth
@@ -111,5 +120,6 @@ public sealed class RetainingWallModifierDefinition : ModifierDefinition
     public override IEnumerable<SourceReferenceSet> EnumerateSourceSets()
     {
         yield return WallCurves;
+        yield return WallTops;
     }
 }

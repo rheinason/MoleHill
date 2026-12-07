@@ -51,6 +51,9 @@ internal static partial class RetainingWallStage
         build.Diagnostics.Add($"Retaining Wall tolerance: {wallTolerance:G4}; bounded rail cleanup: {railCleanupTolerance:G4}; max wall width: {maxWallWidth:G4}.");
         var resolveTimer = Stopwatch.StartNew();
         var wallCurves = TerrainBuildSnapshotResolver.ResolveCurves(snapshot, modifier.WallCurves);
+        IReadOnlyList<Curve> wallTopCurves = modifier.WallTops.HasReferences
+            ? TerrainBuildSnapshotResolver.ResolveCurves(snapshot, modifier.WallTops)
+            : Array.Empty<Curve>();
         resolveTimer.Stop();
         build.RecordTiming(
             "Retaining Wall Resolve",
@@ -95,7 +98,7 @@ internal static partial class RetainingWallStage
         else
         {
             IReadOnlyList<Curve> plannedCurves = wallCurves;
-            if (modifier.UsesWallHeight)
+            if (modifier.IsFreestanding)
                 plannedCurves = DrapeWallCurves(wallCurves, mesh, toleranceProfile.DetailSize, wallTolerance, build);
 
             plan = RetainingWallPlannerCore.Plan(
@@ -104,7 +107,8 @@ internal static partial class RetainingWallStage
                 curveParsingTolerance: wallTolerance,
                 curveCleanupTolerance: railCleanupTolerance,
                 buildSolids: buildWallSolids,
-                wallHeight: modifier.UsesWallHeight ? modifier.WallHeight : 0.0);
+                wallHeight: modifier.IsFreestanding ? Math.Max(modifier.WallHeight, 0.0) : 0.0,
+                wallTopCurves: modifier.IsFreestanding ? wallTopCurves : null);
 
             runtimeCache.RetainingWallPlanEntries[stageKey] = new RetainingWallPlanCacheEntry
             {
@@ -488,9 +492,10 @@ internal static partial class RetainingWallStage
         builder.Add(maxWallWidth);
         builder.Add(wallTolerance);
         builder.Add(railCleanupTolerance);
-        // A Wall Height drapes the curves onto the incoming terrain, so only then does the plan read it.
-        builder.Add(modifier.UsesWallHeight ? modifier.WallHeight : 0.0);
-        builder.Add(modifier.UsesWallHeight ? incomingMeshFingerprint : 0UL);
+        // A freestanding wall drapes the curves onto the incoming terrain, so only then does the plan read it.
+        builder.Add(modifier.IsFreestanding ? modifier.WallHeight : 0.0);
+        builder.Add(modifier.IsFreestanding ? incomingMeshFingerprint : 0UL);
+        builder.Add(modifier.IsFreestanding ? TerrainBuildService.ComputeSourceSetFingerprint(snapshot, modifier.WallTops) : 0UL);
         return builder.ToUInt64();
     }
 
@@ -539,7 +544,7 @@ internal static partial class RetainingWallStage
         }
 
         if (failed > 0)
-            build.Diagnostics.Add($"Retaining Wall could not lay {failed:N0} wall curve(s) on the terrain for Wall Height; they keep their own heights.");
+            build.Diagnostics.Add($"Retaining Wall could not lay {failed:N0} wall curve(s) on the terrain for a freestanding wall; they keep their own heights.");
         return draped;
     }
 
@@ -597,6 +602,7 @@ internal static partial class RetainingWallStage
             RetainingWallPlannerCore.ReportReason.CrossingWalls => "Walls may overlap",
             RetainingWallPlannerCore.ReportReason.CornerRejected => "Corner rejected",
             RetainingWallPlannerCore.ReportReason.SolidFailed => "Could not build wall",
+            RetainingWallPlannerCore.ReportReason.NoWallTop => "No wall top",
             RetainingWallPlannerCore.ReportReason.NoPair => "Missing matching rail",
             _ => entry.Reason.ToString()
         };

@@ -150,6 +150,25 @@ public sealed class ModifierSummaryTests
         Assert.Equal("2 wall curves · freestanding, Wall Height 0.8", Summary(wall));
     }
 
+    // Wall tops make the card freestanding too, with or without a Wall Height for walls they do not cover.
+    [Fact]
+    public void RetainingWall_WallTops_AreFreestandingAndNeverGrade()
+    {
+        var wall = new RetainingWallModifierDefinition
+        {
+            WallCurves = Refs(4),
+            WallTops = Refs(1),
+            Mode = RetainingWallModifierDefinition.GradeMode,
+        };
+
+        Assert.True(wall.IsFreestanding);
+        Assert.False(wall.GradesTerrain);
+        Assert.Equal("4 wall curves · freestanding, 1 wall top", Summary(wall));
+
+        wall.WallHeight = 0.8;
+        Assert.Equal("4 wall curves · freestanding, 1 wall top, Wall Height 0.8", Summary(wall));
+    }
+
     [Fact]
     public void InSituStair_Summary_ComputedAndReference()
     {

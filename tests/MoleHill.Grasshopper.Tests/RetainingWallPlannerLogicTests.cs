@@ -708,4 +708,186 @@ public class RetainingWallPlannerLogicTests
 
         Assert.Empty(plan.Walls);
     }
+
+    // Wall tops: a curve drawn over a wall sets its top elevation, read in plan wherever along the wall it lies.
+    [Fact]
+    public void WallTop_TryGetTopZ_InterpolatesTheClosestTopInPlanWithinReach()
+    {
+        var tops = new RetainingWallTopProfile(new[] { new[] { new Point3d(0, 0.15, 6), new Point3d(10, 0.15, 7) } });
+
+        Assert.True(tops.TryGetTopZ(5, 0.0, 0.5, out double z));
+        Assert.Equal(6.5, z, 9);
+        Assert.False(tops.TryGetTopZ(5, 2.0, 0.5, out _));
+    }
+
+    // A straight wall drawn with two points takes a stepped top: the toe rail is stationed under every vertex
+    // of the top, at the rail's own (interpolated) height.
+    [Fact]
+    public void WallTop_StationRail_AddsAStationUnderEveryTopVertex()
+    {
+        var tops = new RetainingWallTopProfile(new[]
+        {
+            new[] { new Point3d(0, 0.1, 6), new Point3d(4, 0.1, 6), new Point3d(4.2, 0.1, 6.5), new Point3d(10, 0.1, 6.5) }
+        });
+        var rail = new[] { new Point3d(0, 0, 5), new Point3d(10, 0, 6) };
+
+        Point3d[] stationed = tops.StationRail(rail, reach: 1.0, tolerance: 0.001);
+
+        Assert.Equal(new[] { 0.0, 4.0, 4.2, 10.0 }, stationed.Select(p => Math.Round(p.X, 9)));
+        Assert.All(stationed, p => Assert.Equal(0.0, p.Y, 9));
+        Assert.Equal(5.4, stationed[1].Z, 9);
+    }
+
+    // A top covers the wall only as far as it is drawn, so a wall under part of a top steps where the top ends.
+    [Fact]
+    public void WallTop_TryGetTopZ_StopsAtAnOpenTopsEnd()
+    {
+        var tops = new RetainingWallTopProfile(new[] { new[] { new Point3d(0, 0.15, 6), new Point3d(4, 0.15, 6) } });
+
+        Assert.True(tops.TryGetTopZ(4.001, 0.0, 0.5, out _, endTolerance: 0.002));
+        Assert.False(tops.TryGetTopZ(4.1, 0.0, 0.5, out _, endTolerance: 0.002));
+        Assert.False(tops.TryGetTopZ(-0.1, 0.0, 0.5, out _, endTolerance: 0.002));
+    }
+
+    [Fact]
+    public void WallTop_TryGetTopZ_ClosedTopHasNoEnd()
+    {
+        var ring = new[] { new Point3d(0, 0, 5), new Point3d(4, 0, 5), new Point3d(4, 4, 5), new Point3d(0, 4, 5), new Point3d(0, 0, 5) };
+        var tops = new RetainingWallTopProfile(new[] { ring });
+
+        Assert.True(tops.TryGetTopZ(0.0, -0.1, 0.5, out double z));
+        Assert.Equal(5.0, z, 9);
+    }
+
+    // A top ending over an L-shaped wall cuts it square across there, on both rails, though the rails differ
+    // in length; the piece on the top's side ends at the cut and the rest starts there.
+    [Fact]
+    public void WallTop_SplitAtTopEnds_CutsBothRailsSquareAcrossAtATopsEnd()
+    {
+        var tops = new RetainingWallTopProfile(new[] { new[] { new Point3d(19, 0.15, 6), new Point3d(27, 0.15, 6) } });
+        var toe = new[] { new Point3d(20, 0, 1), new Point3d(30, 0, 1), new Point3d(30, 10, 1) };
+        var top = new[] { new Point3d(20, 0.3, 1), new Point3d(29.7, 0.3, 1), new Point3d(29.7, 10, 1) };
+
+        var pieces = tops.SplitAtTopEnds(toe, top, isClosed: false, reach: 0.5, tolerance: 0.001);
+
+        Assert.NotNull(pieces);
+        Assert.Equal(2, pieces!.Count);
+        Assert.Equal(27.0, pieces[0].Toe[^1].X, 9);
+        Assert.Equal(27.0, pieces[0].Top[^1].X, 9);
+        Assert.Equal(27.0, pieces[1].Toe[0].X, 9);
+        Assert.Equal(27.0, pieces[1].Top[0].X, 9);
+        Assert.False(pieces[0].CutStart);
+        Assert.True(pieces[0].CutEnd);
+        Assert.True(pieces[1].CutStart);
+        Assert.False(pieces[1].CutEnd);
+        Assert.Equal(new Point3d(30, 10, 1), pieces[1].Toe[^1]);
+    }
+
+    // A top running past both ends of the wall cuts nothing.
+    [Fact]
+    public void WallTop_SplitAtTopEnds_TopPastBothEndsCutsNothing()
+    {
+        var tops = new RetainingWallTopProfile(new[] { new[] { new Point3d(4, 0.15, 6), new Point3d(16, 0.15, 6) } });
+        var toe = new[] { new Point3d(5, 0, 1), new Point3d(15, 0, 1) };
+        var top = new[] { new Point3d(5, 0.3, 1), new Point3d(15, 0.3, 1) };
+
+        Assert.Null(tops.SplitAtTopEnds(toe, top, isClosed: false, reach: 0.5, tolerance: 0.001));
+    }
+
+    // Under a cut end, a piece judges coverage a little way inside itself: the covered piece stands to the top
+    // right to the cut, the piece beyond does not.
+    [Fact]
+    public void StandUp_AtACutEnd_JudgesCoverageInsideThePiece()
+    {
+        var tops = new RetainingWallTopProfile(new[] { new[] { new Point3d(0, 0.15, 7), new Point3d(4, 0.15, 7) } });
+        var coveredToe = new[] { new Point3d(0, 0, 5), new Point3d(4, 0, 5) };
+        var coveredTop = new[] { new Point3d(0, 0.3, 5), new Point3d(4, 0.3, 5) };
+        RetainingWallBrepBuilder.StandUp(coveredToe, coveredTop, 0.0, tops, 1.0, 0.002, cutStart: false, cutEnd: true);
+        Assert.Equal(new[] { 7.0, 7.0 }, coveredTop.Select(p => Math.Round(p.Z, 9)));
+
+        var beyondToe = new[] { new Point3d(4, 0, 5), new Point3d(8, 0, 5) };
+        var beyondTop = new[] { new Point3d(4, 0.3, 5), new Point3d(8, 0.3, 5) };
+        RetainingWallBrepBuilder.StandUp(beyondToe, beyondTop, 0.5, tops, 1.0, 0.002, cutStart: true, cutEnd: false);
+        Assert.Equal(new[] { 5.5, 5.5 }, beyondTop.Select(p => Math.Round(p.Z, 9)));
+    }
+
+    [Fact]
+    public void WallTop_StationRail_IgnoresTopsOutOfReach()
+    {
+        var tops = new RetainingWallTopProfile(new[] { new[] { new Point3d(3, 5, 6), new Point3d(6, 5, 6) } });
+        var rail = new[] { new Point3d(0, 0, 5), new Point3d(10, 0, 5) };
+
+        Assert.Same(rail, tops.StationRail(rail, reach: 1.0, tolerance: 0.001));
+    }
+
+    // Each station stands to the top over it; where there is none the Wall Height applies, and with neither the
+    // station has no height, so the wall is cut there.
+    [Fact]
+    public void StandUp_WallTops_StandToTheTopElseTheHeightElseNothing()
+    {
+        var tops = new RetainingWallTopProfile(new[] { new[] { new Point3d(0, 0.15, 7), new Point3d(4, 0.15, 7) } });
+        Point3d[] Toe() => new[] { new Point3d(0, 0, 5), new Point3d(4, 0, 5), new Point3d(8, 0, 5) };
+        Point3d[] Top() => new[] { new Point3d(0, 0.3, 5.2), new Point3d(4, 0.3, 5.2), new Point3d(8, 0.3, 5.2) };
+
+        Point3d[] toe = Toe(), top = Top();
+        RetainingWallBrepBuilder.StandUp(toe, top, 0.0, tops, topReach: 1.0);
+        Assert.Equal(new[] { 7.0, 7.0, 5.0 }, top.Select(p => Math.Round(p.Z, 9)));
+        Assert.All(toe, p => Assert.Equal(5.0, p.Z, 9));
+
+        toe = Toe(); top = Top();
+        RetainingWallBrepBuilder.StandUp(toe, top, 0.8, tops, topReach: 1.0);
+        Assert.Equal(new[] { 7.0, 7.0, 6.0 }, top.Select(p => Math.Round(p.Z, 9)));
+    }
+
+    // A top drawn below the ground never digs the wall in: the station's top is held at the lower rail.
+    [Fact]
+    public void StandUp_WallTopBelowGround_HasNoHeight()
+    {
+        var tops = new RetainingWallTopProfile(new[] { new[] { new Point3d(0, 0.15, 3), new Point3d(4, 0.15, 3) } });
+        var toe = new[] { new Point3d(0, 0, 5), new Point3d(4, 0, 5) };
+        var top = new[] { new Point3d(0, 0.3, 5), new Point3d(4, 0.3, 5) };
+
+        RetainingWallBrepBuilder.StandUp(toe, top, 0.0, tops, topReach: 1.0);
+
+        Assert.All(top, p => Assert.Equal(5.0, p.Z, 9));
+    }
+
+    [Fact]
+    public void Plan_WallTops_LevelRailsBecomeAWallAndStayOnTheGround()
+    {
+        var tops = new RetainingWallTopProfile(new[] { new[] { new Point3d(0, 0.15, 6), new Point3d(10, 0.15, 7) } });
+        var plan = RetainingWallPlannerCore.PlanPolylines(
+            new RetainingWallPlannerCore.RailPolyline?[]
+            {
+                Open(new Point3d(0, 0, 5), new Point3d(10, 0, 5)),
+                Open(new Point3d(0, 0.3, 5), new Point3d(10, 0.3, 5)),
+            },
+            1.0,
+            buildSolids: false,
+            wallTops: tops);
+
+        var wall = Assert.Single(plan.Walls);
+        Assert.All(wall.Rails.ToePoints, p => Assert.Equal(5.0, p.Z, 9));
+        Assert.All(wall.Rails.TopPoints, p => Assert.Equal(5.0, p.Z, 9));
+        Assert.DoesNotContain(plan.Report, e => e.Reason == RetainingWallPlannerCore.ReportReason.NoWallTop);
+    }
+
+    // A wall with no top over it and no Wall Height keeps its breaklines, and the card says why it has no solid.
+    [Fact]
+    public void Plan_WallTopsElsewhere_NoHeight_KeepsBreaklinesAndSaysSo()
+    {
+        var tops = new RetainingWallTopProfile(new[] { new[] { new Point3d(0, 20, 6), new Point3d(10, 20, 7) } });
+        var plan = RetainingWallPlannerCore.PlanPolylines(
+            new RetainingWallPlannerCore.RailPolyline?[]
+            {
+                Open(new Point3d(0, 0, 5), new Point3d(10, 0, 5)),
+                Open(new Point3d(0, 0.3, 5), new Point3d(10, 0.3, 5)),
+            },
+            1.0,
+            buildSolids: false,
+            wallTops: tops);
+
+        Assert.Single(plan.Walls);
+        Assert.Contains(plan.Report, e => e.Reason == RetainingWallPlannerCore.ReportReason.NoWallTop);
+    }
 }
