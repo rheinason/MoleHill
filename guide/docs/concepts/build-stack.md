@@ -61,8 +61,8 @@ purpose.
 ## Locks
 
 The **Lock** button locks the terrain's managed objects in the document. It is about the *document
-objects*, not the definition: you can still edit cards. See [Toolbar](../interface/toolbar.md).
-<!-- verify: precisely what Lock prevents (selection or editing of the managed objects); tooltip only -->
+objects*, not the definition: you can still edit cards. They are locked the Rhino way: still drawn and
+still snappable, but they cannot be selected, moved or deleted. See [Toolbar](../interface/toolbar.md).
 
 ## Getting unstuck
 

@@ -32,10 +32,8 @@ at the two ends of the range, then narrows in on the target, up to **Iteration C
 | Converged | The net volume is within tolerance. |
 | NoBracket | The target is not between the volumes at the minimum and maximum. Widen the range. |
 | IterationCap | The search ran out of rounds. Raise **Iteration Cap** or **Volume Tolerance**. |
-| NonMonotone | Volume did not change steadily with height, so the search could not trust its bracket. |
-| GradingFallback | A candidate had to use a fallback grading route. |
-
-<!-- verify: exact meaning of NonMonotone and GradingFallback; the descriptions above are inferred from the status names and the search code was not read -->
+| NonMonotone | Net volume did not rise or fall steadily with height across the elevations tried, so the bracket cannot be trusted. Reported even when a height met the tolerance. **Chosen Elevation** is still the best height tried; check it. |
+| GradingFallback | Grading failed at one of the heights tried, or fell back to a less exact route. It takes precedence over every other status, and the message lists what each failing height reported. |
 
 Any status other than Converged raises a warning, and the best result found is still returned.
 **Diagnostics** and the four **Sample** lists give every height tried.

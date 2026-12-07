@@ -36,8 +36,9 @@ Geometry
     **Geometry**.
 
 Boundary
-:   Closed curves that limit the area the volumes are totalled over. Optional.
-    <!-- verify: confirm Boundary is a hard limit on the volume total and what happens with several curves -->
+:   Closed curves that limit the area the volumes are totalled over. Optional. It is a hard limit: a face
+    counts only when its centre lies inside (or on) one of the curves, so several curves add their areas
+    together, and overlapping curves count the overlap once.
 
 ## Results
 
@@ -52,7 +53,6 @@ Summary
 Volumes are exact integrals of the difference between the surfaces, not a per-face sample. In **Original** mode
 the answer is labelled "Estimated" because the reference is this terrain's own starting mesh rather than
 a surveyed surface.
-<!-- verify: wording of Estimated vs Exact; the code marks any comparison without an explicit reference as estimated even though the volume integral is exact -->
 
 ## Tips and limitations
 

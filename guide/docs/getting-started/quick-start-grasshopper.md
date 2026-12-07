@@ -36,8 +36,9 @@ defaults, outlier triangles on the border are removed automatically.
    to **Fill Slope** (`Sf`).
 
 Grasshopper slope inputs on the grading components are **degrees**. They do not follow the slope unit
-you chose in the Rhino panel. A 1:3 batter is about 18.4 degrees, and 50% is about 26.6 degrees.
-<!-- verify: that every grading component slope input is in degrees; Grade Pad's Slope Angle and Fill Slope descriptions say degrees -->
+you chose in the Rhino panel. A 1:3 batter is about 18.4 degrees, and 50% is about 26.6 degrees. The one
+exception is Balance Grade Pad, whose slopes are text: a bare number is still degrees, but it also accepts
+a unit, such as `25%` or `1:3`.
 
 **Slope Angle** is the batter used where the ground is above the pad (cut). **Fill Slope** is the batter
 where the ground is below the pad; 0 means the same as Slope Angle. The Rhino panel's Grade Pad card names

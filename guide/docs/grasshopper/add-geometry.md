@@ -65,9 +65,9 @@ If you wire a **Terrain**, the breaklines you add join the Terrain's own on the 
 
 - This component never changes the heights of existing vertices. It only adds.
 - The panel's Add Geometry card works on terrain that is already graded and carries extra rules for
-  walls and held points. This component rebuilds the mesh from scratch, so add geometry *before* grading
-  components in a graph.
-<!-- verify: the panel Add Geometry card's behaviour on graded terrain versus this component's full rebuild; the claim "add before grading" is guidance from the component's design (it rebuilds the whole TIN), not stated in code -->
+  walls and held points. This component retriangulates the whole mesh from its vertices plus the new
+  geometry: the heights survive, but edges an earlier step made (a pad's crisp rim, a batter's toe) are
+  not kept as edges. Add geometry *before* grading components in a graph.
 
 ## See also
 

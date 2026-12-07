@@ -94,7 +94,9 @@ Presets
     **Aspect Wheel**.
 
 Save
-:   Names the current ramp ("Save Color Ramp") so other analyses can use it.
+:   Names the current ramp ("Save Color Ramp") so other analyses can use it. Saved ramps are yours, kept
+    with your Rhino settings rather than in the document, and listed apart from the built-ins, which saving
+    never changes, even under the same name.
 
 Stop tools
 :   **Add a stop in the widest gap**, **Remove the selected stop** (a ramp keeps at least two),
@@ -123,8 +125,7 @@ Min / Max
 Ramp edits recolour the terrain without rebuilding it, so dragging a stop is smooth. They also
 recolour the [Legend](../annotation/legend.md), which always keys the colours currently on the terrain.
 
-Edits to the ramp are kept per card. Changing a card's preset drops your stop edits for that card.
-<!-- verify: ApplyPreset clears per-stop overrides; confirm this is what "Presets" does from the panel, and that Save does not alter built-ins -->
+Edits to the ramp are kept per card. Picking a preset drops your stop edits for that card.
 
 ## Prerequisites and notes on a card
 

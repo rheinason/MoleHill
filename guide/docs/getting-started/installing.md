@@ -57,7 +57,7 @@ the [Quick Start](quick-start.md).
 | Grasshopper components | The **MoleHill** tab in Grasshopper. See [Grasshopper](../grasshopper/index.md). |
 | Rhino.Inside.Revit components | A **MoleHill > Revit** tab with **Write Toposolids** and **Inspect Toposolids**. It appears only inside Rhino.Inside.Revit and stays hidden in plain Rhino. |
 
-<!-- verify: the Revit components are labelled unverified in a Revit host in the README; keep this row's wording cautious until verified -->
+The Revit components have not yet been tested inside Revit itself; treat them as a preview.
 
 The Grasshopper components need no separate installation. Restart Grasshopper (or Rhino) after the
 first install and look for the **MoleHill** tab.

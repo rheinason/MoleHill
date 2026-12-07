@@ -70,8 +70,7 @@ All slopes here are in **degrees**.
 
 - The component uses the same grading code as the card, but the card's **Slope** rows are in your slope
   unit and the card labels its main slope **Fill Slope**. Here the main slope input **Slope Angle** is the *cut*
-  slope, and **Fill Slope** overrides below the pad. Set both if you want to be sure.
-<!-- verify: GH Slope Angle is the cut slope and the panel's SlopeAngle is the fill/main slope (docs/gh-modifier-parity-matrix.md); the manual should confirm both behave as described -->
+  slope, and **Fill Slope** overrides below the pad (0 uses the cut slope). Set both if you want to be sure.
 - To balance cut and fill automatically, use [Balance Grade Pad](balance-grade-pad.md).
 - A Terrain's breaklines are used as Lock Curves when you wire none, so they stay as edges.
 

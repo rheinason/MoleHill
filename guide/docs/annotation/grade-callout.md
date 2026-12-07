@@ -48,7 +48,7 @@ Min / Avg / Max %
 ## Tips and limitations
 
 - The callout is plain text and lines, not a block, so it has no **Block** row.
-- A curve whose ends project to the same point has no grade and gives no callout. <!-- verify: exact behaviour of a zero-length or off-terrain callout is not read from code -->
+- A curve gives no callout when either end is off the terrain, or when its ends land on the same point in plan (no run, so no grade). It still counts in **Lines**, so **Lines** higher than **Callouts** means some curves were skipped.
 - For many labels at once, use [Spot Slope](spot-slope.md) on a grid or along curves instead.
 
 ## See also

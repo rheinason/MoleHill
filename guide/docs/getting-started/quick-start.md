@@ -76,8 +76,8 @@ You should see 12 points and four curves floating in the viewport, and no surfac
 1. Select the 12 points and the breakline polyline (not the pad, path or zone curves).
 2. Run the command [`mhCreateTerrain`](../commands/mhcreateterrain.md).
 
-The MoleHill panel opens, a new terrain is selected, and a mesh appears in the viewport.
-<!-- verify: the default name given to a new terrain (the code calls NextTerrainName; the pattern was not read) -->
+The MoleHill panel opens, a new terrain named **Terrain 1** is selected (the next free number, if you
+already have one), and a mesh appears in the viewport.
 
 `mhCreateTerrain` takes the selected points as the terrain's **Points** and the selected curves as its
 **Breaklines**. The panel's **+** button (tooltip: *Create a new terrain*) does the same from the panel.
@@ -123,7 +123,6 @@ changes in the terrain, because the same points arrive by layer.
 
 Now, with the layer assigned, draw a thirteenth point at (60, 100, 20) on `Site Points`. Because **Live**
 is ticked (the default), the terrain extends to include it within a moment. Press ++ctrl+z++ to undo the point.
-<!-- verify: Live is ticked by default on a new terrain (LiveUpdateEnabled default) -->
 
 !!! note
     A point that lies on a layer MoleHill watches is a source. Moving or deleting it changes the terrain.
@@ -185,7 +184,6 @@ Slope fields show in one unit across the whole panel. Open the **Terrain Setting
 **Slope Units** between **Percent (%)**, **Promille (‰)**, **Ratio (1:3)** and **Degrees (°)**. Every
 slope in the panel redisplays. This is a personal preference, stored with your Rhino settings and not in
 the document.
-<!-- verify: the Terrain Settings card is expanded by default and the dropdown shows these four entries (label text derived from code: Name + Suffix; Ratio is special-cased) -->
 
 ![The Terrain Settings card with the Slope Units dropdown open showing Percent, Promille, Ratio and Degrees.](../images/getting-started/qs-slope-units.webp){ .screenshot }
 
@@ -232,9 +230,8 @@ Tick **Balance Line** to draw the line where cut meets fill.
 
 ![The terrain coloured by cut and fill with the balance line, beside the Cut / Fill card showing Balance Line ticked and the Cut / Fill / Net row.](../images/getting-started/qs-cut-fill.webp){ .screenshot }
 
-Only one analysis colours the terrain at a time. The card badges tell you which is in **Preview**; turn
-the others off with their checkbox.
-<!-- verify: which analysis wins when two colouring analyses are enabled at once -->
+Only one analysis colours the terrain at a time: the topmost enabled card that colours. Its badge reads
+**Preview**. To show another, untick the cards above it or drag it to the top.
 
 ## Part 7: Draw with annotations
 
@@ -290,8 +287,7 @@ Rhino document. To get ordinary geometry:
 
 Click the **Bake** button in the toolbar (tooltip *Bake the terrain to document objects*). MoleHill adds
 the terrain mesh, the contours, the labels and the other visible outputs to the document, each on its
-output layer, under a layer tree named after the terrain.
-<!-- verify: the exact root layer name for the first terrain, and that baked objects land on those layers -->
+output layer, under a layer tree named after the terrain: `MoleHill Terrain 1` for this one.
 
 Baking is repeatable and keeps the live terrain. With **Replace Previously Baked** ticked in the Terrain
 Settings card, the next bake deletes the previous bake set first. If you edit a baked object and want to

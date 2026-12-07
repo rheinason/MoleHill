@@ -40,8 +40,7 @@ Slopes are in **degrees**. Per-line settings are lists, and the last value repea
 | Right Fill | `Rf` | Number | List | 0 | Right-side fill slope override in degrees. 0 = inherit. Optional. |
 | Terrain | `T` | Terrain | Item | | Optional typed Terrain input; metadata is carried to the **Terrain** output. |
 
-Left and right are as you face along the curve's direction.
-<!-- verify: left/right orientation convention is "facing along the curve direction"; not confirmed in the component code -->
+Left and right are as you face along the curve's direction, seen from above. Flip the curve to swap them.
 
 ## Outputs
 

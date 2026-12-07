@@ -90,7 +90,6 @@ Every report entry is also raised as a component message at the same level.
 - For several walls, wire all curves into one component. It pairs them for you.
 - A wall may be a kerb or a freestanding wall. The panel's **Wall Height** option for freestanding
   walls has no component input; the heights you draw are the heights.
-<!-- verify: whether the GH component can build the panel's Wall Height freestanding mode; no input for it exists in the component -->
 
 ## See also
 

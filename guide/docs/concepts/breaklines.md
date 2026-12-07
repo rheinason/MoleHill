@@ -17,7 +17,6 @@ Related words, kept apart on purpose:
 
 Two breaklines at different heights over the same plan position are both kept, so parallel retaining
 walls at different elevations stay separate. Grading will not cut through a breakline unless the card
-has an option to grade through breaklines.
-<!-- verify: exact option name for "Grade Through Breaklines" on grading cards -->
+ticks **Grade Through Breaklines**, an option on Grade Pad, Grade Path and Grade Line.
 
 See the [Glossary](glossary.md).

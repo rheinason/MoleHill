@@ -56,8 +56,9 @@ the area it falls in. Faces in no area take **Base Color**.
 
 ## Tips
 
-- **Heights** is a per-area height. It is most meaningful in 2D mode, where each area sits at its curve's height.
-<!-- verify: what the Heights output contains in 3D mode; the 3D branch of the component was not read in full -->
+- **Heights** is one number per area. In 2D mode it is the height the area is drawn at. In 3D mode the area
+  takes the terrain's heights, and **Heights** is only the middle of its curve's own height range, not a
+  terrain height.
 
 ## See also
 

@@ -45,8 +45,9 @@ Geometry
     is **Geometry**.
 
 Boundary
-:   Closed curves that limit where the volume is totalled. Optional.
-    <!-- verify: Boundary is declared on Cut / Fill and Earthworks, but confirm whether it also limits the colouring, or only the volumes -->
+:   Closed curves that limit the analysis in plan. Optional. A face counts when its centre lies inside
+    (or on) any of the curves. Faces outside are left out of the volumes and drawn neutral grey instead
+    of coloured.
 
 ### Colour
 

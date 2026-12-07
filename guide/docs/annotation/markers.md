@@ -17,7 +17,7 @@ A document saved with markers still opens, and its markers still build. A marker
 - an **elevation** marker wrote the terrain's elevation, by default with two decimals;
 - a **slope** marker wrote the slope, by default with one decimal, as a percentage or in degrees.
 
-The output goes on the terrain's Markers layer. Old markers are not converted into Spot cards when the document opens, and the panel has no card for them. To change what such a document shows, add a Spot Heights or Spot Slope card for the same points, then switch off the old output in the layer tree. <!-- verify: update this paragraph once legacy markers are migrated to Spot cards on load (housekeeping item H1) -->
+The output goes on the terrain's Markers layer. Old markers are not converted into Spot cards when the document opens, and the panel has no card for them. To change what such a document shows, add a Spot Heights or Spot Slope card for the same points, then switch off the old output in the layer tree.
 
 ## Label blocks
 
@@ -52,12 +52,12 @@ Edit the block, add a text object, and type a field into it. The fields MoleHill
 | `VALUE` | The number alone. |
 | `Prefix` | The card's **Prefix**. |
 | `Suffix` | The card's **Suffix**. |
-| `Unit` | The unit of the value. |
+| `Unit` | The slope unit on Spot Slope (`%`, for example); empty on Spot Heights, whose value is in model units. |
 | `Name` | The card's name. |
-| `Index` | The label's number in the card. |
-| `Distance` | Distance along the curve, for curve placement. |
+| `Index` | The label's number in the card, counting from 1. |
+| `Distance` | Distance along the curve to the label, two decimals, for curve placement; empty otherwise. |
 
-The text field's formula is `%<UserText("block","VALUE","","")>%`, with the field name in place of `VALUE`. The row's tooltip lists the exact formula for every field. Anything else a block declares keeps its default. <!-- verify: the meanings of Name, Index, Distance and Unit are inferred from their names, not read from the builder -->
+The text field's formula is `%<UserText("block","VALUE","","")>%`, with the field name in place of `VALUE`. The row's tooltip lists the exact formula for every field. Anything else a block declares keeps its default.
 
 A label's size is set by the text it contains: the block is scaled so its value text lands at the annotation style's height, and **Block Scale** multiplies that.
 

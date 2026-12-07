@@ -30,8 +30,8 @@ the terrain picker. It has two rows.
 :   Removes the terrain and the objects it generated, and removes its layers if they are left empty.
     Objects that [Plant](../objects/plant.md) or [Orient](../objects/orient.md) cards moved are put back
     where they were. If some cannot be restored (for example because they are locked), the terrain is
-    kept and the command line says why. Delete is one undo step.
-    <!-- verify: whether Delete removes objects previously baked from the terrain (BakedObjectIds) or only the live managed outputs; DeleteOwnedObjects was not traced -->
+    kept and the command line says why. Delete is one undo step. Objects you baked earlier are not
+    deleted; they are plain Rhino objects by then, and the layers holding them stay.
     To keep a terrain's geometry and drop the terrain, use [`mhConvertToRhino`](../commands/mhconverttorhino.md)
     instead.
 
@@ -67,8 +67,8 @@ the terrain picker. It has two rows.
 
 **Lock** (tooltip: Lock or unlock MoleHill-managed live document outputs)
 :   Locks or unlocks the live document objects MoleHill manages for this terrain. Source geometry and
-    previously baked objects are unaffected.
-    <!-- verify: exact effect of the lock in the viewport (selection vs. editing); only the tooltip and the IsLocked flag were read -->
+    previously baked objects are unaffected. Locked objects behave as Rhino locks them: still drawn and
+    snappable, but not selectable, so they cannot be moved or deleted by accident.
     
 
 ## Status
