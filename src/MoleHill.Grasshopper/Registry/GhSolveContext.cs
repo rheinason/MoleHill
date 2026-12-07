@@ -43,10 +43,44 @@ public sealed class GhSolveContext
     }
 
     // ── inputs ────────────────────────────────────────────────────────────
+    // Every reader follows the input's actual access rather than assuming one: Grasshopper throws when
+    // GetData meets a list input or GetDataList an item input, and a saved definition keeps the access its
+    // inputs had when it was saved. A single-value read takes a list input's first item; a list read wraps
+    // an item input's value. (Grade Path read its item-access Max Edge Distance as a list and failed every
+    // solve from 0.14.7 to 1.7.3.)
+    private bool IsListInput(int index) => _component.Params.Input[index].Access == GH_ParamAccess.list;
+
+    private bool ReadOne<T>(int index, ref T value)
+    {
+        if (!IsListInput(index))
+            return _access.GetData(index, ref value);
+
+        var values = new List<T>();
+        if (!_access.GetDataList(index, values) || values.Count == 0)
+            return false;
+        value = values[0];
+        return true;
+    }
+
+    private List<T> ReadMany<T>(int index)
+    {
+        var values = new List<T>();
+        if (IsListInput(index))
+        {
+            _access.GetDataList(index, values);
+            return values;
+        }
+
+        T value = default!;
+        if (_access.GetData(index, ref value) && value != null)
+            values.Add(value);
+        return values;
+    }
+
     public bool TryGetMesh(int index, out RhinoMesh mesh)
     {
         RhinoMesh? value = null;
-        if (_access.GetData(index, ref value) && value != null)
+        if (ReadOne(index, ref value) && value != null)
         {
             mesh = value;
             return true;
@@ -56,38 +90,28 @@ public sealed class GhSolveContext
         return false;
     }
 
-    public List<Curve> GetCurves(int index)
-    {
-        var curves = new List<Curve>();
-        _access.GetDataList(index, curves);
-        return curves;
-    }
+    public List<Curve> GetCurves(int index) => ReadMany<Curve>(index);
 
     public double GetNumber(int index, double fallback = 0.0)
     {
         double value = fallback;
-        _access.GetData(index, ref value);
+        ReadOne(index, ref value);
         return value;
     }
 
-    public List<double> GetNumbers(int index)
-    {
-        var values = new List<double>();
-        _access.GetDataList(index, values);
-        return values;
-    }
+    public List<double> GetNumbers(int index) => ReadMany<double>(index);
 
     public int GetInt(int index, int fallback = 0)
     {
         int value = fallback;
-        _access.GetData(index, ref value);
+        ReadOne(index, ref value);
         return value;
     }
 
     public bool TryGetTerrain(int index, out MoleHillTerrainData terrain)
     {
         IGH_Goo? goo = null;
-        if (_access.GetData(index, ref goo) && goo is MoleHillTerrainGoo terrainGoo && terrainGoo.Value != null)
+        if (ReadOne(index, ref goo) && goo is MoleHillTerrainGoo terrainGoo && terrainGoo.Value != null)
         {
             terrain = terrainGoo.Value;
             return true;
@@ -99,7 +123,7 @@ public sealed class GhSolveContext
     public bool TryGetCurve(int index, out Curve curve)
     {
         Curve? value = null;
-        if (_access.GetData(index, ref value) && value != null)
+        if (ReadOne(index, ref value) && value != null)
         {
             curve = value;
             return true;
@@ -112,28 +136,18 @@ public sealed class GhSolveContext
     public string GetText(int index, string fallback = "")
     {
         string value = fallback;
-        _access.GetData(index, ref value);
+        ReadOne(index, ref value);
         return value;
     }
 
-    public List<int> GetInts(int index)
-    {
-        var values = new List<int>();
-        _access.GetDataList(index, values);
-        return values;
-    }
+    public List<int> GetInts(int index) => ReadMany<int>(index);
 
-    public List<GeometryBase> GetGeometry(int index)
-    {
-        var values = new List<GeometryBase>();
-        _access.GetDataList(index, values);
-        return values;
-    }
+    public List<GeometryBase> GetGeometry(int index) => ReadMany<GeometryBase>(index);
 
     public bool GetBool(int index, bool fallback = false)
     {
         bool value = fallback;
-        _access.GetData(index, ref value);
+        ReadOne(index, ref value);
         return value;
     }
 
