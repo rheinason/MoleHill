@@ -45,21 +45,22 @@ public sealed class RetopoComponent : RegistryTerrainComponent
         if (!ctx.TryExtractMesh(mesh, out var extracted)) return;
         int[] faces = extracted.Faces;
         double[] vertices = extracted.Vertices;
+        double edgeLength = ctx.GetNumber(2, 0.0);
         var constraints = new List<ConstraintPolyline>();
         foreach (var curve in ctx.GetCurves(1))
         {
-            if (curve == null || !curve.TryGetPolyline(out var polyline) || polyline.Count < 2) continue;
-            var points = new double[polyline.Count * 3];
-            for (int i = 0; i < polyline.Count; i++)
+            // Discretise like Remesh does: TryGetPolyline alone fails on any smooth curve, which dropped it unannounced.
+            if (curve == null || !AdaptivePolylineBuilder.TryGetPolyline(curve, ctx.Tolerance, requireClosed: false, edgeLength, 0.0, out var polyline) || polyline.Count < 2)
             {
-                points[i * 3] = polyline[i].X; points[i * 3 + 1] = polyline[i].Y; points[i * 3 + 2] = polyline[i].Z;
+                ctx.Warn("Could not discretise a constraint curve. Skipping.");
+                continue;
             }
-            constraints.Add(new ConstraintPolyline(points, polyline.Count, curve.IsClosed));
+            constraints.Add(RhinoGeometryConversions.ToConstraintPolyline(polyline, curve.IsClosed));
         }
 
         var result = QuadRemesher.Remesh(vertices, faces, constraints, new QuadRemesher.Options
         {
-            EdgeLength = ctx.GetNumber(2, 0.0),
+            EdgeLength = edgeLength,
             CreaseAngleDeg = ctx.GetNumber(3, 30.0),
             WallFaceMinSlopeDeg = ctx.GetNumber(4, 70.0),
             Tolerance = ctx.Tolerance,

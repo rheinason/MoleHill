@@ -3,6 +3,18 @@
 Released through Rhino's Package Manager (Yak) as `MoleHill`. Versions before 1.0.0 were
 beta prereleases. Earlier versions are recorded only in the git history.
 
+## Unreleased
+
+- **Grasshopper: Grade Path works again.** Since 0.14.7 it failed on every solve: it read its Max Edge
+  Distance input as a list when the input takes one item, and Grasshopper refused the read. Every
+  Grasshopper component now reads each input the way that input is declared, so a mismatch like it cannot
+  recur.
+- **Grasshopper: Retopo keeps smooth constraint curves.** Only curves that were already polylines were
+  used; an interpolated or arc-based breakline was dropped without a message. Curves are now divided at
+  about the edge length, as Remesh does, and a curve that cannot be divided is reported. Constraints still
+  only keep lines the incoming mesh already has as edges; run them through TIN Surface or Add Geometry
+  first.
+
 ## 1.7.3-beta — 2026-12-02
 
 - **Terrains away from the origin keep their full precision between build stages.** Each stage handed the
