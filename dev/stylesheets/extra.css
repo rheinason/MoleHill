@@ -1,0 +1,23 @@
+/* "Reference" box at the top of every tool page, after Blender's manual. */
+:root {
+  --md-admonition-icon--reference: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>');
+}
+.md-typeset .admonition.reference,
+.md-typeset details.reference {
+  border-color: #199d49;
+}
+.md-typeset .reference > .admonition-title,
+.md-typeset .reference > summary {
+  background-color: rgba(25, 157, 73, 0.1);
+}
+.md-typeset .reference > .admonition-title::before,
+.md-typeset .reference > summary::before {
+  background-color: #199d49;
+  -webkit-mask-image: var(--md-admonition-icon--reference);
+          mask-image: var(--md-admonition-icon--reference);
+}
+.md-typeset .reference dl { margin: 0.4em 0; }
+.md-typeset .reference dd { margin-left: 7em; margin-top: -1.6em; }
+
+/* Panel screenshots: keep them at native size, never upscaled. */
+.md-typeset img.screenshot { max-width: 100%; width: auto; border: 1px solid var(--md-default-fg-color--lightest); }
