@@ -6693,14 +6693,17 @@
 <dd>Modifiers ‣ Add ‣ Retopo. See <a href="../../modifiers/retopo/">Retopo</a>.</dd>
 </dl>
 </div>
-<!-- shot: grasshopper/retopo-canvas | Retopo with a terrain mesh, a breakline curve and Edge Length 2; quad-dominant wireframe in the viewport and Quad Count / Triangle Count in Panels -->
-
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../images/grasshopper/retopo-canvas.webp" data-desc-position="bottom"><img alt="TIN Surface feeding Retopo with a breakline and Edge Length 2, above the mesh before (left) and the quad-dominant result (right)." class="screenshot" src="../../images/grasshopper/retopo-canvas.webp"></a></p>
 <h2 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">¶</a></h2>
 <ol>
 <li>Wire a triangle <strong>Mesh</strong> and optionally <strong>Constraints</strong> (breaklines and boundaries to keep).</li>
 <li>Set <strong>Edge Length</strong> (0 chooses one automatically).</li>
 <li>Read the <strong>Mesh</strong>. Mostly quads, with some triangles where quads cannot fit.</li>
 </ol>
+<p>Constraints keep only lines the incoming mesh already has as edges. A curve drawn across the mesh's
+triangles is not cut in. Run it through <a href="../tin-surface/">TIN Surface</a> or <a href="../add-geometry/">Add Geometry</a>
+first so its edges exist, then give Retopo the same curve. Curved constraints are divided at about the edge
+length, so they are followed as closely as straight ones.</p>
 <p>Retopo is a terminal step. It has no Terrain output, because downstream terrain components need a
 triangle mesh with one height per point in plan.</p>
 <h2 id="inputs">Inputs<a class="headerlink" href="#inputs" title="Permanent link">¶</a></h2>
@@ -6730,7 +6733,7 @@ triangle mesh with one height per point in plan.</p>
 <td>Curve</td>
 <td>List</td>
 <td></td>
-<td>Breaklines and boundaries to preserve. Optional.</td>
+<td>Breaklines and boundaries to preserve. They must already be edges of the mesh. Optional.</td>
 </tr>
 <tr>
 <td>Edge Length</td>
@@ -6819,6 +6822,11 @@ triangle mesh with one height per point in plan.</p>
 <td>Any non-empty warning text from the retopologiser</td>
 <td>Warning</td>
 <td>Also placed on the <strong>Warning</strong> output.</td>
+</tr>
+<tr>
+<td>Could not discretise a constraint curve. Skipping.</td>
+<td>Warning</td>
+<td>One curve could not be turned into a polyline. The others are still used.</td>
 </tr>
 </tbody>
 </table>
