@@ -2,6 +2,7 @@
 
     python compose.py single.png out.webp
     python compose.py panel.png view.png out.webp     # side by side, panel left, equal height
+    python compose.py --stack canvas.png view.png out.webp  # canvas above viewport, equal width
 
 Needs Pillow (pip install pillow).
 """
@@ -12,14 +13,26 @@ from PIL import Image
 
 GAP = 16
 QUALITY = 85
+STACK_MIN_WIDTH = 1600
 
 
 def main(args: list[str]) -> None:
-    if len(args) not in (2, 3):
+    stack = "--stack" in args
+    args = [a for a in args if a != "--stack"]
+    if len(args) not in (2, 3) or (stack and len(args) != 3):
         sys.exit(__doc__)
     *sources, out = args
     images = [Image.open(p).convert("RGB") for p in sources]
-    if len(images) == 2:
+    if stack:
+        # A Grasshopper canvas is wide and short: put it above its viewport, centred. The view keeps at
+        # least STACK_MIN_WIDTH so a small canvas does not shrink a before/after pair to thumbnails.
+        canvas, view = images
+        width = max(canvas.width, min(view.width, STACK_MIN_WIDTH))
+        view = view.resize((width, round(view.height * width / view.width)), Image.LANCZOS)
+        result = Image.new("RGB", (width, canvas.height + GAP + view.height), (255, 255, 255))
+        result.paste(canvas, ((width - canvas.width) // 2, 0))
+        result.paste(view, (0, canvas.height + GAP))
+    elif len(images) == 2:
         panel, view = images
         height = max(panel.height, view.height)
         view = view.resize((round(view.width * height / view.height), height), Image.LANCZOS)
