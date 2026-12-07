@@ -50,7 +50,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin gh-pages:gh-pages || true
-          M="mike --config-file guide/mkdocs.yml"
+          # mike takes --config-file per subcommand, so it goes after the command name.
+          M() { local cmd="$1"; shift; mike "$cmd" --config-file guide/mkdocs.yml "$@"; }
           if [[ "$REF" == refs/tags/v* ]]; then
             VERSION="${REF_NAME#v}"
             if [[ "$VERSION" == *-* ]]; then
