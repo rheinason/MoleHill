@@ -225,7 +225,10 @@ When Triangle.NET inserts Steiner points, their Z must be interpolated. Check in
 - **Rhino toolbar buttons** are a separate icon system, drawn entirely in code. Every button is a
   `$designs` entry in `generate-toolbar-icons.ps1`, in one flat, high-contrast language (ink `#231F20`,
   one green accent `#199D49`, white fills, strokes heavy enough to survive 16 px); the palette and the
-  `InkPen`/`AccentPen` helpers and shared motifs at the top keep every icon in the same set. There is no
+  `InkPen`/`AccentPen` helpers and shared motifs at the top keep every icon in the same set. Every tile then
+  gets a thin paper halo behind its ink (`InkHalo`, in `Render-Tile`), because Rhino's dark theme puts the
+  icons on a near-black toolbar where ink alone vanishes; on the light theme the halo is invisible. Draw
+  designs without it in mind, and never darken the background of a tile to compensate. There is no
   bitmap or vector source: the office toolset's artwork that earlier icons were rendered from is not
   MoleHill's and was removed. `generate-toolbar-icons.ps1`
   packs the result into the `.rui` as three base64 sprite strips (16/24/32 px), one tile per row,

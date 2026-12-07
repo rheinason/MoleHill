@@ -5,6 +5,8 @@ beta prereleases. Earlier versions are recorded only in the git history.
 
 ## Unreleased
 
+- **The MoleHill toolbar buttons read on Rhino's dark theme.** Their black outlines disappeared against the
+  dark toolbar; every icon now carries a thin light edge behind its ink, which the light theme does not show.
 - **Grasshopper: Grade Path works again.** Since 0.14.7 it failed on every solve: it read its Max Edge
   Distance input as a list when the input takes one item, and Grasshopper refused the read. Every
   Grasshopper component now reads each input the way that input is declared, so a mismatch like it cannot

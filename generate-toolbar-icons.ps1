@@ -10,6 +10,7 @@
 #
 # Every tile is drawn procedurally below in one flat language: ink outlines, one green accent, white
 # fills, no gradients, strokes heavy enough to survive 16 px, so the toolbar reads as a single set.
+# A thin paper halo is added behind the ink of every tile so the set also reads on Rhino's dark theme.
 #
 # Re-run after changing a design. Rhino caches opened toolbars, so reopen the .rui (or restart Rhino)
 # to see changes; ToolbarInstaller re-copies it to %AppData% when the packaged copy is newer.
@@ -621,6 +622,56 @@ foreach ($m in $rui.SelectNodes("//macro_item")) {
     }
 }
 
+# Rhino's dark theme puts these tiles on a near-black toolbar, where ink strokes vanish. Every tile gets a
+# thin paper halo behind its ink (only behind ink: white fills and the green accent already read on dark).
+# On the light theme the halo is paper on paper, so the icon looks exactly as drawn.
+Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
+using System; using System.Drawing; using System.Drawing.Imaging; using System.Runtime.InteropServices;
+public static class InkHalo {
+    public static void Apply(Bitmap bmp, double radius, int haloAlpha) {
+        int w = bmp.Width, h = bmp.Height;
+        var rect = new Rectangle(0, 0, w, h);
+        var data = bmp.LockBits(rect, ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
+        var px = new byte[w * h * 4];
+        Marshal.Copy(data.Scan0, px, 0, px.Length);
+        // How much ink each pixel carries: its alpha, weighted by darkness.
+        var ink = new double[w * h];
+        for (int i = 0; i < w * h; i++) {
+            double a = px[i * 4 + 3] / 255.0;
+            double lum = (0.2126 * px[i * 4 + 2] + 0.7152 * px[i * 4 + 1] + 0.0722 * px[i * 4]) / 255.0;
+            ink[i] = a * Math.Max(0, Math.Min(1, (0.45 - lum) / 0.25));
+        }
+        int r = (int)Math.Ceiling(radius);
+        var outPx = (byte[])px.Clone();
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            double cover = 0;
+            for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++) {
+                int xx = x + dx, yy = y + dy;
+                if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+                double d = Math.Sqrt(dx * dx + dy * dy);
+                double fall = Math.Max(0, Math.Min(1, radius + 0.5 - d));
+                cover = Math.Max(cover, ink[yy * w + xx] * fall);
+            }
+            double ha = cover * haloAlpha / 255.0;
+            int i4 = (y * w + x) * 4;
+            double fa = px[i4 + 3] / 255.0;
+            double oa = fa + ha * (1 - fa);
+            if (oa <= 0) continue;
+            for (int c = 0; c < 3; c++) {
+                double fc = px[i4 + c] / 255.0;
+                outPx[i4 + c] = (byte)Math.Round(255 * (fc * fa + 1.0 * ha * (1 - fa)) / oa);
+            }
+            outPx[i4 + 3] = (byte)Math.Round(255 * oa);
+        }
+        Marshal.Copy(outPx, 0, data.Scan0, outPx.Length);
+        bmp.UnlockBits(data);
+    }
+}
+"@
+
+# Halo radius in pixels per tile size; heavier at 16 px, where one pixel is most of a stroke.
+function Halo-Radius { param([int]$s) if ($s -le 16) { 1.0 } elseif ($s -le 24) { 1.25 } else { 1.5 } }
+
 function Render-Tile {
     param([string]$command, [int]$s)
     $bmp = New-Object System.Drawing.Bitmap($s, $s, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
@@ -637,6 +688,7 @@ function Render-Tile {
         $p = InkPen $s; $g.DrawRectangle($p, ($s * 0.16), ($s * 0.16), ($s * 0.68), ($s * 0.68)); $p.Dispose()
     }
     $g.Dispose()
+    [InkHalo]::Apply($bmp, (Halo-Radius $s), 235)
     return $bmp
 }
 
