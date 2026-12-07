@@ -93,7 +93,17 @@ public sealed class MeshSimplifyComponent : RegistryTerrainComponent
             var constraints = new List<ConstraintPolyline>();
             foreach (Curve breakline in sourceTerrain.Breaklines)
             {
-                if (breakline == null || !breakline.TryGetPolyline(out Polyline polyline) || polyline.Count < 2)
+                if (breakline == null)
+                    continue;
+                // A smooth breakline is tessellated as TIN Surface does, so its stations are the mesh's own;
+                // TryGetPolyline alone dropped it and blamed the mesh edges.
+                if (!breakline.TryGetPolyline(out Polyline polyline))
+                {
+                    PolylineCurve? tessellated = breakline.ToPolyline(ctx.Tolerance, Math.PI / 36.0, 0.0, 0.0);
+                    if (tessellated == null || !tessellated.TryGetPolyline(out polyline))
+                        continue;
+                }
+                if (polyline.Count < 2)
                     continue;
                 candidates.Add(breakline);
                 constraints.Add(RhinoGeometryConversions.ToConstraintPolyline(polyline, breakline.IsClosed));
