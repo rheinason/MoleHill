@@ -171,12 +171,8 @@ internal static class CommandScriptRunner
             while (layerIndex >= 0 && layerIndex < doc.Layers.Count && seen.Add(layerIndex))
             {
                 Layer layer = doc.Layers[layerIndex];
-                if (layer.IsLocked)
-                {
-                    layer.IsLocked = false;
-                    if (doc.Layers.Modify(layer, layerIndex, quiet: true))
-                        unlocked.Add(layerIndex);
-                }
+                if (layer.IsLocked && SetLayerLocked(doc, layerIndex, false))
+                    unlocked.Add(layerIndex);
 
                 if (layer.ParentLayerId == Guid.Empty)
                     break;
@@ -196,11 +192,29 @@ internal static class CommandScriptRunner
             int layerIndex = layerIndices[index];
             if (layerIndex < 0 || layerIndex >= doc.Layers.Count)
                 continue;
+            if (!doc.Layers[layerIndex].IsLocked)
+                SetLayerLocked(doc, layerIndex, true);
+        }
+    }
+
+    /// <summary>
+    /// Changes a layer's lock outside the undo record. The unlock and re-lock are one round trip, so the
+    /// layer ends where it began; recorded, Rhino's Undo of the move replays the pair and leaves every
+    /// touched layer unlocked (found live). Unrecorded, Undo replays only the object moves.
+    /// </summary>
+    private static bool SetLayerLocked(RhinoDoc doc, int layerIndex, bool locked)
+    {
+        bool recording = doc.UndoRecordingEnabled;
+        doc.UndoRecordingEnabled = false;
+        try
+        {
             Layer layer = doc.Layers[layerIndex];
-            if (layer.IsLocked)
-                continue;
-            layer.IsLocked = true;
-            doc.Layers.Modify(layer, layerIndex, quiet: true);
+            layer.IsLocked = locked;
+            return doc.Layers.Modify(layer, layerIndex, quiet: true);
+        }
+        finally
+        {
+            doc.UndoRecordingEnabled = recording;
         }
     }
 
