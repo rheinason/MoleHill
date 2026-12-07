@@ -226,7 +226,8 @@ internal static class ProjectBaseCPlaneService
                 objectIds,
                 localTransform,
                 out string? transformError,
-                out currentObjectIds))
+                out currentObjectIds,
+                includeLockedLayers: true))
         {
             message = transformError ?? "Failed to orient document objects.";
             return Result.Failure;
@@ -384,6 +385,6 @@ internal static class ProjectBaseCPlaneService
         Transform inverseLocalTransform)
     {
         if (currentObjectIds.Count > 0)
-            CommandScriptRunner.RunTransformScript(doc, currentObjectIds, inverseLocalTransform, out _, out _);
+            CommandScriptRunner.RunTransformScript(doc, currentObjectIds, inverseLocalTransform, out _, out _, includeLockedLayers: true);
     }
 }

@@ -22,7 +22,7 @@ If a project base is already saved, the new move is composed with it. If only an
 
 ## Results
 
-All geometry in the document moves, terrains update their sources and baked objects, and the mapping is saved as the construction plane `MoleHill_ProjectBase`. Heights are not changed. Orientation is only translation in XY and rotation about Z.
+All geometry in the document moves, including hidden and locked objects and objects on locked layers (those stay locked afterwards), terrains update their sources and baked objects, and the mapping is saved as the construction plane `MoleHill_ProjectBase`. Heights are not changed. Orientation is only translation in XY and rotation about Z.
 
 ## Tips and limitations
 

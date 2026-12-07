@@ -25,7 +25,8 @@ internal static class CommandScriptRunner
         IReadOnlyList<Guid> objectIds,
         Transform transform,
         out string? error,
-        out Guid[] transformedIds)
+        out Guid[] transformedIds,
+        bool includeLockedLayers = false)
     {
         error = null;
         transformedIds = objectIds.Where(id => id != Guid.Empty).Distinct().ToArray();
@@ -42,14 +43,43 @@ internal static class CommandScriptRunner
             .Select(id => doc.Objects.FindId(id))
             .OfType<RhinoObject>()
             .ToList();
-        RhinoObject? lockedLayerObject = objects.FirstOrDefault(obj => IsLayerOrParentLocked(doc, obj.Attributes.LayerIndex));
-        if (lockedLayerObject != null)
+        if (!includeLockedLayers)
         {
-            string layerName = RhinoDocumentHelpers.GetLayerPath(doc, lockedLayerObject.Attributes.LayerIndex) ?? "(unknown layer)";
-            error = $"Cannot transform object {lockedLayerObject.Id} because layer '{layerName}' is locked. Unlock the layer and retry.";
-            return false;
+            RhinoObject? lockedLayerObject = objects.FirstOrDefault(obj => IsLayerOrParentLocked(doc, obj.Attributes.LayerIndex));
+            if (lockedLayerObject != null)
+            {
+                string layerName = RhinoDocumentHelpers.GetLayerPath(doc, lockedLayerObject.Attributes.LayerIndex) ?? "(unknown layer)";
+                error = $"Cannot transform object {lockedLayerObject.Id} because layer '{layerName}' is locked. Unlock the layer and retry.";
+                return false;
+            }
         }
 
+        // Moving the whole document (Orient To Origin) must carry objects on locked layers too, or
+        // they are left behind in real-world coordinates. Those layers are unlocked for the move only
+        // and every one is put back exactly as it was, whatever happens.
+        List<int> unlockedLayers = includeLockedLayers
+            ? UnlockLayersOf(doc, objects)
+            : new List<int>();
+        try
+        {
+            return TransformObjects(doc, objects, transform, inverse, out error, out transformedIds);
+        }
+        finally
+        {
+            RelockLayers(doc, unlockedLayers);
+        }
+    }
+
+    private static bool TransformObjects(
+        RhinoDoc doc,
+        List<RhinoObject> objects,
+        Transform transform,
+        Transform inverse,
+        out string? error,
+        out Guid[] transformedIds)
+    {
+        error = null;
+        transformedIds = objects.Select(obj => obj.Id).ToArray();
         var selectedBefore = doc.Objects.GetSelectedObjects(false, false).Select(obj => obj.Id).ToHashSet();
         var updated = new List<TransformedObject>(objects.Count);
         try
@@ -125,6 +155,53 @@ internal static class CommandScriptRunner
 
         if (rollbackFailed)
             error = $"{error} Automatic rollback was incomplete; use Undo before continuing.";
+    }
+
+    /// <summary>
+    /// Unlocks every locked layer an object sits on, ancestors included (a locked parent locks its
+    /// children whatever their own flag says). Returns the indices unlocked, child before parent.
+    /// </summary>
+    private static List<int> UnlockLayersOf(RhinoDoc doc, IEnumerable<RhinoObject> objects)
+    {
+        var unlocked = new List<int>();
+        var seen = new HashSet<int>();
+        foreach (RhinoObject obj in objects)
+        {
+            int layerIndex = obj.Attributes.LayerIndex;
+            while (layerIndex >= 0 && layerIndex < doc.Layers.Count && seen.Add(layerIndex))
+            {
+                Layer layer = doc.Layers[layerIndex];
+                if (layer.IsLocked)
+                {
+                    layer.IsLocked = false;
+                    if (doc.Layers.Modify(layer, layerIndex, quiet: true))
+                        unlocked.Add(layerIndex);
+                }
+
+                if (layer.ParentLayerId == Guid.Empty)
+                    break;
+                layerIndex = FindLayerIndex(doc, layer.ParentLayerId);
+            }
+        }
+
+        return unlocked;
+    }
+
+    private static void RelockLayers(RhinoDoc doc, List<int> layerIndices)
+    {
+        // Reverse order, so each chain's parent is locked again before its children; only layers this
+        // move unlocked are touched, and each goes back to locked.
+        for (int index = layerIndices.Count - 1; index >= 0; index--)
+        {
+            int layerIndex = layerIndices[index];
+            if (layerIndex < 0 || layerIndex >= doc.Layers.Count)
+                continue;
+            Layer layer = doc.Layers[layerIndex];
+            if (layer.IsLocked)
+                continue;
+            layer.IsLocked = true;
+            doc.Layers.Modify(layer, layerIndex, quiet: true);
+        }
     }
 
     private static bool IsLayerOrParentLocked(RhinoDoc doc, int layerIndex)
