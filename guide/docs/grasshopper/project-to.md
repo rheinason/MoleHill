@@ -12,7 +12,7 @@ Blends a terrain vertically toward a target 2.5D mesh, with optional boundaries 
     Panel
     :   Modifiers ‣ Add ‣ Project To. See [Project To](../modifiers/project-to.md).
 
-<!-- shot: grasshopper/project-to-canvas | Project To with a terrain mesh, a target mesh, a closed boundary curve, Strength 1 and Feather Distance 3; Changed Vertices shown in a Panel -->
+![Project To with a terrain mesh, a flat target, one closed boundary, Strength 1 and Feather Distance 3; Changed Vertices is shown in a Panel.](../images/grasshopper/project-to-canvas.webp){ .screenshot }
 
 ## Usage
 

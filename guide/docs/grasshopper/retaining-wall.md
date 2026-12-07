@@ -12,7 +12,7 @@ Pairs wall curves into toe and top rails, builds solid wall bodies, and inserts 
     Panel
     :   Modifiers ‣ Add ‣ Retaining Wall. See [Retaining Wall](../modifiers/retaining-wall.md).
 
-<!-- shot: grasshopper/retaining-wall-canvas | Retaining Wall with a mesh and two 3D curves (toe and top) on Wall Curves, Max Wall Width 1; Wall Breps previewed, Pairs lines drawn, Report in a Panel -->
+![Retaining Wall with toe and top curves and Max Wall Width 1, above the wall it inserted. The Report panel shows the warning for a deliberately unmatched curve.](../images/grasshopper/retaining-wall-canvas.webp){ .screenshot }
 
 ## Usage
 

@@ -12,7 +12,7 @@ Searches a range of pad heights for the one where cut and fill balance to a targ
     Command
     :   `mhBalancePad` does the same in Rhino for the panel's pads.
 
-<!-- shot: grasshopper/balance-grade-pad-canvas | Balance Grade Pad with a mesh, one closed 3D boundary, Minimum/Maximum Elevation 90 and 110, Target Net Volume 0; Status, Chosen Elevation and Net Volume in Panels -->
+![Balance Grade Pad searching between 90 and 110 for a net volume of 0, with the Status, Chosen Elevation and Net Volume outputs in Panels.](../images/grasshopper/balance-grade-pad-canvas.webp){ .screenshot }
 
 ## Usage
 

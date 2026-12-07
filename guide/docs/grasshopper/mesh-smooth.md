@@ -12,7 +12,7 @@ Smooths the heights of a terrain mesh, over the whole interior or only inside cl
     Panel
     :   Modifiers ‣ Add ‣ Smooth. See [Smooth](../modifiers/smooth.md).
 
-<!-- shot: grasshopper/mesh-smooth-canvas | Mesh Smooth with a closed Boundaries curve, Iterations 5, Strength 0.6 and a Breaklines input; before and after shaded view of the same area -->
+![Mesh Smooth with a circular boundary, Iterations 5, Strength 0.6 and a breakline, above the rough terrain before (left) and after (right).](../images/grasshopper/mesh-smooth-canvas.webp){ .screenshot }
 
 ## Usage
 

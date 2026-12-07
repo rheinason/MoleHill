@@ -12,7 +12,7 @@ Grades the terrain along path curves to a road or path of a given width, with ba
     Panel
     :   Modifiers ‣ Add ‣ Grade Path. See [Grade Path](../modifiers/grade-path.md).
 
-<!-- shot: grasshopper/grade-path-canvas | Grade Path with a mesh, one 3D centerline curve, Width 4, Slope Angle 33; graded road in the viewport and Cut/Fill volumes in Panels -->
+![Grade Path with a centreline, Width 4 and Slope Angle 33, its cut and fill volumes in Panels, above the graded path.](../images/grasshopper/grade-path-canvas.webp){ .screenshot }
 
 ## Usage
 

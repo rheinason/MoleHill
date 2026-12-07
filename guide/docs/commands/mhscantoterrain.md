@@ -12,7 +12,7 @@ Turns a drone or photogrammetry mesh, or a point cloud, into editable ground cur
     Related panel
     :   The output layers are the input layers a terrain of the same name reads; see [Triangulate](../modifiers/triangulate.md)
 
-<!-- shot: commands/scan-to-terrain-panel | Scan to Terrain floating panel with Outputs and the Horizontal contours section, status line showing building/wall counts, scan preview in the viewport with green contours and red/blue roof context -->
+![The Scan to Terrain panel after a run on a drone scan, its status line reporting two buildings and the contours; the viewport previews the contours, a spot height and the buildings' context boxes.](../images/commands/scan-to-terrain-panel.webp){ .screenshot }
 
 ## Usage
 

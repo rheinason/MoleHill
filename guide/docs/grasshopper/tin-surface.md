@@ -12,7 +12,7 @@ Builds a triangulated terrain mesh from survey points and breaklines. The mesh e
     Panel
     :   Triangulate card. See [Triangulate](../modifiers/triangulate.md).
 
-<!-- shot: grasshopper/tin-surface-canvas | TIN Surface fed by a point list and two breakline curves with Max Edge at 0; Mesh output previewed in the viewport and Face Count shown in a Panel -->
+![TIN Surface with a point list and two breaklines, its Face Count in a Panel, above the triangulated mesh.](../images/grasshopper/tin-surface-canvas.webp){ .screenshot }
 
 ## Usage
 

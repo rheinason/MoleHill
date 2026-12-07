@@ -15,7 +15,7 @@ Grades the terrain inside closed boundary curves to a flat or angled pad, with b
     Command
     :   `mhBalancePad` balances cut and fill; the component for that is [Balance Grade Pad](balance-grade-pad.md).
 
-<!-- shot: grasshopper/grade-pad-canvas | Grade Pad with a TIN Surface mesh, one closed 3D boundary curve, Slope Angle slider 33 and Fill Slope 26; Cut/Fill/Net volumes in Panels; graded pad in the viewport -->
+![Grade Pad with a closed 3D boundary, Slope Angle 33 and Fill Slope 26, its volumes in Panels, above the graded pad.](../images/grasshopper/grade-pad-canvas.webp){ .screenshot }
 
 ## Usage
 

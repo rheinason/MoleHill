@@ -9,8 +9,8 @@ handle documents and coordinates. They never edit a terrain's modifier stack; th
     Toolbar
     :   **MoleHill** group, with three tabs: **Geometry**, **Document**, **Blocks**
 
-<!-- shot: interface/rhino-toolbar-geometry | The MoleHill toolbar group docked at the top of the Rhino window with the Geometry tab selected, all 20 buttons visible -->
-<!-- shot: interface/rhino-toolbar-document | The Document tab, 12 buttons visible -->
+![The MoleHill Geometry tab selected, here docked beside Rhino's standard toolbar tabs, with its buttons for preparing curves and points.](../images/interface/rhino-toolbar-geometry.webp){ .screenshot }
+![The MoleHill Document tab selected, with its buttons for documents, layers and coordinates.](../images/interface/rhino-toolbar-document.webp){ .screenshot }
 
 The toolbar is loaded automatically when the plug-in starts. After an update the old toolbar is closed
 and the new one opened, so changed or new buttons appear without any manual step. If the group is not

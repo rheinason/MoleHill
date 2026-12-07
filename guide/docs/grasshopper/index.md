@@ -14,7 +14,7 @@ terrain algorithms as the panel.
     Requires
     :   The MoleHill package, Rhino 8 for Windows. **MoleHill Terrain Snapshot** also needs the MoleHill Rhino plug-in loaded.
 
-<!-- shot: grasshopper/tab-overview | Grasshopper ribbon with the MoleHill tab selected, showing the Terrain, Surface, Grading and Analysis panels with their component icons -->
+![The MoleHill tab of the Grasshopper ribbon, with its Analysis, Grading, Surface and Terrain panels.](../images/grasshopper/tab-overview.webp){ .screenshot }
 
 ## How Grasshopper relates to the panel
 
@@ -131,7 +131,7 @@ MoleHill does not try to be a closed editing system inside Grasshopper. The work
 2. **Edit** those with any Grasshopper components you like: move, join, cut, transform.
 3. **Construct** a Terrain again from the result.
 
-<!-- shot: grasshopper/deconstruct-edit-construct | Canvas with MoleHill Terrain Snapshot -> Deconstruct Terrain -> a Move component on the Breaklines wire -> Construct Terrain, groups labelled Deconstruct, Edit, Construct -->
+![Terrain Snapshot, Deconstruct Terrain, a Move on the breaklines and Construct Terrain, grouped as Deconstruct, Edit and Construct.](../images/grasshopper/deconstruct-edit-construct.webp){ .screenshot }
 
 Zones follow the same rule. Zone data rides along as region information and **never splits the
 terrain by itself**. [Partition Terrain](partition-terrain.md) is the explicit step that turns zones

@@ -12,7 +12,7 @@ Opens a MoleHill Terrain into an ordinary mesh, curves, zone trees and text, so 
     Panel
     :   No direct equivalent. It is the inverse of [Construct Terrain](construct-terrain.md).
 
-<!-- shot: grasshopper/deconstruct-terrain-canvas | Deconstruct Terrain fed by Terrain Snapshot, with Mesh, Breaklines and Zones outputs wired to Mesh and Curve previews; the Zones output showing a tree of two branches -->
+![Terrain Snapshot feeding Deconstruct Terrain, with its mesh, breakline and zone outputs wired out.](../images/grasshopper/deconstruct-terrain-canvas.webp){ .screenshot }
 
 ## Usage
 

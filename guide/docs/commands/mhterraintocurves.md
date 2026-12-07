@@ -12,7 +12,7 @@ Turns a dense terrain (a DEM mesh, a point-cloud mesh or the active MoleHill ter
     Related panel
     :   The output layers are the input layers a new terrain of the same name reads; see [Triangulate](../modifiers/triangulate.md)
 
-<!-- shot: commands/terrain-to-curves-panel | Terrain to Curves floating panel beside a viewport showing the preview contours and spots over the source mesh; panel shows Contours and spots, Vertical tolerance, Contour interval -->
+![The Terrain to Curves panel with Contours and spots ticked, Vertical tolerance 0.1 and Contour interval 0.25; the viewport previews the recovered contours and one spot over the source mesh.](../images/commands/terrain-to-curves-panel.webp){ .screenshot }
 
 ## Usage
 

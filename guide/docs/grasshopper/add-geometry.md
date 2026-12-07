@@ -12,7 +12,7 @@ Adds extra points and breaklines to an existing terrain mesh and rebuilds one co
     Panel
     :   Modifiers ‣ Add ‣ Add Geometry. See [Add Geometry](../modifiers/add-geometry.md).
 
-<!-- shot: grasshopper/add-geometry-canvas | Add Geometry with a TIN Surface mesh on Mesh, a point list on Points and one curve on Breaklines; Added Vertices shown in a Panel -->
+![Add Geometry with a terrain mesh, a point list and one breakline curve; the Added Vertices count is shown in a Panel.](../images/grasshopper/add-geometry-canvas.webp){ .screenshot }
 
 ## Usage
 

@@ -12,7 +12,7 @@ Grades the terrain away from a design line, with no width of its own. A crest, a
     Panel
     :   Modifiers ‣ Add ‣ Grade Line. See [Grade Line](../modifiers/grade-line.md).
 
-<!-- shot: grasshopper/grade-line-canvas | Grade Line with a mesh, one 3D design line, Fill Slope 26, Cut Slope 33 and Left Cut 45; viewport showing batters on both sides of the line -->
+![Grade Line with a 3D design line, Fill Slope 26 and Cut Slope 33, above the graded terrain with batters on both sides of the line.](../images/grasshopper/grade-line-canvas.webp){ .screenshot }
 
 ## Usage
 

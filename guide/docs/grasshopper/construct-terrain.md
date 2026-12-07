@@ -12,7 +12,7 @@ Packages an ordinary mesh, breaklines and zone outlines as one MoleHill Terrain 
     Panel
     :   No direct equivalent. It is the inverse of [Deconstruct Terrain](deconstruct-terrain.md).
 
-<!-- shot: grasshopper/construct-terrain-canvas | Construct Terrain with a TIN Surface mesh on Mesh, a curve parameter on Breaklines and two zone outlines on Zones as separate branches, Name panel reading "Hill" -->
+![Construct Terrain with a mesh, two breaklines, two zone outlines and the name Hill; the Panel describes the terrain it made.](../images/grasshopper/construct-terrain-canvas.webp){ .screenshot }
 
 ## Usage
 

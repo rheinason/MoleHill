@@ -12,7 +12,7 @@ Re-triangulates a terrain mesh to a target edge length or triangle quality, keep
     Panel
     :   Modifiers ‣ Add ‣ Remesh. See [Remesh](../modifiers/remesh.md).
 
-<!-- shot: grasshopper/remesh-canvas | Remesh with a TIN Surface mesh, a Number Slider on Edge Length at 2, Mode panel reading isotropic and Crease Angle 10; viewport comparing before and after wireframe -->
+![Remesh with Edge Length 2, above the terrain mesh before (left) and after (right).](../images/grasshopper/remesh-canvas.webp){ .screenshot }
 
 ## Usage
 

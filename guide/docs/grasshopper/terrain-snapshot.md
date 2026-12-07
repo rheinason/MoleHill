@@ -12,7 +12,7 @@ Reads the latest finished terrain from the MoleHill panel into your Grasshopper 
     Panel
     :   The terrain selected in the panel's terrain picker. Its Modifiers, Zones and Triangulate inputs all feed the snapshot.
 
-<!-- shot: grasshopper/terrain-snapshot-canvas | Terrain Snapshot component on the canvas beside a Panel, status message line reading "Live: Hill", outputs Terrain and Name wired to a Deconstruct Terrain -->
+![Terrain Snapshot bound to the terrain Hill, wired into Deconstruct Terrain.](../images/grasshopper/terrain-snapshot-canvas.webp){ .screenshot }
 
 ## Usage
 

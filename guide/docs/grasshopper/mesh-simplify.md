@@ -12,7 +12,7 @@ Reduces the number of vertices in a terrain mesh while keeping the surface withi
     Panel
     :   Modifiers ‣ Add ‣ Simplify. See [Simplify](../modifiers/simplify.md).
 
-<!-- shot: grasshopper/mesh-simplify-canvas | Mesh Simplify with Mode panel "Maximum deviation", Maximum Deviation slider at 0.05, before and after wireframe and the Status output in a Panel -->
+![Mesh Simplify in Maximum deviation mode at 0.05, with its Status in a Panel, above the mesh before (left) and after (right).](../images/grasshopper/mesh-simplify-canvas.webp){ .screenshot }
 
 ## Usage
 

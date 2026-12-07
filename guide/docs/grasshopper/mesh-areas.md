@@ -12,7 +12,7 @@ Cuts a terrain mesh along closed boundary curves into one mesh per area, plus a 
     Panel
     :   Zones tab. See [Zones](../zones/index.md). For separate terrain pieces that keep their breaklines and share exact seams, use [Partition Terrain](partition-terrain.md).
 
-<!-- shot: grasshopper/mesh-areas-canvas | Mesh Areas with a terrain mesh and two closed boundary curves; Area Meshes and Remainder previewed in different colours, Face Counts in a Panel -->
+![Mesh Areas splitting a terrain with two closed boundaries; the two area meshes are coloured against the remainder, and Face Counts is shown in a Panel.](../images/grasshopper/mesh-areas-canvas.webp){ .screenshot }
 
 ## Usage
 

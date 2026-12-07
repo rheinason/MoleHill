@@ -12,7 +12,7 @@ Colours a mesh face by face according to its slope and reports the minimum, maxi
     Panel
     :   Analysis tab, the slope analysis. See [Analysis](../analysis/index.md).
 
-<!-- shot: grasshopper/slope-analysis-canvas | Slope Analysis with a terrain mesh, Unit 1 (percent), Low 0 and High 0; green-to-red coloured mesh in the viewport and Min/Max/Average in Panels -->
+![Slope Analysis in percent, with Min, Max and Average in Panels, above the terrain coloured from green (flat) to red (steep).](../images/grasshopper/slope-analysis-canvas.webp){ .screenshot }
 
 ## Usage
 

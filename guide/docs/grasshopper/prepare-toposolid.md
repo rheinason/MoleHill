@@ -12,7 +12,7 @@ Checks a terrain and reduces it to a Revit-ready package: outline profiles, a li
     Panel
     :   No equivalent. This is a Grasshopper-only step that feeds [Write Toposolids](write-toposolids.md).
 
-<!-- shot: grasshopper/prepare-toposolid-canvas | Partition Terrain -> Prepare Toposolid -> Write Toposolids chain; Maximum Points slider at 20000; Report output shown in a Panel -->
+![Partition Terrain feeding Prepare Toposolid with Maximum Points 20000 and its Report in a Panel. Write Toposolids only loads inside Revit, so it is not shown.](../images/grasshopper/prepare-toposolid-canvas.webp){ .screenshot }
 
 ## Usage
 

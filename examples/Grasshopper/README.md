@@ -21,3 +21,9 @@ For the Revit boundary workflow, wire `Partition Terrain -> Prepare Toposolid ->
 last is on the MoleHill > Revit tab, which appears only inside Rhino.Inside.Revit. The Revit step
 remains labelled unverified because no Revit host is available in this environment
 (see `src/MoleHill.Revit/README.md`).
+
+[`guide/`](guide) holds the definitions behind the user manual's Grasshopper screenshots, one per
+component page and named after the image (`grade-path-canvas.gh` is `grade-path-canvas.webp`). Their
+inputs are internalised synthetic terrains, so most solve as soon as they open. The Terrain Snapshot,
+Deconstruct Terrain, Partition Terrain and Prepare Toposolid definitions read a built MoleHill terrain
+named `Hill`. Without one, rebind the Snapshot from its menu.

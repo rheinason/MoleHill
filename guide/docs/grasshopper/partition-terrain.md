@@ -12,7 +12,7 @@ Cuts one terrain along closed zone outlines into separate terrain pieces whose n
     Panel
     :   Zones tab. In the panel, zones can split a terrain into separate meshes. This component is the explicit Grasshopper version.
 
-<!-- shot: grasshopper/partition-terrain-canvas | Partition Terrain with a Terrain Snapshot on Terrain, Zones left empty so the embedded zones are used, Terrains output into a Deconstruct Terrain and Meshes output into a Mesh preview with each piece in a different colour -->
+![Partition Terrain splitting a snapshot terrain by its own zones, above the pieces shown each in its own colour.](../images/grasshopper/partition-terrain-canvas.webp){ .screenshot }
 
 ## Usage
 

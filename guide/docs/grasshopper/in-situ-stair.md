@@ -12,7 +12,7 @@ Grades the terrain to a sloping support surface and generates separate stair sol
     Panel
     :   Modifiers ‣ Add ‣ In-Situ Stair. See [In-Situ Stair](../modifiers/in-situ-stair.md).
 
-<!-- shot: grasshopper/in-situ-stair-canvas | In-Situ Stair with a mesh and a sloped planar surface as Reference Surface, Riser Height 0.15; Stair Breps previewed and Step Counts / Tread Depths in Panels -->
+![In-Situ Stair with a terrain mesh and a sloped reference surface, its step counts and tread depths in Panels, above the stair it cut into the terrain.](../images/grasshopper/in-situ-stair-canvas.webp){ .screenshot }
 
 ## Usage
 

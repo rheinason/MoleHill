@@ -12,7 +12,7 @@ Colours areas for planning drawings. Without a mesh it draws flat coloured areas
     Panel
     :   No direct equivalent. Compare [Zones](../zones/index.md).
 
-<!-- shot: grasshopper/mesh-collage-canvas | Mesh Collage in 2D mode with three closed area curves and a colour swatch list; second image in 3D mode with a terrain mesh on Mesh -->
+![Mesh Collage with three area curves and three colours: flat in 2D mode (left), and draped on a terrain mesh in 3D mode (right).](../images/grasshopper/mesh-collage-canvas.webp){ .screenshot }
 
 ## Usage
 
