@@ -30,9 +30,9 @@ the base geometry*). The stack is drawn bottom to top, the order it is applied i
 - Each card you add sits above the ones before it and works on the **incoming mesh** the cards below it
   produced.
 
-The full list in the Add menu is **Add Geometry**, **Displace**, **Grade Line**, **Grade Pad**, **Grade
-Path**, **In-Situ Stair**, **Project To**, **Remesh**, **Retaining Wall**, **Retopo**, **Sculpt**,
-**Simplify** and **Smooth**.<!-- verify: menu order and exact set depend on each descriptor's CanCreateFromMenu and SortOrder; list given alphabetically here -->
+The Add menu lists, in this order: **Add Geometry**, **Simplify**, **Remesh**, **Smooth**, **Displace**,
+**Retaining Wall**, **Retopo**, **Sculpt**, **Grade Pad**, **Grade Path**, **Grade Line**, **In-Situ Stair**
+and **Project To**. Typing filters it.
 
 See [Build stack](../concepts/build-stack.md) for how order matters.
 
@@ -63,7 +63,6 @@ Two controls change what the viewport shows:
 
 A note above the cards reads *Later zones win.* Drag zones to reorder them: a zone lower in the list
 takes precedence where two overlap.
-<!-- verify: the on-panel note says "Use input Z when stacked inputs should resolve by elevation" but the checkbox on the zone card is labelled "Priority by elevation" -->
 
 ## Analysis
 

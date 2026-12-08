@@ -41,7 +41,7 @@ Retain
 
 ## Results
 
-The collapsed summary shows the active limit: `Max Deviation 0.05`, `At most 50,000 vertices` or `Retain 50%`. The card has no result rows of its own; the achieved error, or the reason the incoming mesh was kept, is reported as a build diagnostic message under the card. <!-- verify: how build diagnostics from Simplify appear on the card (runtime diagnostics row) -->
+The collapsed summary shows the active limit: `Max Deviation 0.05`, `At most 50,000 vertices` or `Retain 50%`. The card has no result rows of its own. The achieved error, or the reason the incoming mesh was kept (each message starts with the card's name), appears in the **Status** strip under Terrain Settings with the rest of the build's messages.
 
 ## Tips and limitations
 

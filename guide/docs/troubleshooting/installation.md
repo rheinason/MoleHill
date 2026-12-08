@@ -40,8 +40,9 @@ Run `mhPanel` once so Rhino loads the plug-in, then recompute the Grasshopper co
 
 ## Rhino 8 service releases
 
-MoleHill is built for Rhino 8 and has been used through several service releases. If a Rhino update is followed by a load error, update MoleHill to the newest version from Package Manager and restart Rhino. If it still fails, report it with the Rhino build number from **Help ‣ About Rhinoceros** (see [Reporting bugs](reporting-bugs.md)).
-<!-- verify: the minimum Rhino 8 service release MoleHill supports; the package is built as an rh8_9 Yak package, which suggests 8.9 as the floor, but no document states the supported range -->
+MoleHill needs Rhino 8 for Windows, service release 8.9 or later: it is built against Rhino 8.9's
+programming interface, and the package is published for Windows only. It is developed and tested on the
+current Rhino 8 releases, so a recent service release is the safest choice. If a Rhino update is followed by a load error, update MoleHill to the newest version from Package Manager and restart Rhino. If it still fails, report it with the Rhino build number from **Help ‣ About Rhinoceros** (see [Reporting bugs](reporting-bugs.md)).
 
 ## The `.gha` is locked and cannot be replaced
 

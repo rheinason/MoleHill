@@ -20,20 +20,22 @@ Grasshopper components and the Rhino.Inside.Revit components, so there is only o
 
 ## Install
 
-1. In Rhino, run the command `_PackageManager`.
-2. Search for `MoleHill`.
-3. Select it and click **Install**.
-4. Restart Rhino when it asks.
+1. In Rhino, run the command `_PackageManager`. The **Package Manager** opens on its **Online** tab.
+2. To get the newest beta, tick **Include pre-releases** (bottom left). Without it, the search offers only
+   stable releases.
+3. Type `MoleHill` in the search box.
+4. Select it, choose a **Version** if you want an older one, and click **Install**.
+5. Click **OK**, then restart Rhino. Until you do, the Package Manager reads *Changes detected that cannot
+   be completed while Rhino is open. Please restart Rhino.*
 
-<!-- shot: getting-started/package-manager | Rhino Package Manager dialog with MoleHill found by search, Install button visible -->
-<!-- verify: exact button names and the restart prompt in Rhino 8's Package Manager dialog; and whether -beta versions need a "pre-release" toggle to appear in search -->
+![The Package Manager on its Online tab with MoleHill found by search: version 1.7.3-beta selected, the Install button, and Include pre-releases ticked.](../images/getting-started/package-manager.webp){ .screenshot }
 
 ### Beta and stable versions
 
 MoleHill is published as a series of `-beta` releases and, from time to time, a stable release. The
 version in the Package Manager is the one you are running; see the project's
 [changelog](https://github.com/rheinason/MoleHill/blob/main/CHANGELOG.md) for what each one changed.
-At the time of writing the current release is **1.7.1-beta**.
+At the time of writing the current release is **1.7.3-beta**; the latest stable one is **1.6.0**.
 
 A beta is a working release, but its file format can move forward between
 versions. A document saved by a newer MoleHill may open read-only, or not at all, in an older one, so
@@ -83,7 +85,7 @@ the version note above.
 
 ## Uninstalling
 
-Run `_PackageManager`, select MoleHill in the installed list and uninstall it, then restart Rhino.
+Run `_PackageManager`, select MoleHill on the **Installed** tab, click **Uninstall**, then restart Rhino.
 Terrains in your files are kept as data, but they are not shown or rebuilt without the plug-in. To keep
 the geometry, run [`mhConvertToRhino`](../commands/mhconverttorhino.md) on each terrain before you
 uninstall.

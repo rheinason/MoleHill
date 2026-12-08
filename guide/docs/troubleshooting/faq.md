@@ -6,8 +6,9 @@ No. MoleHill is for Rhino 8 on Windows.
 
 ## Does it work offline? Does it send my data anywhere?
 
-The terrain engine runs entirely on your machine. A terrain is saved inside the Rhino file.
-<!-- verify: the manual should state whether MoleHill makes any network calls (update checks, telemetry); none were looked for in this pass -->
+Yes, it works offline, and it sends nothing anywhere. The terrain engine runs entirely on your machine, and
+a terrain is saved inside the Rhino file. MoleHill makes no network calls of its own: no update check, no
+usage statistics. Installing and updating go through Rhino's Package Manager, only when you use it.
 
 ## Why does Rhino refuse a document with units set to "None"?
 

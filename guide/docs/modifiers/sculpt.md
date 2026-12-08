@@ -66,7 +66,7 @@ Strength
 Falloff
 :   The brush profile from the centre to the rim: **Smooth**, **Linear**, **Sharp** or **Constant**.
 
-Brush settings belong to the session, not the card: they are kept between sessions on the same machine session but are not saved in the document. <!-- verify: whether radius/strength/falloff persist between sessions in one Rhino run (they live on a singleton) and are not saved in the file -->
+Brush settings belong to Rhino, not the card: radius, strength and falloff carry from one sculpt session to the next, on any card, until you close Rhino. They are not saved in the document or between Rhino runs; a fresh Rhino starts at strength 0.5, Smooth falloff, and a radius of 20 times the card's detail size.
 
 ### Keys
 
@@ -98,7 +98,7 @@ Protect
 :   Curves that protect terrain from sculpting. A closed curve protects everything inside it; an open curve protects the terrain along it. Selecting the source of an earlier **Grade Path** protects that path's full width.
 
 Feather
-:   Distance beyond each protected area over which sculpting fades back in. Model units; default `0`, which uses the card's built-in detail size (1 m on a new card). <!-- verify: the descriptor sets ConstraintFeather to 1 m on creation, so a new card shows 1 m, not 0 -->
+:   Distance beyond each protected area over which sculpting fades back in. Model units; a new card starts at 1 m. Set it to `0` to use the card's detail size instead.
 
 Stored Sculpt
 :   Read-only. Shows *empty*, or the number of stored tiles and their approximate size (`3 tiles, ~12 KB`). The strokes are saved with the document as height-offset tiles.

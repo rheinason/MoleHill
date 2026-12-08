@@ -42,7 +42,7 @@ Summary: `Edge Length 3 · Quads on` or `Edge Length auto · field preview`. No 
 
 ## Tips and limitations
 
-- The result is mostly quads; leftover triangles are possible where the flow cannot be paired. <!-- verify: user-visible description of "quad-dominant" leftovers -->
+- The result is mostly quads. Retopo builds a triangle mesh along the flow, then joins neighbouring triangles into quads; a triangle with no good partner stays a triangle. Expect a few, most often along breaklines, creases and the border. The result never has holes.
 - With **Quads** off nothing changes in the terrain: use it to inspect the field before committing.
 - Walls from a Retaining Wall card are passed through untouched.
 

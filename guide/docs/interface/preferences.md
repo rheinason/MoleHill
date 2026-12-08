@@ -34,8 +34,7 @@ you switch while the panel is open or hidden.
 
 Open and closed state of card sections (for example **Boundaries** on a Grade Pad) is remembered per card
 type in your settings. Card collapse state and the Terrain Settings and Status strips are *not* saved
-across sessions.
-<!-- verify: whether the Terrain Settings / Status expanded state persists between Rhino sessions (_settingsExpanded / _statusExpanded are fields; not traced to a saved preference) -->
+across sessions: each new Rhino session opens Terrain Settings expanded and Status collapsed.
 
 ## Files on your machine
 
@@ -50,8 +49,9 @@ Three things are stored in your Windows user profile rather than the document:
   [`mhEditFieldCodes`](../commands/mheditfieldcodes.md).
 - **Saved colour ramps** (from the **Save** button on a colour ramp), in `color-ramps.json` in the same folder.
 
-The curve inspector also remembers its rule thresholds between sessions.
-<!-- verify: wording of inspector persistence; architecture.md says "user-persistent, unit-aware thresholds" for mhInspectCurve rules -->
+The curve inspector ([`mhInspectCurve`](../commands/mhinspectcurve.md)) also remembers its rules and
+thresholds in your settings. The minimum radius is stored in metres and shown in each document's unit, so
+it means the same length in a document drawn in millimetres or feet.
 
 ## See also
 

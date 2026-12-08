@@ -50,7 +50,7 @@ Summary before a build: `1 reference surfaces · Riser Height 0.15`. After a bui
 ## Tips and limitations
 
 - The tread depth follows from the surface slope: a steeper surface gives shallower treads for the same riser. Use **Min Tread Depth** to find where it becomes too steep.
-- **Max Distance** limits how far the stair's grading reaches into the surrounding terrain; smaller values stop the batter sooner. <!-- verify: how the stair grades surrounding terrain; the descriptor help is shared with the grading cards -->
+- The ground around the stair is graded out from its footprint as a batter, the way a pad's is, at a fixed 33 degrees (the card has no slope row; the Grasshopper [In-Situ Stair](../grasshopper/in-situ-stair.md) component's **Slope Angle** input sets it). **Max Distance** limits how far that batter reaches (0 means unlimited); smaller values stop it sooner.
 
 ## See also
 

@@ -18,7 +18,7 @@ above, it remeshes the graded result. See [the build stack](../concepts/build-st
 
 **Adding.** The **Add Modifier** button opens a searchable list. Type to filter by name, initials
 (`rw` for Retaining Wall) or synonym (`kerb`), use Up and Down to move, press Enter to add, and Esc to
-close. The button's tooltip reads "Add a modifier above the base geometry". <!-- verify: whether the new card lands directly above Triangulate or at the top of the stack --> The list is flat: it is not grouped, and
+close. The button's tooltip reads "Add a modifier above the base geometry". The new card lands at the top of the stack, so it works on everything below it. The list is flat: it is not grouped, and
 the table below is only a guide to what each modifier is for.
 
 **Enable and disable.** Each card has an enable checkbox. A disabled card stays in the stack with its
@@ -36,7 +36,7 @@ duplicated or deleted from its header.
 Slopes in summaries and fields are shown in your slope unit.
 
 **Rebuilding.** With **Live** ticked in the toolbar, the terrain rebuilds automatically when referenced Rhino
-geometry or layers change. With it off, use the Rebuild button. Cards below the one you changed are reused, not rebuilt. <!-- verify: user-visible wording of partial rebuilds -->
+geometry or layers change. With it off, use the Rebuild button. Cards below the one you changed are reused, not rebuilt, and so are cards whose settings and inputs did not change.
 
 **Source inputs.** Rows that take Rhino geometry (**Points**, **Breaklines**, **Boundaries** and so on) have
 two pills: **Objects** (shows `N Obj` once assigned), which replaces the referenced objects with your

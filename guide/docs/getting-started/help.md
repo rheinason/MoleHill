@@ -12,10 +12,9 @@
 
 ## Which version am I running?
 
-Run `_PackageManager` in Rhino: the installed list shows the MoleHill version, such as `1.7.1-beta`.
-Include this version in any report, together with your Rhino version
-(**Help ‣ About Rhinoceros**, for example `8.35.26251.13001`).
-<!-- verify: where Rhino 8's Package Manager shows the installed version of a package -->
+Run `_PackageManager` in Rhino and open its **Installed** tab. Select MoleHill: the **Installed:** line on
+the right shows the version you are running, such as `1.7.3-beta`. Include this version in any report,
+together with your Rhino version (**Help ‣ About Rhinoceros**, for example `8.35.26251.13001`).
 
 The changelog for every version is at
 [github.com/rheinason/MoleHill/blob/main/CHANGELOG.md](https://github.com/rheinason/MoleHill/blob/main/CHANGELOG.md).

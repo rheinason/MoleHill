@@ -34,8 +34,7 @@ If a wall does not appear:
     - *Curve n crosses itself in plan near the marker.* Redraw the rail so it does not cross itself.
 3. **Were the rails refused by the terrain?** Messages such as *constrained rebuild discarded terrain detail … the wall breaklines were not inserted* mean the terrain was kept unchanged to protect it. Simplify what the rails cross, or move them.
 4. **Is the terrain far from the origin?** The warning *The terrain is … from the world origin … Expect slivers, merged points and failed wall or grading insertions* means rounding is eating the detail. Run `mhOrientToOrigin`.
-5. **Walls are never buried.** A face steeper than about 70 degrees is treated as a wall and kept intact by the mesh cards (see **Wall Face Slope** on Retopo). If a wall seems flattened, check that no earlier card is reshaping it.
-<!-- verify: the "about 70 degrees" wall threshold applies as the default of Retopo's Wall Face Slope; other cards may use their own thresholds -->
+5. **Walls are never buried.** Remesh and Retopo treat any face steeper than 70 degrees as a wall and keep it intact. The cards have no setting for this; the Grasshopper Retopo component exposes it as **Wall Face Slope**. If a wall seems flattened, check that no earlier card is reshaping it.
 
 ## Holes in the mesh
 

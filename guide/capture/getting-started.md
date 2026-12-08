@@ -34,7 +34,7 @@ Slope Units preference: Percent, except `qs-slope-units`.
 | Slug | Scene / state | Must be visible | Crop |
 |------|---------------|-----------------|------|
 | `overview` | Full tutorial scene at step 7, analyses off, shaded + contours + spot heights, Perspective view | Terrain, graded pad and path, contours, labels; panel with Modifiers tab stack (Grade Path, Grade Pad, Triangulate) | both | ✅
-| `package-manager` | Rhino `_PackageManager` dialog, search `MoleHill` | Search box with MoleHill, the result and its Install button | dialog only | SKIPPED: Package Manager is a modal dialog needing a download from the package server; not driven in the slot.
+| `package-manager` | Rhino `_PackageManager` dialog, search `MoleHill` | Search box with MoleHill, the result and its Install button | dialog only | ✅ Opened with a UI timer armed; the search box set through the window's own Eto SearchBox; captured with PrintWindow.
 | `panel-docked` | Empty new document in Meters, `mhPanel` run | Panel docked at right with no terrain (empty state) inside a full Rhino window | full Rhino window | ✅
 | `status-card` | Tutorial scene at step 4, Status card expanded | Status header, build log lines, **Copy Log** and **Copy Case** buttons | panel (Status card region) | ✅
 | `qs-finished` | Same as `overview` but Top viewport shaded with contours and labels | Finished plan; panel stack | both | ✅

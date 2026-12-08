@@ -39,9 +39,9 @@ Object** and then **1 Mesh** or **1 Object**, with their own clear button.
 
 ## Layer pickers
 
-A row that takes a single layer opens the same popover in single-choice mode: type in **Find a layer...**,
-click a layer to choose it, and use **Clear** to remove the assignment.
-<!-- verify: which cards currently use the single-layer picker (only the multi-layer Sources pill was traced to a card row) -->
+Every card row that takes layers uses the **Layers** pill above. The one other layer list is on the Zones
+tab: **Add Zone ‣ From Layers...** opens *Add Zones From Layers*, where each layer you tick becomes one zone.
+Layers that already drive a zone are listed as *(already a zone)* and cannot be ticked again.
 
 ## Slope fields
 

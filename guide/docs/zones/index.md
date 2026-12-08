@@ -87,8 +87,8 @@ Zone Area
     **Layers** replaces the zone's input layers rather than adding to them; the clear button next to
     each removes them all.
     Closed curves, hatches and horizontal planar surfaces are all accepted at build. A surface or
-    hatch contributes its outer outline only. See [Source editors](../interface/editors.md).
-    <!-- verify: the Objects picker filters to curves and hatches only; confirm whether planar surfaces can be assigned from the picker or only arrive through a watched layer -->
+    hatch contributes its outer outline only. The **Objects** picker offers curves and hatches only, so a
+    planar surface arrives through a watched layer. See [Source editors](../interface/editors.md).
 
 Priority by elevation
 :   When on (default), where two zones overlap, the one whose source geometry is higher wins. This
@@ -96,7 +96,7 @@ Priority by elevation
     in the list wins ties.
 
 When two zones overlap and the priority is equal, the later zone in the tab wins. The tab says so: "Later zones win.
-Use input Z when stacked inputs should resolve by elevation."
+Tick Priority by elevation when stacked inputs should resolve by elevation."
 
 ## Results
 
@@ -113,8 +113,7 @@ Elevation
 :   Lowest, area-weighted average and highest elevation.
 
 Slope
-:   Lowest, area-weighted average and highest slope, in per cent.
-    <!-- verify: zone slope row is hard-coded to percent, not the user's slope unit -->
+:   Lowest, area-weighted average and highest slope, in your slope unit.
 
 Mesh output
 :   How many mesh objects and triangles the zone produced.

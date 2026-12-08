@@ -118,8 +118,8 @@ XY Jitter
 :   Along a curve, random sideways offset of each instance. Model length, slider 0 to 5, default 0.
 
 Align to tangent
-:   Turns instances to follow the curve direction. Intended for **Along curve**.
-    <!-- verify: the row has no visibility rule, so it also shows in Within region mode; confirm whether it has any effect there -->
+:   Turns instances to follow the curve direction. Only **Along curve** uses it; the row also shows in
+    **Within region** mode, where it turns nothing.
 
 Align to slope
 :   Tilts instances to the terrain normal. Off, they stand upright (World Z). Default off.
@@ -184,7 +184,7 @@ Preview
     - **Real (capped)**: real block geometry, up to **Preview Cap**.
     - **Enscape / native blocks (experimental)**: temporary document instances up to **Preview
       Cap**, so renderers that only see document objects can show them.
-      <!-- verify: this preview has not been checked inside Enscape (CHANGELOG known limitation) -->
+      It has not yet been checked inside Enscape itself.
 
 Preview Cap
 :   Maximum instances drawn in live preview. 0 means no cap. Default 2000.
@@ -201,13 +201,12 @@ Removed
 
 Show rejected samples
 :   A checkbox that appears when some samples were rejected. It marks the rejected spots in the
-    viewport and changes nothing else.
-    <!-- verify: CHANGELOG calls this "Show Issues" but the Scatter card labels the checkbox "Show rejected samples" -->
+    viewport and changes nothing else. (Older release notes call it **Show Issues**, its name on other cards.)
 
 Bake this scatter
-:   Bakes this card's result and replaces the blocks it baked before, without touching the rest of the
-    terrain.
-    <!-- verify: the tooltip says "Replace Previous Bakes"; the Terrain Settings checkbox is "Replace Previously Baked" - confirm this is the one that governs replacement -->
+:   Bakes this card's result, without touching the rest of the terrain. Replacing follows **Replace Previously Baked** in Terrain Settings: with it ticked, this card's
+    earlier baked blocks are deleted first and nothing else baked is touched; with it off, the new blocks are
+    added beside the old ones.
 
 For a quantity schedule, add a [Report Table](../annotation/report-table.md): its **Planting** section
 lists the count and percentage per block, and

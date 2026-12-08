@@ -97,8 +97,8 @@ documented here.
 
 The toolbar is an ordinary Rhino toolbar. You can drag any MoleHill command into your own toolbar or a
 keyboard alias with Rhino's Options ‣ Toolbars. Edits you make to the installed MoleHill toolbar are
-replaced when a MoleHill update changes it, so keep your own layout in a separate toolbar file.
-<!-- verify: that user edits to the installed MoleHill.Toolbar-<hash>.rui are discarded on update; inferred from ToolbarInstaller closing older stamped files and deleting them -->
+replaced when a MoleHill update changes it (the old toolbar file is closed and deleted), so keep your own
+layout in a separate toolbar file. An update that leaves the toolbar unchanged keeps your edits.
 
 ## See also
 

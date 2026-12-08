@@ -89,10 +89,10 @@ Image Height
 :   *(Image mode, no Mapping.)* How tall the whole image is on the ground, along its own Y axis (toward the image's top). Default 20 m.
 
 Rotation
-:   Turns the pattern counter-clockwise about its origin. A true angle in degrees, -360 to 360, default 0. <!-- verify: Rotation and Origin rows have no Source condition in the descriptor, so they may also show in Noise mode, where they turn/offset the noise -->
+:   *(Hidden while a Mapping rectangle is set.)* Turns the pattern counter-clockwise about its origin. A true angle in degrees, -360 to 360, default 0. In Noise mode it turns the noise too; the noise has no direction, so this only gives a different-looking patch at the same settings.
 
 Origin
-:   The pattern's origin in plan: the image's lower-left corner, and the point the pattern turns about. Pick it in the viewport, or type coordinates at the prompt. Clearing returns it to world 0,0.
+:   *(Hidden while a Mapping rectangle is set.)* The pattern's origin in plan: the image's lower-left corner, and the point the pattern turns about. In Noise mode, moving it slides the noise, giving a different-looking patch at the same settings. Pick it in the viewport, or type coordinates at the prompt. Clearing returns it to world 0,0.
 
 ### Outside Image
 
