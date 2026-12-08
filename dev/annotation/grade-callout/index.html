@@ -6706,7 +6706,7 @@
 <h2 id="tips-and-limitations">Tips and limitations<a class="headerlink" href="#tips-and-limitations" title="Permanent link">¶</a></h2>
 <ul>
 <li>The callout is plain text and lines, not a block, so it has no <strong>Block</strong> row.</li>
-<li>A curve whose ends project to the same point has no grade and gives no callout. <!-- verify: exact behaviour of a zero-length or off-terrain callout is not read from code --></li>
+<li>A curve gives no callout when either end is off the terrain, or when its ends land on the same point in plan (no run, so no grade). It still counts in <strong>Lines</strong>, so <strong>Lines</strong> higher than <strong>Callouts</strong> means some curves were skipped.</li>
 <li>For many labels at once, use <a href="../spot-slope/">Spot Slope</a> on a grid or along curves instead.</li>
 </ul>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">¶</a></h2>

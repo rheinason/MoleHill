@@ -6692,8 +6692,8 @@ output layers; nothing the original has already generated or baked is copied.</d
 <dd>Removes the terrain and the objects it generated, and removes its layers if they are left empty.
 Objects that <a href="../../objects/plant/">Plant</a> or <a href="../../objects/orient/">Orient</a> cards moved are put back
 where they were. If some cannot be restored (for example because they are locked), the terrain is
-kept and the command line says why. Delete is one undo step.
-<!-- verify: whether Delete removes objects previously baked from the terrain (BakedObjectIds) or only the live managed outputs; DeleteOwnedObjects was not traced -->
+kept and the command line says why. Delete is one undo step. Objects you baked earlier are not
+deleted; they are plain Rhino objects by then, and the layers holding them stay.
 To keep a terrain's geometry and drop the terrain, use <a href="../../commands/mhconverttorhino/"><code>mhConvertToRhino</code></a>
 instead.</dd>
 <dt><strong>More</strong></dt>
@@ -6723,8 +6723,8 @@ visibility on first.</dd>
 annotation output. Your input geometry is not touched.</dd>
 <dt><strong>Lock</strong> (tooltip: Lock or unlock MoleHill-managed live document outputs)</dt>
 <dd>Locks or unlocks the live document objects MoleHill manages for this terrain. Source geometry and
-previously baked objects are unaffected.
-<!-- verify: exact effect of the lock in the viewport (selection vs. editing); only the tooltip and the IsLocked flag were read --></dd>
+previously baked objects are unaffected. Locked objects behave as Rhino locks them: still drawn and
+snappable, but not selectable, so they cannot be moved or deleted by accident.</dd>
 </dl>
 <h2 id="status">Status<a class="headerlink" href="#status" title="Permanent link">¶</a></h2>
 <p>The toolbar has no status label of its own. Build state lives in the collapsible <strong>Status</strong> strip just

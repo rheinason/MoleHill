@@ -7370,9 +7370,8 @@ Switch to the <code>Design</code> layer and draw a polyline with <code>_Polyline
 <li>Select the 12 points and the breakline polyline (not the pad, path or zone curves).</li>
 <li>Run the command <a href="../../commands/mhcreateterrain/"><code>mhCreateTerrain</code></a>.</li>
 </ol>
-<p>The MoleHill panel opens, a new terrain is selected, and a mesh appears in the viewport.</p>
-<!-- verify: the default name given to a new terrain (the code calls NextTerrainName; the pattern was not read) -->
-
+<p>The MoleHill panel opens, a new terrain named <strong>Terrain 1</strong> is selected (the next free number, if you
+already have one), and a mesh appears in the viewport.</p>
 <p><code>mhCreateTerrain</code> takes the selected points as the terrain's <strong>Points</strong> and the selected curves as its
 <strong>Breaklines</strong>. The panel's <strong>+</strong> button (tooltip: <em>Create a new terrain</em>) does the same from the panel.
 With nothing selected, both create an empty terrain that you fill in by hand, as in the next part.</p>
@@ -7405,8 +7404,6 @@ small clear button beside <strong>Objects</strong> to drop the picked objects. T
 changes in the terrain, because the same points arrive by layer.</p>
 <p>Now, with the layer assigned, draw a thirteenth point at (60, 100, 20) on <code>Site Points</code>. Because <strong>Live</strong>
 is ticked (the default), the terrain extends to include it within a moment. Press <span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-z">Z</kbd></span> to undo the point.</p>
-<!-- verify: Live is ticked by default on a new terrain (LiveUpdateEnabled default) -->
-
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>A point that lies on a layer MoleHill watches is a source. Moving or deleting it changes the terrain.
@@ -7456,8 +7453,6 @@ of the pad, so you will see no difference.</p>
 <strong>Slope Units</strong> between <strong>Percent (%)</strong>, <strong>Promille (‰)</strong>, <strong>Ratio (1:3)</strong> and <strong>Degrees (°)</strong>. Every
 slope in the panel redisplays. This is a personal preference, stored with your Rhino settings and not in
 the document.</p>
-<!-- verify: the Terrain Settings card is expanded by default and the dropdown shows these four entries (label text derived from code: Name + Suffix; Ratio is special-cased) -->
-
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../images/getting-started/qs-slope-units.webp" data-desc-position="bottom"><img alt="The Terrain Settings card with the Slope Units dropdown open showing Percent, Promille, Ratio and Degrees." class="screenshot" src="../../images/getting-started/qs-slope-units.webp"></a></p>
 <h2 id="part-5-grade-a-path">Part 5: Grade a path<a class="headerlink" href="#part-5-grade-a-path" title="Permanent link">¶</a></h2>
 <p>A <strong>Grade Path</strong> grades a road or path along a centreline.</p>
@@ -7491,10 +7486,8 @@ you can drag, and a result row <strong>Min / Avg / Max</strong> after the build.
 <p>The terrain is now coloured by depth of cut and fill, and the card reports <strong>Cut / Fill / Net</strong> volumes.
 Tick <strong>Balance Line</strong> to draw the line where cut meets fill.</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../images/getting-started/qs-cut-fill.webp" data-desc-position="bottom"><img alt="The terrain coloured by cut and fill with the balance line, beside the Cut / Fill card showing Balance Line ticked and the Cut / Fill / Net row." class="screenshot" src="../../images/getting-started/qs-cut-fill.webp"></a></p>
-<p>Only one analysis colours the terrain at a time. The card badges tell you which is in <strong>Preview</strong>; turn
-the others off with their checkbox.</p>
-<!-- verify: which analysis wins when two colouring analyses are enabled at once -->
-
+<p>Only one analysis colours the terrain at a time: the topmost enabled card that colours. Its badge reads
+<strong>Preview</strong>. To show another, untick the cards above it or drag it to the top.</p>
 <h2 id="part-7-draw-with-annotations">Part 7: Draw with annotations<a class="headerlink" href="#part-7-draw-with-annotations" title="Permanent link">¶</a></h2>
 <p>Annotations describe the terrain as drawing: contours, labels and so on. Open the <strong>Annotation</strong> tab.</p>
 <h3 id="contours">Contours<a class="headerlink" href="#contours" title="Permanent link">¶</a></h3>
@@ -7535,9 +7528,7 @@ Rhino document. To get ordinary geometry:</p>
 <h3 id="bake">Bake<a class="headerlink" href="#bake" title="Permanent link">¶</a></h3>
 <p>Click the <strong>Bake</strong> button in the toolbar (tooltip <em>Bake the terrain to document objects</em>). MoleHill adds
 the terrain mesh, the contours, the labels and the other visible outputs to the document, each on its
-output layer, under a layer tree named after the terrain.</p>
-<!-- verify: the exact root layer name for the first terrain, and that baked objects land on those layers -->
-
+output layer, under a layer tree named after the terrain: <code>MoleHill Terrain 1</code> for this one.</p>
 <p>Baking is repeatable and keeps the live terrain. With <strong>Replace Previously Baked</strong> ticked in the Terrain
 Settings card, the next bake deletes the previous bake set first. If you edit a baked object and want to
 keep it, use <strong>Untrack Selected</strong>, so the next bake leaves it alone. <strong>Untrack All</strong> does it for every

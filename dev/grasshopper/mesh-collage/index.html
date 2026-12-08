@@ -6862,10 +6862,10 @@ the area it falls in. Faces in no area take <strong>Base Color</strong>.</p>
 </table>
 <h2 id="tips">Tips<a class="headerlink" href="#tips" title="Permanent link">¶</a></h2>
 <ul>
-<li><strong>Heights</strong> is a per-area height. It is most meaningful in 2D mode, where each area sits at its curve's height.</li>
+<li><strong>Heights</strong> is one number per area. In 2D mode it is the height the area is drawn at. In 3D mode the area
+  takes the terrain's heights, and <strong>Heights</strong> is only the middle of its curve's own height range, not a
+  terrain height.</li>
 </ul>
-<!-- verify: what the Heights output contains in 3D mode; the 3D branch of the component was not read in full -->
-
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">¶</a></h2>
 <ul>
 <li><a href="../mesh-areas/">Mesh Areas</a></li>

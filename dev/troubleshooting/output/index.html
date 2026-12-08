@@ -6696,10 +6696,8 @@
 </li>
 <li><strong>Were the rails refused by the terrain?</strong> Messages such as <em>constrained rebuild discarded terrain detail … the wall breaklines were not inserted</em> mean the terrain was kept unchanged to protect it. Simplify what the rails cross, or move them.</li>
 <li><strong>Is the terrain far from the origin?</strong> The warning <em>The terrain is … from the world origin … Expect slivers, merged points and failed wall or grading insertions</em> means rounding is eating the detail. Run <code>mhOrientToOrigin</code>.</li>
-<li><strong>Walls are never buried.</strong> A face steeper than about 70 degrees is treated as a wall and kept intact by the mesh cards (see <strong>Wall Face Slope</strong> on Retopo). If a wall seems flattened, check that no earlier card is reshaping it.</li>
+<li><strong>Walls are never buried.</strong> Remesh and Retopo treat any face steeper than 70 degrees as a wall and keep it intact. The cards have no setting for this; the Grasshopper Retopo component exposes it as <strong>Wall Face Slope</strong>. If a wall seems flattened, check that no earlier card is reshaping it.</li>
 </ol>
-<!-- verify: the "about 70 degrees" wall threshold applies as the default of Retopo's Wall Face Slope; other cards may use their own thresholds -->
-
 <h2 id="holes-in-the-mesh">Holes in the mesh<a class="headerlink" href="#holes-in-the-mesh" title="Permanent link">¶</a></h2>
 <p>MoleHill builds terrain so that the mesh has no accidental holes. Holes you see are usually one of these:</p>
 <ul>

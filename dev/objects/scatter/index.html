@@ -6891,8 +6891,8 @@ rather than a named block definition (from an older document) is shown with its 
 <dt>XY Jitter</dt>
 <dd>Along a curve, random sideways offset of each instance. Model length, slider 0 to 5, default 0.</dd>
 <dt>Align to tangent</dt>
-<dd>Turns instances to follow the curve direction. Intended for <strong>Along curve</strong>.
-<!-- verify: the row has no visibility rule, so it also shows in Within region mode; confirm whether it has any effect there --></dd>
+<dd>Turns instances to follow the curve direction. Only <strong>Along curve</strong> uses it; the row also shows in
+<strong>Within region</strong> mode, where it turns nothing.</dd>
 <dt>Align to slope</dt>
 <dd>Tilts instances to the terrain normal. Off, they stand upright (World Z). Default off.</dd>
 <dt>Offset</dt>
@@ -6944,7 +6944,7 @@ set them when you switch the filter on. Shown when <strong>Elevation filter</str
 <li><strong>Real (capped)</strong>: real block geometry, up to <strong>Preview Cap</strong>.</li>
 <li><strong>Enscape / native blocks (experimental)</strong>: temporary document instances up to <strong>Preview
   Cap</strong>, so renderers that only see document objects can show them.
-  <!-- verify: this preview has not been checked inside Enscape (CHANGELOG known limitation) --></li>
+  It has not yet been checked inside Enscape itself.</li>
 </ul>
 </dd>
 <dt>Preview Cap</dt>
@@ -6960,12 +6960,11 @@ a build it reads "Build to update quantities".</dd>
 feathered, terrain misses, slope, elevation and whole-block fit.</dd>
 <dt>Show rejected samples</dt>
 <dd>A checkbox that appears when some samples were rejected. It marks the rejected spots in the
-viewport and changes nothing else.
-<!-- verify: CHANGELOG calls this "Show Issues" but the Scatter card labels the checkbox "Show rejected samples" --></dd>
+viewport and changes nothing else. (Older release notes call it <strong>Show Issues</strong>, its name on other cards.)</dd>
 <dt>Bake this scatter</dt>
-<dd>Bakes this card's result and replaces the blocks it baked before, without touching the rest of the
-terrain.
-<!-- verify: the tooltip says "Replace Previous Bakes"; the Terrain Settings checkbox is "Replace Previously Baked" - confirm this is the one that governs replacement --></dd>
+<dd>Bakes this card's result, without touching the rest of the terrain. Replacing follows <strong>Replace Previously Baked</strong> in Terrain Settings: with it ticked, this card's
+earlier baked blocks are deleted first and nothing else baked is touched; with it off, the new blocks are
+added beside the old ones.</dd>
 </dl>
 <p>For a quantity schedule, add a <a href="../../annotation/report-table/">Report Table</a>: its <strong>Planting</strong> section
 lists the count and percentage per block, and

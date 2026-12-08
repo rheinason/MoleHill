@@ -6713,7 +6713,7 @@
 <dd><em>(Keep % mode.)</em> Percentage of the incoming mesh's vertices to keep, 0 to 100, default 50. The cap is the incoming vertex count times the percentage, rounded down. 100% keeps the input unchanged; a cap below the mandatory geometry fails cleanly.</dd>
 </dl>
 <h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">¶</a></h2>
-<p>The collapsed summary shows the active limit: <code>Max Deviation 0.05</code>, <code>At most 50,000 vertices</code> or <code>Retain 50%</code>. The card has no result rows of its own; the achieved error, or the reason the incoming mesh was kept, is reported as a build diagnostic message under the card. <!-- verify: how build diagnostics from Simplify appear on the card (runtime diagnostics row) --></p>
+<p>The collapsed summary shows the active limit: <code>Max Deviation 0.05</code>, <code>At most 50,000 vertices</code> or <code>Retain 50%</code>. The card has no result rows of its own. The achieved error, or the reason the incoming mesh was kept (each message starts with the card's name), appears in the <strong>Status</strong> strip under Terrain Settings with the rest of the build's messages.</p>
 <h2 id="tips-and-limitations">Tips and limitations<a class="headerlink" href="#tips-and-limitations" title="Permanent link">¶</a></h2>
 <ul>
 <li>Later modifiers may change the surface, so the deviation holds against the terrain <em>immediately before</em> Simplify, not the final one.</li>

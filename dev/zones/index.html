@@ -6706,15 +6706,15 @@ sources ("Zone Area — 3"). Click <strong>Objects</strong> to pick curves or ha
 <strong>Layers</strong> replaces the zone's input layers rather than adding to them; the clear button next to
 each removes them all.
 Closed curves, hatches and horizontal planar surfaces are all accepted at build. A surface or
-hatch contributes its outer outline only. See <a href="../interface/editors/">Source editors</a>.
-<!-- verify: the Objects picker filters to curves and hatches only; confirm whether planar surfaces can be assigned from the picker or only arrive through a watched layer --></dd>
+hatch contributes its outer outline only. The <strong>Objects</strong> picker offers curves and hatches only, so a
+planar surface arrives through a watched layer. See <a href="../interface/editors/">Source editors</a>.</dd>
 <dt>Priority by elevation</dt>
 <dd>When on (default), where two zones overlap, the one whose source geometry is higher wins. This
 resolves stacked inputs such as a raised platform drawn over flat paving. When off, the zone lower
 in the list wins ties.</dd>
 </dl>
 <p>When two zones overlap and the priority is equal, the later zone in the tab wins. The tab says so: "Later zones win.
-Use input Z when stacked inputs should resolve by elevation."</p>
+Tick Priority by elevation when stacked inputs should resolve by elevation."</p>
 <h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">¶</a></h2>
 <p>The closed <strong>Results</strong> section shows what the last completed build measured for this zone. Before
 a build it reads "Rebuild required".</p>
@@ -6726,8 +6726,7 @@ a build it reads "Rebuild required".</p>
 <dt>Elevation</dt>
 <dd>Lowest, area-weighted average and highest elevation.</dd>
 <dt>Slope</dt>
-<dd>Lowest, area-weighted average and highest slope, in per cent.
-<!-- verify: zone slope row is hard-coded to percent, not the user's slope unit --></dd>
+<dd>Lowest, area-weighted average and highest slope, in your slope unit.</dd>
 <dt>Mesh output</dt>
 <dd>How many mesh objects and triangles the zone produced.</dd>
 <dt>Earthworks</dt>

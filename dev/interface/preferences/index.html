@@ -6717,9 +6717,7 @@ you switch while the panel is open or hidden.</p>
 <h2 id="which-sections-are-open">Which sections are open<a class="headerlink" href="#which-sections-are-open" title="Permanent link">¶</a></h2>
 <p>Open and closed state of card sections (for example <strong>Boundaries</strong> on a Grade Pad) is remembered per card
 type in your settings. Card collapse state and the Terrain Settings and Status strips are <em>not</em> saved
-across sessions.</p>
-<!-- verify: whether the Terrain Settings / Status expanded state persists between Rhino sessions (_settingsExpanded / _statusExpanded are fields; not traced to a saved preference) -->
-
+across sessions: each new Rhino session opens Terrain Settings expanded and Status collapsed.</p>
 <h2 id="files-on-your-machine">Files on your machine<a class="headerlink" href="#files-on-your-machine" title="Permanent link">¶</a></h2>
 <p>Three things are stored in your Windows user profile rather than the document:</p>
 <ul>
@@ -6732,9 +6730,9 @@ across sessions.</p>
   <a href="../../commands/mheditfieldcodes/"><code>mhEditFieldCodes</code></a>.</li>
 <li><strong>Saved colour ramps</strong> (from the <strong>Save</strong> button on a colour ramp), in <code>color-ramps.json</code> in the same folder.</li>
 </ul>
-<p>The curve inspector also remembers its rule thresholds between sessions.</p>
-<!-- verify: wording of inspector persistence; architecture.md says "user-persistent, unit-aware thresholds" for mhInspectCurve rules -->
-
+<p>The curve inspector (<a href="../../commands/mhinspectcurve/"><code>mhInspectCurve</code></a>) also remembers its rules and
+thresholds in your settings. The minimum radius is stored in metres and shown in each document's unit, so
+it means the same length in a document drawn in millimetres or feet.</p>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">¶</a></h2>
 <ul>
 <li><a href="../settings/">Terrain Settings</a></li>

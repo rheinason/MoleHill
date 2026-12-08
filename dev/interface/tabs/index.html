@@ -6765,9 +6765,9 @@ the base geometry</em>). The stack is drawn bottom to top, the order it is appli
 <li>Each card you add sits above the ones before it and works on the <strong>incoming mesh</strong> the cards below it
   produced.</li>
 </ul>
-<p>The full list in the Add menu is <strong>Add Geometry</strong>, <strong>Displace</strong>, <strong>Grade Line</strong>, <strong>Grade Pad</strong>, <strong>Grade
-Path</strong>, <strong>In-Situ Stair</strong>, <strong>Project To</strong>, <strong>Remesh</strong>, <strong>Retaining Wall</strong>, <strong>Retopo</strong>, <strong>Sculpt</strong>,
-<strong>Simplify</strong> and <strong>Smooth</strong>.<!-- verify: menu order and exact set depend on each descriptor's CanCreateFromMenu and SortOrder; list given alphabetically here --></p>
+<p>The Add menu lists, in this order: <strong>Add Geometry</strong>, <strong>Simplify</strong>, <strong>Remesh</strong>, <strong>Smooth</strong>, <strong>Displace</strong>,
+<strong>Retaining Wall</strong>, <strong>Retopo</strong>, <strong>Sculpt</strong>, <strong>Grade Pad</strong>, <strong>Grade Path</strong>, <strong>Grade Line</strong>, <strong>In-Situ Stair</strong>
+and <strong>Project To</strong>. Typing filters it.</p>
 <p>See <a href="../../concepts/build-stack/">Build stack</a> for how order matters.</p>
 <h2 id="objects">Objects<a class="headerlink" href="#objects" title="Permanent link">¶</a></h2>
 <p>The heading reads <strong>TERRAIN OBJECTS</strong> and the button is <strong>Add Object</strong> (tooltip: <em>Add a terrain object
@@ -6792,8 +6792,6 @@ searchable list:</p>
 </ul>
 <p>A note above the cards reads <em>Later zones win.</em> Drag zones to reorder them: a zone lower in the list
 takes precedence where two overlap.</p>
-<!-- verify: the on-panel note says "Use input Z when stacked inputs should resolve by elevation" but the checkbox on the zone card is labelled "Priority by elevation" -->
-
 <h2 id="analysis">Analysis<a class="headerlink" href="#analysis" title="Permanent link">¶</a></h2>
 <p>The heading reads <strong>ANALYSIS</strong> and the button is <strong>Add Analysis</strong> (tooltip: <em>Add an analysis card</em>). The
 menu offers <strong>Earthworks</strong>, <strong>Slope</strong>, <strong>Aspect</strong>, <strong>Elevation</strong>, <strong>Cut / Fill</strong>, <strong>Waterflow from

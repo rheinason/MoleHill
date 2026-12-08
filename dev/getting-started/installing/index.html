@@ -6812,19 +6812,20 @@ Grasshopper components and the Rhino.Inside.Revit components, so there is only o
 </ul>
 <h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">¶</a></h2>
 <ol>
-<li>In Rhino, run the command <code>_PackageManager</code>.</li>
-<li>Search for <code>MoleHill</code>.</li>
-<li>Select it and click <strong>Install</strong>.</li>
-<li>Restart Rhino when it asks.</li>
+<li>In Rhino, run the command <code>_PackageManager</code>. The <strong>Package Manager</strong> opens on its <strong>Online</strong> tab.</li>
+<li>To get the newest beta, tick <strong>Include pre-releases</strong> (bottom left). Without it, the search offers only
+   stable releases.</li>
+<li>Type <code>MoleHill</code> in the search box.</li>
+<li>Select it, choose a <strong>Version</strong> if you want an older one, and click <strong>Install</strong>.</li>
+<li>Click <strong>OK</strong>, then restart Rhino. Until you do, the Package Manager reads <em>Changes detected that cannot
+   be completed while Rhino is open. Please restart Rhino.</em></li>
 </ol>
-<!-- shot: getting-started/package-manager | Rhino Package Manager dialog with MoleHill found by search, Install button visible -->
-<!-- verify: exact button names and the restart prompt in Rhino 8's Package Manager dialog; and whether -beta versions need a "pre-release" toggle to appear in search -->
-
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../images/getting-started/package-manager.webp" data-desc-position="bottom"><img alt="The Package Manager on its Online tab with MoleHill found by search: version 1.7.3-beta selected, the Install button, and Include pre-releases ticked." class="screenshot" src="../../images/getting-started/package-manager.webp"></a></p>
 <h3 id="beta-and-stable-versions">Beta and stable versions<a class="headerlink" href="#beta-and-stable-versions" title="Permanent link">¶</a></h3>
 <p>MoleHill is published as a series of <code>-beta</code> releases and, from time to time, a stable release. The
 version in the Package Manager is the one you are running; see the project's
 <a href="https://github.com/rheinason/MoleHill/blob/main/CHANGELOG.md">changelog</a> for what each one changed.
-At the time of writing the current release is <strong>1.7.1-beta</strong>.</p>
+At the time of writing the current release is <strong>1.7.3-beta</strong>; the latest stable one is <strong>1.6.0</strong>.</p>
 <p>A beta is a working release, but its file format can move forward between
 versions. A document saved by a newer MoleHill may open read-only, or not at all, in an older one, so
 keep a copy of important files before updating or trying a beta.</p>
@@ -6857,8 +6858,7 @@ the <a href="../quick-start/">Quick Start</a>.</p>
 </tr>
 </tbody>
 </table>
-<!-- verify: the Revit components are labelled unverified in a Revit host in the README; keep this row's wording cautious until verified -->
-
+<p>The Revit components have not yet been tested inside Revit itself; treat them as a preview.</p>
 <p>The Grasshopper components need no separate installation. Restart Grasshopper (or Rhino) after the
 first install and look for the <strong>MoleHill</strong> tab.</p>
 <h2 id="if-windows-blocks-the-plug-in">If Windows blocks the plug-in<a class="headerlink" href="#if-windows-blocks-the-plug-in" title="Permanent link">¶</a></h2>
@@ -6878,7 +6878,7 @@ Close Grasshopper definitions you care about first, and restart Rhino afterwards
 loads. Your terrains are stored in your <code>.3dm</code> files and are not affected by an update, apart from
 the version note above.</p>
 <h2 id="uninstalling">Uninstalling<a class="headerlink" href="#uninstalling" title="Permanent link">¶</a></h2>
-<p>Run <code>_PackageManager</code>, select MoleHill in the installed list and uninstall it, then restart Rhino.
+<p>Run <code>_PackageManager</code>, select MoleHill on the <strong>Installed</strong> tab, click <strong>Uninstall</strong>, then restart Rhino.
 Terrains in your files are kept as data, but they are not shown or rebuilt without the plug-in. To keep
 the geometry, run <a href="../../commands/mhconverttorhino/"><code>mhConvertToRhino</code></a> on each terrain before you
 uninstall.</p>

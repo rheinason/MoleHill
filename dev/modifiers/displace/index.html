@@ -6846,9 +6846,9 @@
 <dt>Image Height</dt>
 <dd><em>(Image mode, no Mapping.)</em> How tall the whole image is on the ground, along its own Y axis (toward the image's top). Default 20 m.</dd>
 <dt>Rotation</dt>
-<dd>Turns the pattern counter-clockwise about its origin. A true angle in degrees, -360 to 360, default 0. <!-- verify: Rotation and Origin rows have no Source condition in the descriptor, so they may also show in Noise mode, where they turn/offset the noise --></dd>
+<dd><em>(Hidden while a Mapping rectangle is set.)</em> Turns the pattern counter-clockwise about its origin. A true angle in degrees, -360 to 360, default 0. In Noise mode it turns the noise too; the noise has no direction, so this only gives a different-looking patch at the same settings.</dd>
 <dt>Origin</dt>
-<dd>The pattern's origin in plan: the image's lower-left corner, and the point the pattern turns about. Pick it in the viewport, or type coordinates at the prompt. Clearing returns it to world 0,0.</dd>
+<dd><em>(Hidden while a Mapping rectangle is set.)</em> The pattern's origin in plan: the image's lower-left corner, and the point the pattern turns about. In Noise mode, moving it slides the noise, giving a different-looking patch at the same settings. Pick it in the viewport, or type coordinates at the prompt. Clearing returns it to world 0,0.</dd>
 </dl>
 <h3 id="outside-image">Outside Image<a class="headerlink" href="#outside-image" title="Permanent link">¶</a></h3>
 <p><em>(Image mode.)</em> The summary names the current choice.</p>

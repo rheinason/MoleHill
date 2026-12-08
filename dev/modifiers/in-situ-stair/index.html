@@ -6716,7 +6716,7 @@
 <h2 id="tips-and-limitations">Tips and limitations<a class="headerlink" href="#tips-and-limitations" title="Permanent link">¶</a></h2>
 <ul>
 <li>The tread depth follows from the surface slope: a steeper surface gives shallower treads for the same riser. Use <strong>Min Tread Depth</strong> to find where it becomes too steep.</li>
-<li><strong>Max Distance</strong> limits how far the stair's grading reaches into the surrounding terrain; smaller values stop the batter sooner. <!-- verify: how the stair grades surrounding terrain; the descriptor help is shared with the grading cards --></li>
+<li>The ground around the stair is graded out from its footprint as a batter, the way a pad's is, at a fixed 33 degrees (the card has no slope row; the Grasshopper <a href="../../grasshopper/in-situ-stair/">In-Situ Stair</a> component's <strong>Slope Angle</strong> input sets it). <strong>Max Distance</strong> limits how far that batter reaches (0 means unlimited); smaller values stop it sooner.</li>
 </ul>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">¶</a></h2>
 <ul>

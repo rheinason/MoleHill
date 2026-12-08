@@ -6719,7 +6719,7 @@
 <li>an <strong>elevation</strong> marker wrote the terrain's elevation, by default with two decimals;</li>
 <li>a <strong>slope</strong> marker wrote the slope, by default with one decimal, as a percentage or in degrees.</li>
 </ul>
-<p>The output goes on the terrain's Markers layer. Old markers are not converted into Spot cards when the document opens, and the panel has no card for them. To change what such a document shows, add a Spot Heights or Spot Slope card for the same points, then switch off the old output in the layer tree. <!-- verify: update this paragraph once legacy markers are migrated to Spot cards on load (housekeeping item H1) --></p>
+<p>The output goes on the terrain's Markers layer. Old markers are not converted into Spot cards when the document opens, and the panel has no card for them. To change what such a document shows, add a Spot Heights or Spot Slope card for the same points, then switch off the old output in the layer tree.</p>
 <h2 id="label-blocks">Label blocks<a class="headerlink" href="#label-blocks" title="Permanent link">¶</a></h2>
 <p>The labels drawn by Spot Heights and Spot Slope are Rhino block instances, so you can restyle them. Each of those cards has a <strong>Block</strong> row in <strong>Label Settings</strong>.</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../images/annotation/block-row.webp" data-desc-position="bottom"><img alt="The Block row of Label Settings showing Built-in with the Pick, New and Edit buttons and the status line." class="screenshot" src="../../images/annotation/block-row.webp"></a></p>
@@ -6768,7 +6768,7 @@
 </tr>
 <tr>
 <td><code>Unit</code></td>
-<td>The unit of the value.</td>
+<td>The slope unit on Spot Slope (<code>%</code>, for example); empty on Spot Heights, whose value is in model units.</td>
 </tr>
 <tr>
 <td><code>Name</code></td>
@@ -6776,15 +6776,15 @@
 </tr>
 <tr>
 <td><code>Index</code></td>
-<td>The label's number in the card.</td>
+<td>The label's number in the card, counting from 1.</td>
 </tr>
 <tr>
 <td><code>Distance</code></td>
-<td>Distance along the curve, for curve placement.</td>
+<td>Distance along the curve to the label, two decimals, for curve placement; empty otherwise.</td>
 </tr>
 </tbody>
 </table>
-<p>The text field's formula is <code>%&lt;UserText("block","VALUE","","")&gt;%</code>, with the field name in place of <code>VALUE</code>. The row's tooltip lists the exact formula for every field. Anything else a block declares keeps its default. <!-- verify: the meanings of Name, Index, Distance and Unit are inferred from their names, not read from the builder --></p>
+<p>The text field's formula is <code>%&lt;UserText("block","VALUE","","")&gt;%</code>, with the field name in place of <code>VALUE</code>. The row's tooltip lists the exact formula for every field. Anything else a block declares keeps its default.</p>
 <p>A label's size is set by the text it contains: the block is scaled so its value text lands at the annotation style's height, and <strong>Block Scale</strong> multiplies that.</p>
 <h2 id="parentheses-commands">Parentheses commands<a class="headerlink" href="#parentheses-commands" title="Permanent link">¶</a></h2>
 <p>Surveyors bracket a spot height to mark it as a proposed or derived level. Two commands do this on blocks already in the model, without rebuilding anything.</p>

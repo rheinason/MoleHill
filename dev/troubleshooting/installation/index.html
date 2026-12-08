@@ -6762,9 +6762,9 @@ normally avoids it.</p>
 </blockquote>
 <p>Run <code>mhPanel</code> once so Rhino loads the plug-in, then recompute the Grasshopper component.</p>
 <h2 id="rhino-8-service-releases">Rhino 8 service releases<a class="headerlink" href="#rhino-8-service-releases" title="Permanent link">¶</a></h2>
-<p>MoleHill is built for Rhino 8 and has been used through several service releases. If a Rhino update is followed by a load error, update MoleHill to the newest version from Package Manager and restart Rhino. If it still fails, report it with the Rhino build number from <strong>Help ‣ About Rhinoceros</strong> (see <a href="../reporting-bugs/">Reporting bugs</a>).</p>
-<!-- verify: the minimum Rhino 8 service release MoleHill supports; the package is built as an rh8_9 Yak package, which suggests 8.9 as the floor, but no document states the supported range -->
-
+<p>MoleHill needs Rhino 8 for Windows, service release 8.9 or later: it is built against Rhino 8.9's
+programming interface, and the package is published for Windows only. It is developed and tested on the
+current Rhino 8 releases, so a recent service release is the safest choice. If a Rhino update is followed by a load error, update MoleHill to the newest version from Package Manager and restart Rhino. If it still fails, report it with the Rhino build number from <strong>Help ‣ About Rhinoceros</strong> (see <a href="../reporting-bugs/">Reporting bugs</a>).</p>
 <h2 id="the-gha-is-locked-and-cannot-be-replaced">The <code>.gha</code> is locked and cannot be replaced<a class="headerlink" href="#the-gha-is-locked-and-cannot-be-replaced" title="Permanent link">¶</a></h2>
 <p>Rhino keeps <code>MoleHill.gha</code> open while it runs, so it cannot be overwritten or deleted.
 Close Rhino completely (check Task Manager for a leftover <code>Rhino.exe</code>) and try again. Installing from

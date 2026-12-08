@@ -6780,8 +6780,9 @@ survey mesh or surface). Default <strong>Original</strong>. Details in <a href="
 <dd>Mesh, surface or extrusion objects and layers to use as existing ground. Shown when <strong>Compare To</strong>
 is <strong>Geometry</strong>.</dd>
 <dt>Boundary</dt>
-<dd>Closed curves that limit where the volume is totalled. Optional.
-<!-- verify: Boundary is declared on Cut / Fill and Earthworks, but confirm whether it also limits the colouring, or only the volumes --></dd>
+<dd>Closed curves that limit the analysis in plan. Optional. A face counts when its centre lies inside
+(or on) any of the curves. Faces outside are left out of the volumes and drawn neutral grey instead
+of coloured.</dd>
 </dl>
 <h3 id="colour">Colour<a class="headerlink" href="#colour" title="Permanent link">¶</a></h3>
 <dl>

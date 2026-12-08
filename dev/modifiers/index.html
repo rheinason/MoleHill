@@ -6562,7 +6562,7 @@ So order matters: a <strong>Remesh</strong> placed below a <strong>Grade Pad</st
 above, it remeshes the graded result. See <a href="../concepts/build-stack/">the build stack</a>.</p>
 <p><strong>Adding.</strong> The <strong>Add Modifier</strong> button opens a searchable list. Type to filter by name, initials
 (<code>rw</code> for Retaining Wall) or synonym (<code>kerb</code>), use Up and Down to move, press Enter to add, and Esc to
-close. The button's tooltip reads "Add a modifier above the base geometry". <!-- verify: whether the new card lands directly above Triangulate or at the top of the stack --> The list is flat: it is not grouped, and
+close. The button's tooltip reads "Add a modifier above the base geometry". The new card lands at the top of the stack, so it works on everything below it. The list is flat: it is not grouped, and
 the table below is only a guide to what each modifier is for.</p>
 <p><strong>Enable and disable.</strong> Each card has an enable checkbox. A disabled card stays in the stack with its
 settings but is skipped, so you can compare the terrain with and without it.</p>
@@ -6574,7 +6574,7 @@ duplicated or deleted from its header.</p>
 <p><strong>Summaries.</strong> Collapsed, a card shows a one-line summary of its settings (for example <em>1 boundary · Fill 65%</em>).
 Slopes in summaries and fields are shown in your slope unit.</p>
 <p><strong>Rebuilding.</strong> With <strong>Live</strong> ticked in the toolbar, the terrain rebuilds automatically when referenced Rhino
-geometry or layers change. With it off, use the Rebuild button. Cards below the one you changed are reused, not rebuilt. <!-- verify: user-visible wording of partial rebuilds --></p>
+geometry or layers change. With it off, use the Rebuild button. Cards below the one you changed are reused, not rebuilt, and so are cards whose settings and inputs did not change.</p>
 <p><strong>Source inputs.</strong> Rows that take Rhino geometry (<strong>Points</strong>, <strong>Breaklines</strong>, <strong>Boundaries</strong> and so on) have
 two pills: <strong>Objects</strong> (shows <code>N Obj</code> once assigned), which replaces the referenced objects with your
 selection, and <strong>Layers</strong>, which replaces the referenced layers. Objects added to a referenced layer later

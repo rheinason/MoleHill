@@ -6714,7 +6714,7 @@
 <dt>Mode</dt>
 <dd>Where the merged points go. Choices: <code>ByDistance</code>, <code>AtCenter</code>, <code>First</code>, <code>Last</code>. Default <code>AtCenter</code>. <code>First</code> and <code>Last</code> use the first or last picked point.</dd>
 <dt>Distance</dt>
-<dd>Shown only when Mode is <code>ByDistance</code>. Model units. Default is the document's tolerance. Points closer than this are merged. <!-- verify: ByDistance grouping rule is inferred from the option name, not read from the merge kernel --></dd>
+<dd>Shown only when Mode is <code>ByDistance</code>. Model units. Default is the document's tolerance. Points within this distance of each other in 3D are grouped, and the grouping chains: if A is near B and B is near C, all three merge even when A and C are farther apart. Each group moves to its centre; a point with no neighbour stays put.</dd>
 </dl>
 <h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">¶</a></h2>
 <p>The control points move, and the curves keep their other points. The command line reports <code>Merged control point locations: M moved across N curves.</code> If nothing needed moving it reports <code>No control points moved.</code> One Undo step.</p>

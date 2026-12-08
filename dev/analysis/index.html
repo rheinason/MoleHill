@@ -6791,7 +6791,9 @@ open or close the block.</p>
 <strong>Viridis</strong>, <strong>Magma</strong>, <strong>Cool Warm</strong>, <strong>Turbo</strong>, <strong>Terrain</strong>, <strong>Blackbody</strong>, <strong>Mono</strong> and
 <strong>Aspect Wheel</strong>.</dd>
 <dt>Save</dt>
-<dd>Names the current ramp ("Save Color Ramp") so other analyses can use it.</dd>
+<dd>Names the current ramp ("Save Color Ramp") so other analyses can use it. Saved ramps are yours, kept
+with your Rhino settings rather than in the document, and listed apart from the built-ins, which saving
+never changes, even under the same name.</dd>
 <dt>Stop tools</dt>
 <dd><strong>Add a stop in the widest gap</strong>, <strong>Remove the selected stop</strong> (a ramp keeps at least two),
 <strong>Space the stops evenly</strong>, and <strong>Reverse the ramp</strong>. Click a stop's swatch to pick its colour and
@@ -6814,9 +6816,7 @@ fields are a read-out.</dd>
 </dl>
 <p>Ramp edits recolour the terrain without rebuilding it, so dragging a stop is smooth. They also
 recolour the <a href="../annotation/legend/">Legend</a>, which always keys the colours currently on the terrain.</p>
-<p>Edits to the ramp are kept per card. Changing a card's preset drops your stop edits for that card.</p>
-<!-- verify: ApplyPreset clears per-stop overrides; confirm this is what "Presets" does from the panel, and that Save does not alter built-ins -->
-
+<p>Edits to the ramp are kept per card. Picking a preset drops your stop edits for that card.</p>
 <h2 id="prerequisites-and-notes-on-a-card">Prerequisites and notes on a card<a class="headerlink" href="#prerequisites-and-notes-on-a-card" title="Permanent link">¶</a></h2>
 <p>When an analysis cannot do anything yet, the first thing on its card is a warning, above the settings,
 naming the control to reach for. When it works, a quiet grey line may state what it is measuring.</p>

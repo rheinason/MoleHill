@@ -6669,9 +6669,10 @@
 analysis colours, annotations and scattered blocks itself; they are <em>not</em> objects in your Rhino document.
 That is why the terrain can rebuild many times a second without cluttering the document, and why nothing
 appears in Rhino's object list or can be selected like a mesh.</p>
-<p>The preview is also what gets rendered where the render engine supports it.</p>
-<!-- verify: render-engine preview support varies (RenderMeshProvider); Enscape support was marked experimental in release notes -->
-
+<p>The preview is also what gets rendered: MoleHill hands its meshes to Rhino's render pipeline, so the
+Rendered display mode and Rhino Render show the terrain without a bake. Third-party renderers vary in what
+they pick up from a plug-in. For Enscape, scattered blocks have an experimental preview mode (see
+<a href="../../objects/scatter/">Scatter</a>) that has not yet been checked inside Enscape. When in doubt, bake.</p>
 <h2 id="bake">Bake<a class="headerlink" href="#bake" title="Permanent link">¶</a></h2>
 <p><strong>Bake</strong> (in the <a href="../../interface/toolbar/">toolbar</a>) writes the current result into the document as
 ordinary Rhino objects: the terrain mesh, zone meshes, drawn analysis and annotation output, and scatter

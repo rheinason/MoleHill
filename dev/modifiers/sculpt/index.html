@@ -6906,7 +6906,7 @@
 <dt>Falloff</dt>
 <dd>The brush profile from the centre to the rim: <strong>Smooth</strong>, <strong>Linear</strong>, <strong>Sharp</strong> or <strong>Constant</strong>.</dd>
 </dl>
-<p>Brush settings belong to the session, not the card: they are kept between sessions on the same machine session but are not saved in the document. <!-- verify: whether radius/strength/falloff persist between sessions in one Rhino run (they live on a singleton) and are not saved in the file --></p>
+<p>Brush settings belong to Rhino, not the card: radius, strength and falloff carry from one sculpt session to the next, on any card, until you close Rhino. They are not saved in the document or between Rhino runs; a fresh Rhino starts at strength 0.5, Smooth falloff, and a radius of 20 times the card's detail size.</p>
 <h3 id="keys">Keys<a class="headerlink" href="#keys" title="Permanent link">¶</a></h3>
 <table>
 <thead>
@@ -6963,7 +6963,7 @@
 <dt>Protect</dt>
 <dd>Curves that protect terrain from sculpting. A closed curve protects everything inside it; an open curve protects the terrain along it. Selecting the source of an earlier <strong>Grade Path</strong> protects that path's full width.</dd>
 <dt>Feather</dt>
-<dd>Distance beyond each protected area over which sculpting fades back in. Model units; default <code>0</code>, which uses the card's built-in detail size (1 m on a new card). <!-- verify: the descriptor sets ConstraintFeather to 1 m on creation, so a new card shows 1 m, not 0 --></dd>
+<dd>Distance beyond each protected area over which sculpting fades back in. Model units; a new card starts at 1 m. Set it to <code>0</code> to use the card's detail size instead.</dd>
 <dt>Stored Sculpt</dt>
 <dd>Read-only. Shows <em>empty</em>, or the number of stored tiles and their approximate size (<code>3 tiles, ~12 KB</code>). The strokes are saved with the document as height-offset tiles.</dd>
 </dl>

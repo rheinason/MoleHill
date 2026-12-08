@@ -6749,16 +6749,14 @@ at the two ends of the range, then narrows in on the target, up to <strong>Itera
 </tr>
 <tr>
 <td>NonMonotone</td>
-<td>Volume did not change steadily with height, so the search could not trust its bracket.</td>
+<td>Net volume did not rise or fall steadily with height across the elevations tried, so the bracket cannot be trusted. Reported even when a height met the tolerance. <strong>Chosen Elevation</strong> is still the best height tried; check it.</td>
 </tr>
 <tr>
 <td>GradingFallback</td>
-<td>A candidate had to use a fallback grading route.</td>
+<td>Grading failed at one of the heights tried, or fell back to a less exact route. It takes precedence over every other status, and the message lists what each failing height reported.</td>
 </tr>
 </tbody>
 </table>
-<!-- verify: exact meaning of NonMonotone and GradingFallback; the descriptions above are inferred from the status names and the search code was not read -->
-
 <p>Any status other than Converged raises a warning, and the best result found is still returned.
 <strong>Diagnostics</strong> and the four <strong>Sample</strong> lists give every height tried.</p>
 <h2 id="inputs">Inputs<a class="headerlink" href="#inputs" title="Permanent link">¶</a></h2>
