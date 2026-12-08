@@ -38,7 +38,7 @@ public sealed partial class MoleHillPanel
         {
             if (RhinoDoc.ActiveDoc is { } activeDoc)
                 _controller.BakeScatter(activeDoc, terrain.TerrainId, scatter.Id);
-        }, "Bake the full result for this card. Replace Previous Bakes replaces only this card's tracked instances."));
+        }, "Bake the full result for this card. With Replace Previously Baked ticked in Terrain Settings, only this card's earlier baked instances are replaced."));
     }
 
     private Control CreateScatterZoneSelector(TerrainDefinition terrain, ScatterObjectDefinition scatter)

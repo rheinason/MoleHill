@@ -19,7 +19,7 @@ public sealed partial class MoleHillPanel
         if (terrain == null)
             return;
 
-        _zoneCards.AddNote("Later zones win. Use input Z when stacked inputs should resolve by elevation.");
+        _zoneCards.AddNote("Later zones win. Tick Priority by elevation when stacked inputs should resolve by elevation.");
         foreach (var zone in terrain.Zones)
             _zoneCards.AddCard(zone.ZoneId, CreateZoneCard(terrain, zone), UiTheme.ZoneStripColor);
 
@@ -280,7 +280,9 @@ public sealed partial class MoleHillPanel
             "Minimum / area-weighted average / maximum elevation."));
         rows.Add(ResultRow.Of(
             "Slope",
-            $"{summary.SlopeMinPercent:F1}% / {summary.SlopeAveragePercent:F1}% / {summary.SlopeMaxPercent:F1}%",
+            // Stored in percent; shown in the user's slope unit like every other slope in the panel.
+            string.Join(" / ", new[] { summary.SlopeMinPercent, summary.SlopeAveragePercent, summary.SlopeMaxPercent }
+                .Select(percent => MoleHill.Core.Analysis.SlopeInput.FormatWithUnit(percent / 100.0, Services.SlopeUnitPreference.Current))),
             "Minimum / area-weighted average / maximum slope."));
         rows.Add(ResultRow.Of(
             "Mesh output",

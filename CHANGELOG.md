@@ -16,6 +16,13 @@ beta prereleases. Earlier versions are recorded only in the git history.
   about the edge length, as Remesh does, and a curve that cannot be divided is reported. Constraints still
   only keep lines the incoming mesh already has as edges; run them through TIN Surface or Add Geometry
   first.
+- **Grasshopper: Mesh Simplify protects a Terrain's smooth breaklines.** A breakline that was not already a
+  polyline was left unprotected, and the warning blamed the mesh edges. It is now tessellated the way TIN
+  Surface tessellates it, so it matches the mesh's own edges.
+- **Zone cards show slope in your slope unit.** The Slope result row was always in per cent.
+- **Wording:** the zone list's note now names the **Priority by elevation** checkbox (it still said "Use
+  input Z"), and the Scatter **Bake this scatter** tooltip names the real **Replace Previously Baked**
+  setting.
 
 ## 1.7.3-beta — 2026-12-02
 
