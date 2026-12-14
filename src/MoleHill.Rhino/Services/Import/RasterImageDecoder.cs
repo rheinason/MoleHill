@@ -26,6 +26,22 @@ internal static class RasterImageDecoder
     /// <summary>A non-TIFF image larger than this is refused: System.Drawing decodes it whole.</summary>
     public const long MaxWholeDecodePixels = 256L * 1024 * 1024;
 
+    /// <summary>The most pixels one strip, tile or band buffer may hold (an int array of this length is 1 GB).</summary>
+    private const long MaxBufferPixels = 256L * 1024 * 1024;
+
+    /// <summary>
+    /// Which sides of the decoded window lie on the image's own border. A collar surrounds the photo's
+    /// footprint, so it always reaches the image border; a window side inside the image (the terrain
+    /// covers only part of a large photo) cuts through the photo, and dark ground there is not collar.
+    /// </summary>
+    private readonly record struct CollarSides(bool Left, bool Right, bool Top, bool Bottom)
+    {
+        public CollarSides(PixelWindow window, int imageWidth, int imageHeight)
+            : this(window.X0 == 0, window.X1 == imageWidth, window.Y0 == 0, window.Y1 == imageHeight)
+        {
+        }
+    }
+
     public static bool TryReadSize(string path, out int width, out int height, out string? error)
     {
         width = height = 0;
@@ -102,7 +118,7 @@ internal static class RasterImageDecoder
         int noDataByte = noData is { } value && value >= 0 && value <= 255 && value == Math.Floor(value) ? (int)value : -1;
         // An image that says nothing about where it is empty gets its black collar found instead.
         bool findCollar = noDataByte < 0 && tiff.GetField(TiffTag.EXTRASAMPLES) == null;
-        var filter = new BoxFilter(window, outputWidth, outputHeight, findCollar);
+        var filter = new BoxFilter(window, outputWidth, outputHeight, findCollar ? new CollarSides(window, width, height) : null);
         var row = new int[window.Width];
 
         if (tiff.IsTiled())
@@ -112,6 +128,12 @@ internal static class RasterImageDecoder
             if (tileWidth <= 0 || tileHeight <= 0)
             {
                 error = "The TIFF tile size is invalid.";
+                return false;
+            }
+
+            if ((long)tileWidth * tileHeight > MaxBufferPixels || (long)window.Width * tileHeight > MaxBufferPixels)
+            {
+                error = $"'{Path.GetFileName(path)}' has tiles too large to read ({tileWidth:N0} x {tileHeight:N0}).";
                 return false;
             }
 
@@ -155,6 +177,13 @@ internal static class RasterImageDecoder
         else
         {
             int rowsPerStrip = Math.Clamp(GetDefaultedInt(tiff, TiffTag.ROWSPERSTRIP, height), 1, height);
+            if ((long)width * rowsPerStrip > MaxBufferPixels)
+            {
+                // A large image stored as one strip has to be decoded whole, which cannot fit.
+                error = $"'{Path.GetFileName(path)}' is stored in strips too large to read ({width:N0} x {rowsPerStrip:N0} pixels each). Save it as a tiled GeoTIFF.";
+                return false;
+            }
+
             var strip = new int[width * rowsPerStrip];
             for (int stripTop = window.Y0 / rowsPerStrip * rowsPerStrip; stripTop < window.Y1; stripTop += rowsPerStrip)
             {
@@ -186,21 +215,30 @@ internal static class RasterImageDecoder
     private static bool TryDecodeWhole(string path, PixelWindow window, int outputWidth, int outputHeight, out RgbaRaster? raster, out string? error)
     {
         raster = null;
+        // Measured from the header first: constructing the Bitmap decodes every pixel, so checking its
+        // size afterwards would refuse an oversized file only once it had been loaded.
+        if (!TryReadSize(path, out int fileWidth, out int fileHeight, out error))
+            return false;
+        if ((long)fileWidth * fileHeight > MaxWholeDecodePixels)
+        {
+            error = $"'{Path.GetFileName(path)}' is too large to read whole ({fileWidth:N0} x {fileHeight:N0}). Save it as a tiled GeoTIFF.";
+            return false;
+        }
+
         using var bitmap = new Bitmap(path);
         if (!Validate(bitmap.Width, bitmap.Height, out error))
             return false;
-        if ((long)bitmap.Width * bitmap.Height > MaxWholeDecodePixels)
-        {
-            error = $"'{Path.GetFileName(path)}' is too large to read whole ({bitmap.Width:N0} x {bitmap.Height:N0}). Save it as a tiled GeoTIFF.";
-            return false;
-        }
         if (window.X1 > bitmap.Width || window.Y1 > bitmap.Height)
         {
             error = "The requested window lies outside the image.";
             return false;
         }
 
-        var filter = new BoxFilter(window, outputWidth, outputHeight, findCollar: !Image.IsAlphaPixelFormat(bitmap.PixelFormat));
+        var filter = new BoxFilter(
+            window,
+            outputWidth,
+            outputHeight,
+            Image.IsAlphaPixelFormat(bitmap.PixelFormat) ? null : new CollarSides(window, bitmap.Width, bitmap.Height));
         var row = new int[window.Width];
         BitmapData data = bitmap.LockBits(
             new Rectangle(window.X0, window.Y0, window.Width, window.Height),
@@ -265,8 +303,10 @@ internal static class RasterImageDecoder
     /// With <c>findCollar</c> it also masks the black collar an orthophoto without an alpha band or a
     /// NoData value carries around its footprint (the sea beyond a coastline, the corners of a rotated
     /// photo), the way GDAL's nearblack does: near-black source pixels are counted apart, and output
-    /// pixels that are mostly near-black and connected to the window's edge become transparent. A dark
-    /// roof inside the photo is not connected to the edge and keeps its colour. A pixel straddling the
+    /// pixels that are mostly near-black and connected to the image's border become transparent (only
+    /// the window sides on that border seed it). A dark roof inside the photo is not connected to the
+    /// border and keeps its colour. A collar whose link to the border lies wholly outside the window is
+    /// not found. A pixel straddling the
     /// collar's edge keeps only its photo colour, with the photo's share as its alpha, so no dark seam is
     /// left behind.
     /// </summary>
@@ -279,6 +319,7 @@ internal static class RasterImageDecoder
         private readonly int _outputWidth;
         private readonly int _outputHeight;
         private readonly bool _findCollar;
+        private readonly CollarSides _collarSides;
         private readonly int[] _columnTarget;
         private readonly long[] _sumR, _sumG, _sumB, _sumA;
         private readonly long[] _photoR, _photoG, _photoB, _photoA;
@@ -288,12 +329,14 @@ internal static class RasterImageDecoder
         private readonly float[]? _darkShare;
         private int _currentRow = -1;
 
-        public BoxFilter(PixelWindow window, int outputWidth, int outputHeight, bool findCollar = false)
+        public BoxFilter(PixelWindow window, int outputWidth, int outputHeight, CollarSides? collarSides)
         {
             _window = window;
             _outputWidth = outputWidth;
             _outputHeight = outputHeight;
+            bool findCollar = collarSides is { } sides && (sides.Left || sides.Right || sides.Top || sides.Bottom);
             _findCollar = findCollar;
+            _collarSides = collarSides ?? default;
             _columnTarget = new int[window.Width];
             for (int x = 0; x < window.Width; x++)
                 _columnTarget[x] = (int)((long)x * outputWidth / window.Width);
@@ -398,7 +441,7 @@ internal static class RasterImageDecoder
         }
 
         /// <summary>
-        /// Clears the mostly-dark pixels connected to the window's edge, then gives every pixel touching
+        /// Clears the mostly-dark pixels connected to the image's border, then gives every pixel touching
         /// the cleared region its photo-only colour, so the collar's mixed edge pixels lose their black.
         /// </summary>
         private void MaskCollar()
@@ -418,13 +461,13 @@ internal static class RasterImageDecoder
 
             for (int x = 0; x < width; x++)
             {
-                Seed(x);
-                Seed(((height - 1) * width) + x);
+                if (_collarSides.Top) Seed(x);
+                if (_collarSides.Bottom) Seed(((height - 1) * width) + x);
             }
             for (int y = 0; y < height; y++)
             {
-                Seed(y * width);
-                Seed((y * width) + width - 1);
+                if (_collarSides.Left) Seed(y * width);
+                if (_collarSides.Right) Seed((y * width) + width - 1);
             }
 
             bool any = stack.Count > 0;

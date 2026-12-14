@@ -165,6 +165,20 @@ public sealed class TerrainDefinition
 
     public List<TerrainAnalysisSummary> LastAnalysisResults { get; set; } = new();
 
+    /// <summary>
+    /// Every set that references document objects or layers: the build inputs of
+    /// <see cref="EnumerateSourceSets"/> plus the appearance-only <see cref="SurfaceImage"/>. Use it
+    /// wherever references are kept true to the document (an id replaced or deleted, a layer renamed, a
+    /// terrain duplicated), never where only build inputs count.
+    /// </summary>
+    public IEnumerable<SourceReferenceSet> EnumerateReferenceSets()
+    {
+        foreach (var sourceSet in EnumerateSourceSets())
+            yield return sourceSet;
+
+        yield return SurfaceImage;
+    }
+
     public IEnumerable<SourceReferenceSet> EnumerateSourceSets()
     {
         foreach (var modifier in Modifiers)

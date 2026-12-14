@@ -72,7 +72,7 @@ internal static class TerrainLayerRenamer
     public static int RewriteSources(TerrainDefinition terrain, IReadOnlyList<TerrainLayerMove> moves)
     {
         int rewritten = 0;
-        foreach (SourceReferenceSet set in terrain.EnumerateSourceSets())
+        foreach (SourceReferenceSet set in terrain.EnumerateReferenceSets())
         {
             if (set.LayerPaths.Count == 0)
                 continue;

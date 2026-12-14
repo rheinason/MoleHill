@@ -654,7 +654,7 @@ internal sealed partial class TerrainController
         bool changed = false;
         foreach (var terrain in state.Terrains)
         {
-            foreach (var sourceSet in terrain.EnumerateSourceSets())
+            foreach (var sourceSet in terrain.EnumerateReferenceSets())
                 changed |= sourceSet.RetainObjects(id => IsLiveSourceObject(doc, id));
 
             foreach (var definition in terrain.Objects)
@@ -679,7 +679,7 @@ internal sealed partial class TerrainController
         bool changed = false;
         foreach (var terrain in state.Terrains)
         {
-            foreach (var sourceSet in terrain.EnumerateSourceSets())
+            foreach (var sourceSet in terrain.EnumerateReferenceSets())
                 changed |= sourceSet.ReplaceObject(oldObjectId, newObjectId);
 
             changed |= ReplaceTrackedObjectId(terrain.OutputObjectIds, oldObjectId, newObjectId);

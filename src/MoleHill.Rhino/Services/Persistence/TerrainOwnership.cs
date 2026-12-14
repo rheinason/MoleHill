@@ -28,7 +28,7 @@ internal static class TerrainOwnership
         LayerRoleTable oldTable,
         IReadOnlyDictionary<Guid, Guid> objectMap)
     {
-        foreach (SourceReferenceSet set in terrain.EnumerateSourceSets())
+        foreach (SourceReferenceSet set in terrain.EnumerateReferenceSets())
         {
             if (set.LayerPaths.Count > 0)
             {

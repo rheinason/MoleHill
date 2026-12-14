@@ -172,6 +172,36 @@ public sealed class RasterImageDecoderTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TryDecode_WindowInsideImage_DarkGroundAtWindowEdgeIsKept(bool tiled)
+    {
+        string path = TempPath(".tif");
+        try
+        {
+            // A black shadow at (8..11, 8..11), well inside the photo. The window's left side is the image
+            // border, but its right side (x = 10) cuts through the shadow: that edge is not collar.
+            WriteRgbTiff(path, tiled, Compression.NONE, (x, y) =>
+                x is >= 8 and <= 11 && y is >= 8 and <= 11 ? ((byte)0, (byte)0, (byte)0) : ((byte)120, (byte)160, (byte)80));
+
+            var window = new PixelWindow(0, 5, 10, 15);
+            Assert.True(RasterImageDecoder.TryDecode(path, window, window.Width, window.Height, out RgbaRaster? raster, out string? error), error);
+            for (int y = 3; y <= 6; y++)
+            {
+                for (int x = 8; x <= 9; x++)
+                {
+                    AssertPixel(raster!, x, y, (0, 0, 0), tolerance: 0);
+                    Assert.Equal(255, raster!.Pixels[(((y * window.Width) + x) * 4) + 3]);
+                }
+            }
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     [Fact]
     public void TryDecode_DownsampledAcrossCollarEdge_KeepsPhotoColourWithPartialAlpha()
     {

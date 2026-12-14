@@ -683,9 +683,10 @@ internal sealed partial class TerrainController
                 Mesh presentation = TerrainPresentationMesh.CreateForDisplay(terrainMesh) ?? terrainMesh;
                 bool analysisColoured = presentation.VertexColors.Count > 0 && presentation.VertexColors.Count == presentation.Vertices.Count;
                 // Prepared before the copy, so the copy carries the texture coordinates.
-                SurfaceImageTexture? surfaceImage = analysisColoured ? null : SurfaceImageService.Prepare(doc, terrain, presentation);
-                if (surfaceImage == null && !analysisColoured && terrain.SurfaceImage.HasReferences)
-                    RhinoApp.WriteLine("MoleHill: the surface image is not ready yet, so the terrain baked in its colour. Bake again once it shows.");
+                string? surfaceImageProblem = null;
+                SurfaceImageTexture? surfaceImage = analysisColoured ? null : SurfaceImageService.PrepareForBake(doc, terrain, presentation, out surfaceImageProblem);
+                if (surfaceImageProblem != null)
+                    RhinoApp.WriteLine($"MoleHill: {surfaceImageProblem}");
 
                 Guid id = AddBakedObject(doc, terrain, new GeneratedRhinoObject
                 {

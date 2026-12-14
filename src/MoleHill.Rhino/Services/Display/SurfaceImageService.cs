@@ -50,10 +50,35 @@ internal static class SurfaceImageService
         if (!terrain.SurfaceImage.HasReferences || mesh.Vertices.Count == 0)
             return null;
 
-        SurfaceImageTexture? texture = GetTexture(doc, terrain, mesh);
+        SurfaceImageTexture? texture = GetTexture(doc, terrain, mesh, out _, out _);
         if (texture != null)
             ApplyTextureCoordinates(mesh, texture.Layout);
         return texture;
+    }
+
+    /// <summary>
+    /// Like <see cref="Prepare"/>, but only a texture composed for the current frames and extent: while
+    /// a recompose is running the viewport keeps showing the previous texture, and baking that would place
+    /// the photo where a frame used to be. Null, with <paramref name="problem"/> saying why, when the image
+    /// is still composing or could not be prepared; null and no problem when the terrain drapes nothing.
+    /// </summary>
+    public static SurfaceImageTexture? PrepareForBake(RhinoDoc doc, TerrainDefinition terrain, Mesh mesh, out string? problem)
+    {
+        problem = null;
+        if (!terrain.SurfaceImage.HasReferences || mesh.Vertices.Count == 0)
+            return null;
+
+        SurfaceImageTexture? texture = GetTexture(doc, terrain, mesh, out bool current, out bool failed);
+        if (texture != null && current)
+        {
+            ApplyTextureCoordinates(mesh, texture.Layout);
+            return texture;
+        }
+
+        problem = failed
+            ? $"the surface image could not be prepared ({Describe(doc, terrain)}), so the terrain baked in its colour."
+            : "the surface image is still being prepared, so the terrain baked in its colour. Bake again once it shows.";
+        return null;
     }
 
     /// <summary>Forget the resolved frames, so the next draw reads them again (an object moved or changed).</summary>
@@ -168,13 +193,15 @@ internal static class SurfaceImageService
 
         folder = Path.Combine(documentDirectory, Path.GetFileNameWithoutExtension(doc.Path) + " MoleHill images");
         string key = Path.GetFileNameWithoutExtension(texture.TexturePath);
+        bool partial = key.EndsWith("-partial", StringComparison.Ordinal);
         string safeName = string.Concat(terrainName.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)).Trim();
-        string target = Path.Combine(folder, $"{(safeName.Length > 0 ? safeName : "Terrain")} {key[..Math.Min(8, key.Length)]}{Path.GetExtension(texture.TexturePath)}");
+        string target = Path.Combine(folder, $"{(safeName.Length > 0 ? safeName : "Terrain")} {key[..Math.Min(8, key.Length)]}{(partial ? "-partial" : "")}{Path.GetExtension(texture.TexturePath)}");
         try
         {
             Directory.CreateDirectory(folder);
-            if (!File.Exists(target))
-                File.Copy(texture.TexturePath, target);
+            // A complete mosaic is fixed by its key; a partial one may differ between attempts.
+            if (partial || !File.Exists(target))
+                File.Copy(texture.TexturePath, target, overwrite: true);
             return target;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -185,7 +212,7 @@ internal static class SurfaceImageService
         }
     }
 
-    private static SurfaceImageTexture? GetTexture(RhinoDoc doc, TerrainDefinition terrain, Mesh mesh)
+    private static SurfaceImageTexture? GetTexture(RhinoDoc doc, TerrainDefinition terrain, Mesh mesh, out bool current, out bool failed)
     {
         var entryKey = (doc.RuntimeSerialNumber, terrain.TerrainId);
         string setSignature = Signature(terrain.SurfaceImage);
@@ -217,7 +244,9 @@ internal static class SurfaceImageService
         string key = CompositionKey(entry.Sources!, extent, fill);
         lock (Gate)
         {
-            if (entry.Ready?.Key == key || entry.Pending == key || entry.FailedKey == key)
+            current = entry.Ready?.Key == key;
+            failed = entry.FailedKey == key;
+            if (current || failed || entry.Pending == key)
                 return entry.Ready?.Texture;
 
             entry.Pending = key;
@@ -234,8 +263,10 @@ internal static class SurfaceImageService
             {
                 texture = Compose(captured, extent, fill, key, out error);
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OutOfMemoryException or ExternalException or ArgumentException)
+            catch (Exception ex)
             {
+                // Any exception at all: an escaped one would leave the entry Pending, and a Pending key is
+                // never composed again, so the terrain would say "Preparing image..." for good.
                 error = $"The surface image could not be prepared: {ex.Message}";
             }
 
@@ -313,6 +344,7 @@ internal static class SurfaceImageService
         }
 
         var layers = new List<SurfaceImageLayer>();
+        bool decodeFailed = false;
         foreach ((FrameSource source, SurfaceImageSourceSize size) in sized)
         {
             if (layout.PlanSource(size) is not { } request)
@@ -322,6 +354,7 @@ internal static class SurfaceImageService
                 raster == null)
             {
                 problems.Add(decodeError ?? $"'{Path.GetFileName(source.Path)}' could not be decoded.");
+                decodeFailed = true;
                 continue;
             }
 
@@ -333,6 +366,11 @@ internal static class SurfaceImageService
             error = problems.Count > 0 ? string.Join(" ", problems) : "No image overlaps the terrain in plan.";
             return null;
         }
+
+        // The key names the inputs, not the result: a mosaic missing an image that failed to decode (out of
+        // memory, a file in use) must not be found under it later, or that image is never tried again.
+        if (decodeFailed)
+            path = Path.Combine(CacheDirectory(), key + "-partial.jpg");
 
         RgbaRaster mosaic = SurfaceImageMosaic.Compose(layout, layers, fill.R, fill.G, fill.B);
         WriteJpeg(mosaic, path);
@@ -434,8 +472,8 @@ internal static class SurfaceImageService
     private static string CompositionKey(IReadOnlyList<FrameSource> sources, PlanRect extent, System.Drawing.Color fill)
     {
         var text = new StringBuilder();
-        // The version changes whenever decoding does (v2: black collars masked), so no stale texture is reused.
-        text.Append("v2|").Append(SurfaceImageLayout.DefaultMaxSide).Append('|');
+        // The version changes whenever decoding does (v2: black collars masked; v3: only from the image border), so no stale texture is reused.
+        text.Append("v3|").Append(SurfaceImageLayout.DefaultMaxSide).Append('|');
         text.Append(FormattableString.Invariant($"{extent.MinX:R},{extent.MinY:R},{extent.MaxX:R},{extent.MaxY:R}|{fill.R},{fill.G},{fill.B}"));
         foreach (FrameSource source in sources)
         {
