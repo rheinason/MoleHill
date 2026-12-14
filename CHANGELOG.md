@@ -3,8 +3,17 @@
 Released through Rhino's Package Manager (Yak) as `MoleHill`. Versions before 1.0.0 were
 beta prereleases. Earlier versions are recorded only in the git history.
 
-## Unreleased
+## 1.7.4-beta — 2026-12-14
 
+- **Drape orthophotos and GeoTIFFs on the terrain.** Terrain Settings has a new **Images** row beside Terrain
+  Color: pick picture frames (`mhImportGeoTiff` places a GeoTIFF as one) and each is projected straight
+  down onto the terrain, the sharper image on top where two overlap and the terrain colour wherever no
+  image covers. Moving a frame redraws without rebuilding. A black border
+  around a photo is made transparent so it does not hide the photo beneath. Opacity and photo transparency
+  are honoured. Baking gives the mesh a material with a planar mapping; the image is kept outside the .3dm,
+  in a "*{file name} MoleHill images*" folder beside it, so save before baking and keep the folder with the
+  file. Rhino's own **Save Textures** option (on by default) still embeds textures on save; clear it to keep
+  the file small.
 - **The MoleHill toolbar buttons read on Rhino's dark theme.** Their black outlines disappeared against the
   dark toolbar; every icon now carries a thin light edge behind its ink, which the light theme does not show.
 - **Grasshopper: Grade Path works again.** Since 0.14.7 it failed on every solve: it read its Max Edge
