@@ -402,6 +402,51 @@ internal sealed partial class TerrainController
         };
     }
 
+    /// <summary>
+    /// Gives a baked terrain mesh its surface image as an ordinary Rhino material. One material per
+    /// texture, so an earlier bake kept alongside keeps the image it was baked with.
+    /// </summary>
+    private static void ApplySurfaceImageMaterial(RhinoDoc doc, TerrainDefinition terrain, Guid id, SurfaceImageTexture texture)
+    {
+        RhinoObject? obj = doc.Objects.FindId(id);
+        if (obj == null)
+            return;
+
+        double transparency = TerrainDisplayColors.ResolveTransparency(terrain, terrain.TerrainColorArgb);
+        string textureName = Path.GetFileNameWithoutExtension(texture.TexturePath);
+        string opacity = transparency > 0.0 ? $" {Math.Round((1.0 - transparency) * 100.0):0}%" : string.Empty;
+        string name = $"MoleHill {terrain.Name} Surface Image {textureName[..Math.Min(8, textureName.Length)]}{opacity}";
+        string texturePath = SurfaceImageService.PlaceForBake(doc, texture, terrain.Name, out string? folder);
+        if (folder == null && string.IsNullOrEmpty(doc.Path))
+            RhinoApp.WriteLine("MoleHill: save the document, then bake again, to keep the surface image in a folder beside it. Until then the baked terrain references the image cache, which is local to this computer.");
+
+        Material material = SurfaceImageService.CreateMaterial(texturePath, transparency, name);
+        int index = doc.Materials.Find(name, ignoreDeletedMaterials: true);
+        if (index < 0)
+            index = doc.Materials.Add(material);
+        else if (!string.Equals(doc.Materials[index].GetBitmapTexture()?.FileName, texturePath, StringComparison.OrdinalIgnoreCase))
+            doc.Materials.Modify(material, index, quiet: true); // baked before the document was saved
+        if (index < 0)
+            return;
+
+        ObjectAttributes attributes = obj.Attributes.Duplicate();
+        attributes.MaterialSource = ObjectMaterialSource.MaterialFromObject;
+        attributes.MaterialIndex = index;
+        doc.Objects.ModifyAttributes(obj, attributes, quiet: true);
+        // A real Rhino planar mapping over the texture's extent, so the baked mesh is mapped like any
+        // other Rhino object: it shows in Properties > Texture Mapping and survives editing the mesh.
+        MoleHill.Core.Imagery.SurfaceImageLayout layout = texture.Layout;
+        global::Rhino.Render.TextureMapping mapping = global::Rhino.Render.TextureMapping.CreatePlaneMapping(
+            new Plane(new Point3d(layout.MinX, layout.MinY, 0.0), Vector3d.ZAxis),
+            new Interval(0.0, layout.PixelSize * layout.PixelWidth),
+            new Interval(0.0, layout.PixelSize * layout.PixelHeight),
+            new Interval(0.0, 1.0));
+        doc.Objects.ModifyTextureMapping(id, SurfaceImageMappingChannel, mapping);
+    }
+
+    /// <summary>The mapping channel a Rhino material's bitmap texture reads by default.</summary>
+    private const int SurfaceImageMappingChannel = 1;
+
     private static Brep PrepareBrepForBake(RhinoDoc doc, Brep brep)
     {
         Brep baked = brep.DuplicateBrep();
@@ -634,17 +679,28 @@ internal sealed partial class TerrainController
                 : displayState.TerrainMesh;
             if (terrainMesh != null)
             {
+                // Bake what the viewport shades, seams and all — see TerrainPresentationMesh.
+                Mesh presentation = TerrainPresentationMesh.CreateForDisplay(terrainMesh) ?? terrainMesh;
+                bool analysisColoured = presentation.VertexColors.Count > 0 && presentation.VertexColors.Count == presentation.Vertices.Count;
+                // Prepared before the copy, so the copy carries the texture coordinates.
+                SurfaceImageTexture? surfaceImage = analysisColoured ? null : SurfaceImageService.Prepare(doc, terrain, presentation);
+                if (surfaceImage == null && !analysisColoured && terrain.SurfaceImage.HasReferences)
+                    RhinoApp.WriteLine("MoleHill: the surface image is not ready yet, so the terrain baked in its colour. Bake again once it shows.");
+
                 Guid id = AddBakedObject(doc, terrain, new GeneratedRhinoObject
                 {
                     Role = LayerRole.Terrain,
-                    // Bake what the viewport shades, seams and all — see TerrainPresentationMesh.
-                    Geometry = (TerrainPresentationMesh.CreateForDisplay(terrainMesh) ?? terrainMesh).DuplicateMesh(),
+                    Geometry = presentation.DuplicateMesh(),
                     Name = terrain.Name,
                     LayerPath = LayerRoleService.GetTable(doc, terrain).Path(LayerRole.Terrain),
                     ColorArgb = terrain.TerrainColorArgb
                 }, blockAttributeRefreshIds);
                 if (id != Guid.Empty)
+                {
+                    if (surfaceImage != null)
+                        ApplySurfaceImageMaterial(doc, terrain, id, surfaceImage);
                     bakedIds.Add(id);
+                }
             }
         }
 

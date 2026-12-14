@@ -7,6 +7,7 @@ using MoleHill.Rhino.Registry;
 using MoleHill.Rhino.Services;
 using Rhino;
 using Rhino.UI;
+using RhinoObjectType = Rhino.DocObjects.ObjectType;
 
 namespace MoleHill.Rhino.UI;
 
@@ -261,6 +262,14 @@ public sealed partial class MoleHillPanel : Panel
                 Items = { _terrainColorSwatch, new StackLayoutItem(null, expand: true), resetTerrainColorButton }
             },
             expandWidget: true);
+        _surfaceImageStatus.TextColor = UiTheme.MutedText;
+        var surfaceImageRow = new StackLayout
+        {
+            Orientation = Orientation.Vertical,
+            Spacing = UiMetrics.SpaceXSmall,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Items = { _surfaceImageEditorHost, _surfaceImageStatus }
+        };
         var opacityRow = new PropertyRow(
             CreateHelpLabel("Opacity", "Terrain opacity used for preview and bake. Affects this terrain mesh only.", 0),
             new StackLayout
@@ -304,6 +313,7 @@ public sealed partial class MoleHillPanel : Panel
             Items =
             {
                 new StackLayoutItem(terrainColorRow, HorizontalAlignment.Stretch),
+                new StackLayoutItem(surfaceImageRow, HorizontalAlignment.Stretch),
                 new StackLayoutItem(opacityRow, HorizontalAlignment.Stretch),
                 new StackLayoutItem(terrainDisplayRow, HorizontalAlignment.Stretch),
                 new StackLayoutItem(previewLineWeightRow, HorizontalAlignment.Stretch),
@@ -338,6 +348,66 @@ public sealed partial class MoleHillPanel : Panel
         };
 
         return settingsCard;
+    }
+
+    private const string SurfaceImageHelp =
+        "Images draped over the terrain, such as an orthophoto: pick picture frames (mhImportGeoTiff places "
+        + "a GeoTIFF as one, already georeferenced) or any planar surface carrying an image. Each is projected "
+        + "straight down. Where images overlap, the sharper one shows; ground no image covers keeps the "
+        + "terrain color. Move a frame to adjust its placement. Appearance only: it never rebuilds the "
+        + "terrain, and an analysis coloring the terrain shows instead while it is on.";
+
+    /// <summary>Rebuilds the Surface Image pills for the selected terrain and refreshes its status line.</summary>
+    private void RefreshSurfaceImageRow(RhinoDoc? doc, TerrainDefinition? terrain)
+    {
+        if (doc == null || terrain == null)
+        {
+            _surfaceImageEditorHost.Content = null;
+            SetSurfaceImageStatus(null);
+            return;
+        }
+
+        Guid terrainId = terrain.TerrainId;
+        _surfaceImageEditorHost.Content = CreateSourceEditor(
+            "Images",
+            terrain.SurfaceImage,
+            apply => MutateSurfaceImage(terrainId, apply),
+            RhinoObjectType.Surface | RhinoObjectType.Brep,
+            activeDoc => _controller.GetSelectedLayerPaths(activeDoc),
+            SurfaceImageHelp);
+        SetSurfaceImageStatus(SurfaceImageService.Describe(doc, terrain));
+    }
+
+    private void SetSurfaceImageStatus(string? text)
+    {
+        _surfaceImageStatus.Text = text ?? string.Empty;
+        _surfaceImageStatus.Visible = !string.IsNullOrEmpty(text);
+    }
+
+    /// <summary>A texture finished (or failed): only the status line changes, so only it is refreshed.</summary>
+    private void HandleSurfaceImageChanged(uint docSerial, Guid terrainId)
+    {
+        if (IsDisposed || !_isPanelLoaded)
+            return;
+
+        var doc = RhinoDoc.ActiveDoc;
+        var terrain = doc == null ? null : _controller.GetSelectedTerrain(doc);
+        if (doc == null || terrain == null || doc.RuntimeSerialNumber != docSerial || terrain.TerrainId != terrainId)
+            return;
+
+        SetSurfaceImageStatus(SurfaceImageService.Describe(doc, terrain));
+    }
+
+    /// <summary>The image set is appearance: the edit saves and redraws, and never schedules a rebuild.</summary>
+    private void MutateSurfaceImage(Guid terrainId, Action<SourceReferenceSet> apply)
+    {
+        var doc = RhinoDoc.ActiveDoc;
+        if (doc == null)
+            return;
+
+        _controller.MutateTerrain(doc, terrainId, terrain => apply(terrain.SurfaceImage), scheduleRebuild: false);
+        SurfaceImageService.Invalidate(doc, terrainId);
+        _controller.RefreshTerrainDisplay(doc, terrainId);
     }
 
     private void ApplyTerrainOpacity(int opacityPercent)

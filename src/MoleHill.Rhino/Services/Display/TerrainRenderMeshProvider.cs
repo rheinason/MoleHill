@@ -154,6 +154,16 @@ public sealed class TerrainRenderMeshProvider : RenderMeshProvider
         // (Cycles) match the viewport, and suppress the flat material so it cannot override them.
         bool hasVertexColors = mesh.VertexColors.Count > 0 && mesh.VertexColors.Count == mesh.Vertices.Count;
 
+        // A surface image renders as the viewport draws it: an analysis colouring still wins.
+        SurfaceImageTexture? surfaceImage = hasVertexColors ? null : SurfaceImageService.Prepare(doc, terrain, mesh);
+        if (surfaceImage != null)
+        {
+            double transparency = TerrainDisplayColors.ResolveTransparency(terrain, terrain.TerrainColorArgb);
+            Material material = SurfaceImageService.CreateMaterial(surfaceImage, transparency, terrain.Name + " Surface Image");
+            AddInstance(meshes, mesh, Transform.Identity, RenderMaterial.CreateBasicMaterial(material, doc));
+            return;
+        }
+
         AddInstance(
             meshes,
             mesh,

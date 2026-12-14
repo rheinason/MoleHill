@@ -575,6 +575,13 @@ internal sealed partial class TerrainController
                 continue;
             }
 
+            // A surface image is appearance: its frame moving redraws the terrain, never rebuilds it.
+            if (SurfaceImageService.References(terrain, objectId, layerPaths))
+            {
+                SurfaceImageService.Invalidate(doc, terrain.TerrainId);
+                ScheduleSurfaceImageRefresh(doc, terrain.TerrainId);
+            }
+
             bool objectMatch = terrain.EnumerateSourceSets().Any(source => source.ObjectIds.Contains(objectId));
             bool layerMatch = layerPaths
                 .Where(path => !string.IsNullOrWhiteSpace(path))

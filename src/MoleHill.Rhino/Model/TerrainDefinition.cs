@@ -30,6 +30,14 @@ public sealed class TerrainDefinition
 
     public int TerrainColorArgb { get; set; } = DefaultTerrainColorArgb;
 
+    /// <summary>
+    /// Images draped over the terrain mesh, such as an orthophoto: picture frames, or any planar surface
+    /// carrying a bitmap texture, projected straight down. Appearance only, like the colour: never a build
+    /// input, and deliberately not in <see cref="EnumerateSourceSets"/>, so moving a frame redraws the
+    /// terrain without rebuilding it. An analysis colouring the terrain shows instead while it is on.
+    /// </summary>
+    public SourceReferenceSet SurfaceImage { get; set; } = new();
+
     public bool ShowTerrainMesh { get; set; } = true;
 
     public bool ShowZoneMeshes { get; set; } = true;

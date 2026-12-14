@@ -18,7 +18,8 @@ TriangleNet (vendored)  ←  MoleHill.Core  ←  MoleHill.Grasshopper (GH host)
   Sub-namespaces: `Engine/` (triangulation), `Processing/` (input prep), `Grading/` (pad/path),
   `Analysis/` (contours, slope, waterflow), `Routing/` (route suggestion: height grid, grade-limited
   profile, A* with alternatives), `Scattering/` (object scatter sampling), `Sculpting/` (brush engine +
-  displacement field), `Displacement/` (Displace's noise and heightmap offsets).
+  displacement field), `Displacement/` (Displace's noise and heightmap offsets), `Imagery/` (surface-image
+  mosaic: image frames in plan, the texture layout over a terrain, compositing).
 - **`src/MoleHill.Interop/`** — separately shipped, versioned RhinoCommon-only snapshot bridge contract,
   plus `IToposolidPreparation`, the package `MoleHill.gha` hands to `MoleHill.Revit.gha`.
   Rhino and Grasshopper reference the same assembly; the GHA discovers the Rhino bridge instance by
@@ -2056,6 +2057,45 @@ The Report Table annotation's **Planting** section draws a block/species count a
 table per scatter card, with totals. `mhExportTerrainReport` includes the same tables in CSV, including
 when planting is the only measured content. This extends the annotation report family; it does not add
 a planting analysis or measure planting through viewport geometry.
+
+### Surface image (orthophoto drape)
+
+`TerrainDefinition.SurfaceImage` is a terrain-level `SourceReferenceSet` of picture frames (or any planar
+surface with a bitmap texture). It is **appearance, not a build input**: it is not in
+`EnumerateSourceSets` and no fingerprint reads it, so editing the set or moving a frame redraws without a
+rebuild (`ScheduleRelevantTerrains` → `ScheduleSurfaceImageRefresh`, posted so the frame is read after the
+transform). `TerrainTransfer.SourceSets` still walks it, so an exported terrain drops its frame ids.
+
+`Services/Display/SurfaceImageService` resolves the frames on the UI thread (a frame's parameter domain is
+the image, bottom-left at `(u0, v0)`, the same reading as the DEM sampler). It composes them off the UI
+thread into **one** texture over the whole terrain's plan bounds (`Core/Imagery`). One texture is needed
+because a mesh has one set of texture coordinates and one material. Covering the whole terrain keeps every
+texture coordinate inside [0, 1], and uncovered ground is filled with the terrain colour. The images are
+drawn coarsest first, so the finest one shows where they overlap. `SurfaceImageLayout.PlanSource` asks each
+image only for the window over the terrain, at texture resolution, and `Import/RasterImageDecoder` streams
+TIFF strips or tile bands through LibTiff's RGBA interface (box-filtered, GDAL NoData as transparency), so
+a large orthophoto is never decoded whole. An image with neither an alpha band nor NoData has its black
+collar masked the way GDAL nearblack does: near-black pixels connected to the window's edge become
+transparent, and the collar's mixed edge pixels keep only their photo colour, so no dark seam is left.
+Other formats go through System.Drawing. The texture is a JPEG (the mosaic is opaque, so nothing is
+lost, and it is a tenth of a PNG's size) in `%LOCALAPPDATA%\MoleHill\SurfaceImages`, named by a hash of the sources, their file stamps, the frames,
+the quantized terrain extent, the fill colour and a decoder version bumped whenever decoding changes.
+A reopened document therefore finds its texture without
+decoding, and a stale texture keeps drawing until its replacement lands (`Changed` → `RefreshTerrainDisplay`).
+
+The conduit, `TerrainRenderMeshProvider` and bake each call `Prepare`, which writes planar texture coordinates
+onto the presentation mesh (from double-precision vertices, cached per mesh and layout), and they use the
+same texture. An analysis that colours the terrain (per-vertex colours) wins in all three. A bake gets one
+document material per texture and opacity, so an earlier bake kept beside it keeps its image, and a Rhino
+planar `TextureMapping` on channel 1 spanning the texture's extent, so the baked mesh is mapped like any
+Rhino object (Properties → Texture Mapping) and stays mapped through mesh edits. The material is an
+external reference: bake copies the texture into a "{document} MoleHill images" folder beside the saved
+.3dm (`SurfaceImageService.PlaceForBake`) and points there, never at the per-user cache, which is local
+and pruned. Rhino resolves the folder relative to the .3dm, so the two move together. An unsaved
+document has no folder yet: its bake references the cache and says to save and bake again. Whether a
+save also embeds the file is Rhino's per-save Save Textures choice (on by default, covering picture
+frames' own images too); RhinoCommon has no per-texture opt-out, and
+`File3dmSettings.SaveTextureBitmapsInFile` governs only the legacy bitmap table.
 
 ### Rendering without baking
 

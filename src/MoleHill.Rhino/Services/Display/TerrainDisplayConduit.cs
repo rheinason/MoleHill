@@ -262,7 +262,10 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
             // See TerrainPresentationMesh. The display state keeps the welded mesh, which analysis
             // preview, sculpt and the case exporter all pair with arrays extracted from it.
             Mesh? shaded = TerrainPresentationMesh.CreateForDisplay(displayState.PreviewTerrainMesh);
-            DrawGeneratedMesh(e, doc, terrain, shaded ?? displayState.PreviewTerrainMesh, LayerRoleService.GetTable(doc, terrain).Path(LayerRole.Terrain), null, terrain.TerrainColorArgb);
+            Mesh drawn = shaded ?? displayState.PreviewTerrainMesh;
+            string terrainLayerPath = LayerRoleService.GetTable(doc, terrain).Path(LayerRole.Terrain);
+            if (!TryDrawSurfaceImage(e, doc, terrain, drawn, terrainLayerPath))
+                DrawGeneratedMesh(e, doc, terrain, drawn, terrainLayerPath, null, terrain.TerrainColorArgb);
         }
 
         DrawRuntimeOverlays(e, displayState);
@@ -919,6 +922,26 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Draws the terrain with its surface image (an orthophoto) when it has one ready. An analysis
+    /// colouring the terrain wins: its per-vertex colours are drawn instead, as they are without an image.
+    /// </summary>
+    private static bool TryDrawSurfaceImage(DrawEventArgs e, global::Rhino.RhinoDoc doc, TerrainDefinition terrain, Mesh mesh, string? layerPath)
+    {
+        if (mesh.VertexColors.Count > 0 && mesh.VertexColors.Count == mesh.Vertices.Count)
+            return false;
+
+        SurfaceImageTexture? texture = SurfaceImageService.Prepare(doc, terrain, mesh);
+        if (texture == null)
+            return false;
+
+        double transparency = TerrainDisplayColors.ResolveTransparency(terrain, terrain.TerrainColorArgb);
+        e.Display.DrawMeshShaded(mesh, SurfaceImageService.GetDisplayMaterial(texture, transparency));
+        if (terrain.ShowMeshWires)
+            e.Display.DrawMeshWires(mesh, ResolveWireColor(doc, layerPath, null, terrain.TerrainColorArgb));
+        return true;
     }
 
     private static void DrawGeneratedMesh(

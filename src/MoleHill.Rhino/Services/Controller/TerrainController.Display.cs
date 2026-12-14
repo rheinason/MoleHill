@@ -1015,6 +1015,39 @@ internal sealed partial class TerrainController
         doc.Views.Redraw();
     }
 
+    private readonly HashSet<(uint Doc, Guid Terrain)> _pendingSurfaceImageRefreshes = new();
+
+    /// <summary>
+    /// Redraws a terrain whose surface image object changed, once the current document event is over.
+    /// Posted, not run: a transform raises several events, the first before the frame has moved, and
+    /// the frames must be read after it has.
+    /// </summary>
+    private void ScheduleSurfaceImageRefresh(RhinoDoc doc, Guid terrainId)
+    {
+        uint docSerial = doc.RuntimeSerialNumber;
+        if (!_pendingSurfaceImageRefreshes.Add((docSerial, terrainId)))
+            return;
+
+        Eto.Forms.Application.Instance.AsyncInvoke(() =>
+        {
+            _pendingSurfaceImageRefreshes.Remove((docSerial, terrainId));
+            RhinoDoc? liveDoc = RhinoDoc.FromRuntimeSerialNumber(docSerial);
+            if (liveDoc == null)
+                return;
+
+            SurfaceImageService.Invalidate(liveDoc, terrainId);
+            RefreshTerrainDisplay(liveDoc, terrainId);
+        });
+    }
+
+    /// <summary>A surface image finished composing: draw the terrain with it.</summary>
+    private void OnSurfaceImageChanged(uint docSerial, Guid terrainId)
+    {
+        RhinoDoc? doc = RhinoDoc.FromRuntimeSerialNumber(docSerial);
+        if (doc != null)
+            RefreshTerrainDisplay(doc, terrainId);
+    }
+
     public void RefreshTerrainDisplay(RhinoDoc doc, Guid terrainId)
     {
         var state = GetState(doc);

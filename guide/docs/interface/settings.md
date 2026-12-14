@@ -16,6 +16,34 @@ document, except **Slope Units**, which is a personal preference.
 :   The base colour of the terrain mesh in the viewport and in a baked terrain. Click the swatch to pick a
     colour; **Reset** restores the default. Changing it redraws without a rebuild.
 
+**Images**
+:   Drapes images over the terrain, such as an orthophoto. Use the **Objects** pill to pick picture
+    frames, or any planar surface carrying an image, or **Layers** to use every frame on a layer.
+    `mhImportGeoTiff` places a GeoTIFF as a georeferenced picture frame, ready to pick. Each image is
+    projected straight down onto the terrain. Ground that no image covers keeps the **Terrain Color**, so a
+    photo cropped short of the terrain needs no trimming, and several photos can be combined: where two
+    overlap, the sharper one (finer pixels) shows. The black border many orthophotos carry around their footprint is
+    treated as empty, so it does not hide the photo beneath. Move or scale a frame to adjust its placement. The
+    terrain redraws without rebuilding. A line under the row reports how many images are used and the
+    pixel size, or why an image could not be read. Changing images or frames never rebuilds the terrain.
+    A baked terrain keeps the image as an ordinary Rhino material with a planar texture mapping. The
+    material references an image file in a *{file name} MoleHill images* folder beside the saved .3dm;
+    keep that folder with the file. Save the document before baking: a terrain baked in an unsaved
+    document references a cache local to this computer. Rhino's own **Save Textures** option decides
+    whether a save also copies images into the .3dm. It is on by default, and it covers picture frames'
+    images too, which is what makes a file with large orthophotos balloon. To keep images external,
+    clear **Save textures** in the Save As options, or save with `-Save SaveTextures=No`. The image
+    follows the terrain's **Opacity**, and transparent parts of an image (a drone mosaic's empty corners)
+    show the image beneath or the terrain colour.
+    While an analysis colours the terrain, the analysis shows instead of the image. A baked terrain gets
+    the image as a Rhino material, so it also shows in Rendered mode and renderers.
+
+    Large photos are fine: only the part over the terrain is read, at the resolution the texture needs.
+    The texture is at most 8192 pixels on its longest side, so over a very large terrain the photo is
+    shown coarser than its own resolution. Textures are cached in `%LOCALAPPDATA%\MoleHill\SurfaceImages`
+    and unused ones are removed after 30 days. A baked material points to that cache, so a baked terrain
+    moved to another computer loses its image until the terrain is baked again there.
+
 **Opacity**
 :   0 to 100 %, by slider or number. Applies to the terrain mesh only, for both preview and bake.
 

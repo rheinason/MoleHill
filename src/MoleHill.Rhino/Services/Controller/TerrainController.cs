@@ -88,6 +88,7 @@ internal sealed partial class TerrainController
         RhinoDoc.DocumentPropertiesChanged += OnDocumentPropertiesChanged;
         RhinoDoc.CloseDocument += OnCloseDocument;
         RhinoApp.Idle += OnIdle;
+        SurfaceImageService.Changed += OnSurfaceImageChanged;
         global::Rhino.Commands.Command.UndoRedo += OnUndoRedo;
         _displayConduit.Enabled = true;
     }
@@ -112,6 +113,7 @@ internal sealed partial class TerrainController
         RhinoDoc.DocumentPropertiesChanged -= OnDocumentPropertiesChanged;
         RhinoDoc.CloseDocument -= OnCloseDocument;
         RhinoApp.Idle -= OnIdle;
+        SurfaceImageService.Changed -= OnSurfaceImageChanged;
         global::Rhino.Commands.Command.UndoRedo -= OnUndoRedo;
         _displayConduit.Enabled = false;
 

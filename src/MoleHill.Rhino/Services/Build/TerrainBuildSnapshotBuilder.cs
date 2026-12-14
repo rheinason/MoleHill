@@ -171,7 +171,7 @@ internal static class TerrainBuildSnapshotBuilder
             : 1.0;
     }
 
-    private static string? GetBitmapTexturePath(RhinoDoc doc, RhinoObject obj)
+    internal static string? GetBitmapTexturePath(RhinoDoc doc, RhinoObject obj)
     {
         RenderMaterial? renderMaterial = obj.GetRenderMaterial(frontMaterial: true);
         Material? material = renderMaterial?.ToMaterial(RenderTexture.TextureGeneration.Allow);

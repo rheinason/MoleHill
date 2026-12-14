@@ -23,6 +23,9 @@ public sealed partial class MoleHillPanel : Panel
     private readonly Label _layerTemplateLabel = new() { VerticalAlignment = VerticalAlignment.Center, Wrap = WrapMode.Word };
     private readonly Panel _terrainColorSwatch = new() { Width = 18, Height = 18 };
     private readonly Label _terrainColorLabel = new() { VerticalAlignment = VerticalAlignment.Center };
+    // The Surface Image row is rebuilt on refresh (its pills show the current set); its status line is not.
+    private readonly Panel _surfaceImageEditorHost = new();
+    private readonly Label _surfaceImageStatus = new() { Wrap = WrapMode.Word, Visible = false };
     // Ellipsizes on the Status header rather than wrapping it onto a second line at narrow widths.
     private readonly TextLine _statusHintLabel = new(string.Empty, SystemFonts.Default(), UiTheme.MutedText);
     private readonly NumberField _toleranceStepper = new();
@@ -176,6 +179,7 @@ public sealed partial class MoleHillPanel : Panel
 
         _controller.StateChanged += _stateChangedHandler;
         _controller.StatusChanged += _statusChangedHandler;
+        SurfaceImageService.Changed += HandleSurfaceImageChanged;
         _isStateChangedSubscribed = true;
     }
 
@@ -186,6 +190,7 @@ public sealed partial class MoleHillPanel : Panel
 
         _controller.StateChanged -= _stateChangedHandler;
         _controller.StatusChanged -= _statusChangedHandler;
+        SurfaceImageService.Changed -= HandleSurfaceImageChanged;
         _isStateChangedSubscribed = false;
     }
 
@@ -408,6 +413,7 @@ public sealed partial class MoleHillPanel : Panel
                 _layerTemplateLabel.Text = "-";
                 _terrainColorSwatch.BackgroundColor = UiTheme.SwatchPlaceholder;
                 _terrainColorLabel.Text = "-";
+                RefreshSurfaceImageRow(null, null);
                 _statusHintLabel.Text = string.Empty;
                 SetTerrainOpacityControls(100);
                 _showWiresCheck.Checked = false;
@@ -473,6 +479,7 @@ public sealed partial class MoleHillPanel : Panel
             var terrainColor = ToEtoColor(System.Drawing.Color.FromArgb(terrainColorArgb));
             _terrainColorSwatch.BackgroundColor = terrainColor;
             _terrainColorLabel.Text = DescribeTerrainColor(terrainColorArgb);
+            RefreshSurfaceImageRow(doc, selectedTerrain);
             SetTerrainOpacityControls(GetOpacityPercent(terrainColorArgb));
             _showWiresCheck.Checked = selectedTerrain?.ShowMeshWires ?? false;
             SetPreviewLineWeightControls(selectedTerrain?.PreviewLineWeight ?? 1.0);

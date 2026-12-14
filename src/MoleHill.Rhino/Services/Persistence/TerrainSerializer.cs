@@ -151,6 +151,7 @@ internal static class TerrainSerializer
     private static void NormalizeDisplaySettings(TerrainDefinition terrain)
     {
         terrain.OutputTransparencyPercent = Math.Clamp(terrain.OutputTransparencyPercent, 0, 100);
+        terrain.SurfaceImage ??= new SourceReferenceSet();
         if (terrain.TerrainColorArgb == 0)
         {
             var defaultColor = System.Drawing.Color.FromArgb(TerrainDefinition.DefaultTerrainColorArgb);

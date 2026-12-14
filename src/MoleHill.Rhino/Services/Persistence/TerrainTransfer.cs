@@ -223,6 +223,8 @@ internal static class TerrainTransfer
         Visit(terrain.Zones);
         Visit(terrain.Analyses);
         Visit(terrain.Annotations);
+        // Terrain-level, so the card walk above cannot reach it.
+        Visit(terrain.SurfaceImage);
         return found;
     }
 

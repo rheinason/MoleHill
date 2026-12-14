@@ -26,7 +26,7 @@ internal static class GeoTiffElevationReader
     private const ushort SampleFormatFloat = 3;
     private const ushort PlanarConfigurationContiguous = 1;
     private const int GdalMetadataTag = 42112;
-    private const int GdalNoDataTag = 42113;
+    internal const int GdalNoDataTag = 42113;
 
     public static bool TryReadSamples(
         string path,
@@ -200,7 +200,7 @@ internal static class GeoTiffElevationReader
         }
     }
 
-    private static double? TryReadAsciiDoubleTag(string path, int tag)
+    internal static double? TryReadAsciiDoubleTag(string path, int tag)
     {
         string? text = TryReadAsciiTag(path, tag);
         return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)

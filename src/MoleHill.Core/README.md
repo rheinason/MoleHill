@@ -28,6 +28,7 @@ Two things about this project are not obvious from its file list:
 | [`Scattering/`](Scattering/README.md) | Deterministic weighted block scatter |
 | [`Sculpting/`](Sculpting/README.md) | The sparse world-XY displacement field and brush engine |
 | [`Displacement/`](Displacement/README.md) | Displace's deterministic noise, heightmap sampling and the Z-only terrain displacer |
+| [`Imagery/`](Imagery/README.md) | Surface-image mosaic: image frames in plan, the texture layout over a terrain, windowed source requests and compositing |
 | [`Retopo/`](Retopo/README.md) | Cross-field solve and quad retopology |
 | [`Interop/`](Interop/README.md) | The versioned host-exchange contract |
 
