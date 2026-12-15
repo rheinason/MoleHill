@@ -3,6 +3,15 @@
 Released through Rhino's Package Manager (Yak) as `MoleHill`. Versions before 1.0.0 were
 beta prereleases. Earlier versions are recorded only in the git history.
 
+## Unreleased
+
+- **Surface images: a photo's black corner no longer shows when the photo is larger than the terrain.**
+  1.7.4 cleared the black border only where it met the photo's edge inside the terrain; whether a dark area
+  belongs to the border is now judged on the whole photo, through its built-in overview, so a dark shadow
+  inside the photo still keeps its colour.
+- **Surface images: moving a picture frame onto or off the Images layer updates the drape.** It redrew only
+  when the frame itself moved.
+
 ## 1.7.4-beta — 2026-12-14
 
 - **Drape orthophotos and GeoTIFFs on the terrain.** Terrain Settings has a new **Images** row beside Terrain

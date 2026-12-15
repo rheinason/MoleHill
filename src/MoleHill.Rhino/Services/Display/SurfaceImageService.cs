@@ -336,15 +336,18 @@ internal static class SurfaceImageService
         }
 
         int imageCount = sized.Count(item => layout.PlanSource(item.Size) != null);
+        // The key names the inputs, not the result: a mosaic missing an image that could not be read or
+        // decoded (out of memory, a file in use) must not be found under it later, or that image is never
+        // tried again. Nor may such a run reuse the complete file: its layout was planned without the image.
+        bool incomplete = sized.Count < sources.Count;
         string path = Path.Combine(CacheDirectory(), key + ".jpg");
-        if (File.Exists(path))
+        if (!incomplete && File.Exists(path))
         {
             error = problems.Count > 0 ? string.Join(" ", problems) : null;
             return new SurfaceImageTexture(path, layout, imageCount);
         }
 
         var layers = new List<SurfaceImageLayer>();
-        bool decodeFailed = false;
         foreach ((FrameSource source, SurfaceImageSourceSize size) in sized)
         {
             if (layout.PlanSource(size) is not { } request)
@@ -354,7 +357,7 @@ internal static class SurfaceImageService
                 raster == null)
             {
                 problems.Add(decodeError ?? $"'{Path.GetFileName(source.Path)}' could not be decoded.");
-                decodeFailed = true;
+                incomplete = true;
                 continue;
             }
 
@@ -367,9 +370,7 @@ internal static class SurfaceImageService
             return null;
         }
 
-        // The key names the inputs, not the result: a mosaic missing an image that failed to decode (out of
-        // memory, a file in use) must not be found under it later, or that image is never tried again.
-        if (decodeFailed)
+        if (incomplete)
             path = Path.Combine(CacheDirectory(), key + "-partial.jpg");
 
         RgbaRaster mosaic = SurfaceImageMosaic.Compose(layout, layers, fill.R, fill.G, fill.B);
@@ -472,8 +473,8 @@ internal static class SurfaceImageService
     private static string CompositionKey(IReadOnlyList<FrameSource> sources, PlanRect extent, System.Drawing.Color fill)
     {
         var text = new StringBuilder();
-        // The version changes whenever decoding does (v2: black collars masked; v3: only from the image border), so no stale texture is reused.
-        text.Append("v3|").Append(SurfaceImageLayout.DefaultMaxSide).Append('|');
+        // The version changes whenever decoding does (v2: black collars masked; v3: seeded from the image border; v4: judged on a whole-image overview), so no stale texture is reused.
+        text.Append("v4|").Append(SurfaceImageLayout.DefaultMaxSide).Append('|');
         text.Append(FormattableString.Invariant($"{extent.MinX:R},{extent.MinY:R},{extent.MaxX:R},{extent.MaxY:R}|{fill.R},{fill.G},{fill.B}"));
         foreach (FrameSource source in sources)
         {

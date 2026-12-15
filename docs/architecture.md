@@ -2064,7 +2064,7 @@ a planting analysis or measure planting through viewport geometry.
 surface with a bitmap texture). It is **appearance, not a build input**: it is not in
 `EnumerateSourceSets` and no fingerprint reads it, so editing the set or moving a frame redraws without a
 rebuild (`ScheduleRelevantTerrains` → `ScheduleSurfaceImageRefresh`, posted so the frame is read after the
-transform). Everything that keeps references true to the document walks it through
+transform; a frame moved onto or off a referenced layer redraws the same way). Everything that keeps references true to the document walks it through
 `TerrainDefinition.EnumerateReferenceSets` (the source sets plus this one): replaced and deleted ids, layer
 renames, terrain duplication. `TerrainTransfer.SourceSets` walks it too, so an exported terrain drops its
 frame ids.
@@ -2079,14 +2079,17 @@ image only for the window over the terrain, at texture resolution, and `Import/R
 TIFF strips or tile bands through LibTiff's RGBA interface (box-filtered, GDAL NoData as transparency), so
 a large orthophoto is never decoded whole. An image with neither an alpha band nor NoData has its black
 collar masked the way GDAL nearblack does: near-black pixels connected to the image's border become
-transparent (only the window sides lying on that border seed the fill: a window side inside the image
-cuts through the photo, where dark ground is not collar), and the collar's mixed edge pixels keep only their photo colour, so no dark seam is left.
+transparent. A window side on the image border seeds the fill directly. A window side inside the image
+cuts through the photo, where dark ground is not collar unless the whole image says so: the collar is
+found once on a small overview of the entire image (the smallest TIFF overview with a side of at least
+512, or a sampled grid of a System.Drawing image), and dark pixels that overview calls collar seed it too.
+A TIFF without overviews falls back to the border sides alone. and the collar's mixed edge pixels keep only their photo colour, so no dark seam is left.
 Other formats go through System.Drawing. The texture is a JPEG (the mosaic is opaque, so nothing is
 lost, and it is a tenth of a PNG's size) in `%LOCALAPPDATA%\MoleHill\SurfaceImages`, named by a hash of the sources, their file stamps, the frames,
 the quantized terrain extent, the fill colour and a decoder version bumped whenever decoding changes.
 A reopened document therefore finds its texture without
 decoding, and a stale texture keeps drawing until its replacement lands (`Changed` → `RefreshTerrainDisplay`).
-A mosaic missing an image that failed to decode is written as `{key}-partial.jpg`, so a later session
+A mosaic missing an image that could not be read or decoded is written as `{key}-partial.jpg`, so a later session
 does not find it under the key and tries that image again. Any exception in the compose task clears the
 pending key, since a key left pending is never composed again.
 

@@ -616,6 +616,10 @@ internal sealed partial class TerrainController
         var state = GetState(doc);
         foreach (var terrain in state.Terrains)
         {
+            // A frame moved onto or off a surface image layer (or that layer renamed) redraws, never rebuilds.
+            if (SurfaceImageService.References(terrain, Guid.Empty, relevantLayerPaths))
+                ScheduleSurfaceImageRefresh(doc, terrain.TerrainId);
+
             bool layerMatch = relevantLayerPaths
                 .Any(path => terrain.EnumerateSourceSets().Any(source => source.LayerPaths.Contains(path!, StringComparer.OrdinalIgnoreCase)));
             if (!layerMatch)

@@ -29,16 +29,120 @@ internal static class RasterImageDecoder
     /// <summary>The most pixels one strip, tile or band buffer may hold (an int array of this length is 1 GB).</summary>
     private const long MaxBufferPixels = 256L * 1024 * 1024;
 
+    /// <summary>The longer side an overview needs to judge the collar by, and the most pixels one may hold.</summary>
+    private const int MinOverviewSide = 512;
+    private const long MaxOverviewPixels = 4L * 1024 * 1024;
+
     /// <summary>
-    /// Which sides of the decoded window lie on the image's own border. A collar surrounds the photo's
-    /// footprint, so it always reaches the image border; a window side inside the image (the terrain
-    /// covers only part of a large photo) cuts through the photo, and dark ground there is not collar.
+    /// Where the black collar of a decoded window can start. A collar surrounds the photo's footprint, so
+    /// it is near-black ground connected to the image's own border. A window side on that border can seed
+    /// it directly. A window side inside the image (the terrain covers only part of a large photo) cuts
+    /// through the photo, where dark ground is not collar unless the whole image says so: <see cref="Map"/>,
+    /// the collar found on a small overview of the entire image, decides that. Without one (a TIFF with no
+    /// overviews), only the border sides seed.
     /// </summary>
-    private readonly record struct CollarSides(bool Left, bool Right, bool Top, bool Bottom)
+    private sealed class CollarGuide
     {
-        public CollarSides(PixelWindow window, int imageWidth, int imageHeight)
-            : this(window.X0 == 0, window.X1 == imageWidth, window.Y0 == 0, window.Y1 == imageHeight)
+        private readonly PixelWindow _window;
+        private readonly int _imageWidth;
+        private readonly int _imageHeight;
+
+        public CollarGuide(PixelWindow window, int imageWidth, int imageHeight, CollarMap? map)
         {
+            _window = window;
+            _imageWidth = imageWidth;
+            _imageHeight = imageHeight;
+            Left = window.X0 == 0;
+            Right = window.X1 == imageWidth;
+            Top = window.Y0 == 0;
+            Bottom = window.Y1 == imageHeight;
+            Map = map;
+        }
+
+        public bool Left { get; }
+        public bool Right { get; }
+        public bool Top { get; }
+        public bool Bottom { get; }
+        public CollarMap? Map { get; }
+
+        public bool CanSeed => Left || Right || Top || Bottom || Map != null;
+
+        /// <summary>True when the overview calls the centre of output pixel (x, y) collar.</summary>
+        public bool MapSaysCollar(int x, int y, int outputWidth, int outputHeight)
+        {
+            if (Map == null)
+                return false;
+
+            double sourceX = _window.X0 + ((x + 0.5) * _window.Width / outputWidth);
+            double sourceY = _window.Y0 + ((y + 0.5) * _window.Height / outputHeight);
+            return Map.IsCollar(sourceX / _imageWidth, sourceY / _imageHeight);
+        }
+
+        /// <summary>Whether a guide is worth building: the window must not already reach every border.</summary>
+        public static bool NeedsMap(PixelWindow window, int imageWidth, int imageHeight) =>
+            window.X0 != 0 || window.Y0 != 0 || window.X1 != imageWidth || window.Y1 != imageHeight;
+    }
+
+    /// <summary>
+    /// The collar of a whole image at low resolution: near-black pixels connected to the image border,
+    /// found by flood fill the way GDAL's nearblack walks in from the edges.
+    /// </summary>
+    private sealed class CollarMap
+    {
+        private readonly bool[] _collar;
+        private readonly int _width;
+        private readonly int _height;
+
+        private CollarMap(bool[] collar, int width, int height)
+        {
+            _collar = collar;
+            _width = width;
+            _height = height;
+        }
+
+        /// <summary><paramref name="isDark"/> is indexed top-down, row by row.</summary>
+        public static CollarMap FromDark(bool[] isDark, int width, int height)
+        {
+            var collar = new bool[width * height];
+            var stack = new Stack<int>();
+            void Seed(int index)
+            {
+                if (isDark[index] && !collar[index])
+                {
+                    collar[index] = true;
+                    stack.Push(index);
+                }
+            }
+
+            for (int x = 0; x < width; x++)
+            {
+                Seed(x);
+                Seed(((height - 1) * width) + x);
+            }
+            for (int y = 0; y < height; y++)
+            {
+                Seed(y * width);
+                Seed((y * width) + width - 1);
+            }
+            while (stack.Count > 0)
+            {
+                int index = stack.Pop();
+                int x = index % width, y = index / width;
+                if (x > 0) Seed(index - 1);
+                if (x < width - 1) Seed(index + 1);
+                if (y > 0) Seed(index - width);
+                if (y < height - 1) Seed(index + width);
+            }
+
+            return new CollarMap(collar, width, height);
+        }
+
+        /// <summary><paramref name="u"/> and <paramref name="v"/> run 0..1 across the image, v from the top.</summary>
+        public bool IsCollar(double u, double v)
+        {
+            int x = Math.Clamp((int)(u * _width), 0, _width - 1);
+            int y = Math.Clamp((int)(v * _height), 0, _height - 1);
+            return _collar[(y * _width) + x];
         }
     }
 
@@ -118,7 +222,14 @@ internal static class RasterImageDecoder
         int noDataByte = noData is { } value && value >= 0 && value <= 255 && value == Math.Floor(value) ? (int)value : -1;
         // An image that says nothing about where it is empty gets its black collar found instead.
         bool findCollar = noDataByte < 0 && tiff.GetField(TiffTag.EXTRASAMPLES) == null;
-        var filter = new BoxFilter(window, outputWidth, outputHeight, findCollar ? new CollarSides(window, width, height) : null);
+        CollarGuide? collar = null;
+        if (findCollar)
+        {
+            CollarMap? map = CollarGuide.NeedsMap(window, width, height) ? ReadOverviewCollarMap(tiff, width) : null;
+            collar = new CollarGuide(window, width, height, map);
+        }
+
+        var filter = new BoxFilter(window, outputWidth, outputHeight, collar);
         var row = new int[window.Width];
 
         if (tiff.IsTiled())
@@ -212,6 +323,102 @@ internal static class RasterImageDecoder
         return true;
     }
 
+    /// <summary>
+    /// The collar of the whole image, judged on its smallest overview with a side of at least
+    /// <see cref="MinOverviewSide"/> (GDAL writes them; the full image would be far too much to read).
+    /// Null when the TIFF has none. Leaves the TIFF on its first directory either way.
+    /// </summary>
+    private static CollarMap? ReadOverviewCollarMap(Tiff tiff, int width)
+    {
+        CollarMap? map = null;
+        try
+        {
+            short best = -1;
+            long bestPixels = long.MaxValue;
+            int bestWidth = 0, bestHeight = 0;
+            short count = tiff.NumberOfDirectories();
+            for (short directory = 1; directory < count; directory++)
+            {
+                if (!tiff.SetDirectory(directory))
+                    break;
+
+                FieldValue[]? subfile = tiff.GetField(TiffTag.SUBFILETYPE);
+                int type = subfile is { Length: > 0 } ? subfile[0].ToInt() : 0;
+                if ((type & (int)FileType.REDUCEDIMAGE) == 0 || (type & (int)FileType.MASK) != 0)
+                    continue;
+
+                int w = GetInt(tiff, TiffTag.IMAGEWIDTH);
+                int h = GetInt(tiff, TiffTag.IMAGELENGTH);
+                long pixels = (long)w * h;
+                if (w <= 0 || h <= 0 || w >= width || Math.Max(w, h) < MinOverviewSide || pixels > MaxOverviewPixels)
+                    continue;
+
+                if (pixels < bestPixels)
+                {
+                    best = directory;
+                    bestPixels = pixels;
+                    bestWidth = w;
+                    bestHeight = h;
+                }
+            }
+
+            if (best > 0 && tiff.SetDirectory(best))
+            {
+                var abgr = new int[bestWidth * bestHeight];
+                if (tiff.ReadRGBAImageOriented(bestWidth, bestHeight, abgr, Orientation.TOPLEFT))
+                {
+                    var dark = new bool[abgr.Length];
+                    for (int i = 0; i < abgr.Length; i++)
+                        dark[i] = IsNearBlack(Tiff.GetR(abgr[i]), Tiff.GetG(abgr[i]), Tiff.GetB(abgr[i]));
+                    map = CollarMap.FromDark(dark, bestWidth, bestHeight);
+                }
+            }
+        }
+        finally
+        {
+            tiff.SetDirectory(0);
+        }
+
+        return map;
+    }
+
+    /// <summary>
+    /// The collar of a whole System.Drawing image, sampled on a grid of at most
+    /// <see cref="MinOverviewSide"/> on the longer side, one source row locked at a time.
+    /// </summary>
+    private static CollarMap ReadSampledCollarMap(Bitmap bitmap)
+    {
+        double step = Math.Max(1.0, (double)Math.Max(bitmap.Width, bitmap.Height) / MinOverviewSide);
+        int mapWidth = Math.Max(1, (int)(bitmap.Width / step));
+        int mapHeight = Math.Max(1, (int)(bitmap.Height / step));
+        var dark = new bool[mapWidth * mapHeight];
+        var bgra = new byte[bitmap.Width * 4];
+        for (int y = 0; y < mapHeight; y++)
+        {
+            int sourceY = Math.Min(bitmap.Height - 1, (int)((y + 0.5) * step));
+            BitmapData data = bitmap.LockBits(new Rectangle(0, sourceY, bitmap.Width, 1), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+            try
+            {
+                Marshal.Copy(data.Scan0, bgra, 0, bgra.Length);
+            }
+            finally
+            {
+                bitmap.UnlockBits(data);
+            }
+
+            for (int x = 0; x < mapWidth; x++)
+            {
+                int i = Math.Min(bitmap.Width - 1, (int)((x + 0.5) * step)) * 4;
+                dark[(y * mapWidth) + x] = IsNearBlack(bgra[i + 2], bgra[i + 1], bgra[i]);
+            }
+        }
+
+        return CollarMap.FromDark(dark, mapWidth, mapHeight);
+    }
+
+    private static bool IsNearBlack(int r, int g, int b) =>
+        r <= BoxFilter.CollarNear && g <= BoxFilter.CollarNear && b <= BoxFilter.CollarNear;
+
     private static bool TryDecodeWhole(string path, PixelWindow window, int outputWidth, int outputHeight, out RgbaRaster? raster, out string? error)
     {
         raster = null;
@@ -234,11 +441,14 @@ internal static class RasterImageDecoder
             return false;
         }
 
-        var filter = new BoxFilter(
-            window,
-            outputWidth,
-            outputHeight,
-            Image.IsAlphaPixelFormat(bitmap.PixelFormat) ? null : new CollarSides(window, bitmap.Width, bitmap.Height));
+        CollarGuide? collar = null;
+        if (!Image.IsAlphaPixelFormat(bitmap.PixelFormat))
+        {
+            CollarMap? map = CollarGuide.NeedsMap(window, bitmap.Width, bitmap.Height) ? ReadSampledCollarMap(bitmap) : null;
+            collar = new CollarGuide(window, bitmap.Width, bitmap.Height, map);
+        }
+
+        var filter = new BoxFilter(window, outputWidth, outputHeight, collar);
         var row = new int[window.Width];
         BitmapData data = bitmap.LockBits(
             new Rectangle(window.X0, window.Y0, window.Width, window.Height),
@@ -303,11 +513,9 @@ internal static class RasterImageDecoder
     /// With <c>findCollar</c> it also masks the black collar an orthophoto without an alpha band or a
     /// NoData value carries around its footprint (the sea beyond a coastline, the corners of a rotated
     /// photo), the way GDAL's nearblack does: near-black source pixels are counted apart, and output
-    /// pixels that are mostly near-black and connected to the image's border become transparent (only
-    /// the window sides on that border seed it). A dark roof inside the photo is not connected to the
-    /// border and keeps its colour. A collar whose link to the border lies wholly outside the window is
-    /// not found. A pixel straddling the
-    /// collar's edge keeps only its photo colour, with the photo's share as its alpha, so no dark seam is
+    /// pixels that are mostly near-black and connected to the image's border become transparent (see
+    /// <see cref="CollarGuide"/> for where that connection is judged). A dark roof inside the photo is not
+    /// connected to the border and keeps its colour. A pixel straddling the collar's edge keeps only its photo colour, with the photo's share as its alpha, so no dark seam is
     /// left behind.
     /// </summary>
     private sealed class BoxFilter
@@ -319,7 +527,7 @@ internal static class RasterImageDecoder
         private readonly int _outputWidth;
         private readonly int _outputHeight;
         private readonly bool _findCollar;
-        private readonly CollarSides _collarSides;
+        private readonly CollarGuide? _collar;
         private readonly int[] _columnTarget;
         private readonly long[] _sumR, _sumG, _sumB, _sumA;
         private readonly long[] _photoR, _photoG, _photoB, _photoA;
@@ -329,14 +537,14 @@ internal static class RasterImageDecoder
         private readonly float[]? _darkShare;
         private int _currentRow = -1;
 
-        public BoxFilter(PixelWindow window, int outputWidth, int outputHeight, CollarSides? collarSides)
+        public BoxFilter(PixelWindow window, int outputWidth, int outputHeight, CollarGuide? collar)
         {
             _window = window;
             _outputWidth = outputWidth;
             _outputHeight = outputHeight;
-            bool findCollar = collarSides is { } sides && (sides.Left || sides.Right || sides.Top || sides.Bottom);
+            bool findCollar = collar is { CanSeed: true };
             _findCollar = findCollar;
-            _collarSides = collarSides ?? default;
+            _collar = collar;
             _columnTarget = new int[window.Width];
             for (int x = 0; x < window.Width; x++)
                 _columnTarget[x] = (int)((long)x * outputWidth / window.Width);
@@ -459,15 +667,26 @@ internal static class RasterImageDecoder
                 }
             }
 
+            CollarGuide collar = _collar!;
             for (int x = 0; x < width; x++)
             {
-                if (_collarSides.Top) Seed(x);
-                if (_collarSides.Bottom) Seed(((height - 1) * width) + x);
+                if (collar.Top) Seed(x);
+                if (collar.Bottom) Seed(((height - 1) * width) + x);
             }
             for (int y = 0; y < height; y++)
             {
-                if (_collarSides.Left) Seed(y * width);
-                if (_collarSides.Right) Seed((y * width) + width - 1);
+                if (collar.Left) Seed(y * width);
+                if (collar.Right) Seed((y * width) + width - 1);
+            }
+
+            // Dark ground the whole-image overview calls collar, wherever the window cut it off from the border.
+            if (collar.Map != null)
+            {
+                for (int index = 0; index < share.Length; index++)
+                {
+                    if (share[index] > 0.5f && collar.MapSaysCollar(index % width, index / width, width, height))
+                        Seed(index);
+                }
             }
 
             bool any = stack.Count > 0;

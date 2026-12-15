@@ -202,6 +202,72 @@ public sealed class RasterImageDecoderTests
         }
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void TryDecode_WindowInsideImage_OverviewDecidesTheCollar(bool withOverview, bool wedgeCleared)
+    {
+        string path = TempPath(".tif");
+        try
+        {
+            // A 1024 px photo with a black collar wedge in its top-left corner (x + y < 400) and a black
+            // shadow well inside it (450..549, 550..649). The window (100..600) touches no image border: the
+            // wedge reaches the border only outside it, and the shadow crosses its bottom side.
+            const int size = 1024;
+            static (byte, byte, byte) Photo(int x, int y) =>
+                x + y < 400 || (x is >= 450 and < 550 && y is >= 550 and < 650) ? ((byte)2, (byte)1, (byte)3) : ((byte)120, (byte)160, (byte)80);
+            WriteTiffWithOverview(path, size, Photo, withOverview);
+
+            var window = new PixelWindow(100, 100, 600, 600);
+            Assert.True(RasterImageDecoder.TryDecode(path, window, 100, 100, out RgbaRaster? raster, out string? error), error);
+
+            // Output is 5:1. The wedge covers window x + y < 200, so output (5, 5) is inside it.
+            int wedgeAlpha = raster!.Pixels[(((5 * 100) + 5) * 4) + 3];
+            Assert.Equal(wedgeCleared ? 0 : 255, wedgeAlpha);
+
+            // The shadow covers window (350..449, 450..499): output (80, 95). Never collar, overview or not.
+            AssertPixel(raster, 80, 95, (2, 1, 3), tolerance: 0);
+            Assert.Equal(255, raster.Pixels[(((95 * 100) + 80) * 4) + 3]);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    private static void WriteTiffWithOverview(string path, int size, Func<int, int, (byte R, byte G, byte B)> pixel, bool withOverview)
+    {
+        using Tiff tiff = Tiff.Open(path, "w");
+        foreach (int level in withOverview ? new[] { 1, 2 } : new[] { 1 })
+        {
+            int side = size / level;
+            tiff.SetField(TiffTag.SUBFILETYPE, level == 1 ? 0 : (int)FileType.REDUCEDIMAGE);
+            tiff.SetField(TiffTag.IMAGEWIDTH, side);
+            tiff.SetField(TiffTag.IMAGELENGTH, side);
+            tiff.SetField(TiffTag.SAMPLESPERPIXEL, 3);
+            tiff.SetField(TiffTag.BITSPERSAMPLE, 8);
+            tiff.SetField(TiffTag.PLANARCONFIG, PlanarConfig.CONTIG);
+            tiff.SetField(TiffTag.COMPRESSION, Compression.NONE);
+            tiff.SetField(TiffTag.PHOTOMETRIC, Photometric.RGB);
+            tiff.SetField(TiffTag.ROWSPERSTRIP, 64);
+            var scanline = new byte[side * 3];
+            for (int y = 0; y < side; y++)
+            {
+                for (int x = 0; x < side; x++)
+                {
+                    var (r, g, b) = pixel(x * level, y * level);
+                    scanline[x * 3] = r;
+                    scanline[(x * 3) + 1] = g;
+                    scanline[(x * 3) + 2] = b;
+                }
+
+                tiff.WriteScanline(scanline, y);
+            }
+
+            tiff.WriteDirectory();
+        }
+    }
+
     [Fact]
     public void TryDecode_DownsampledAcrossCollarEdge_KeepsPhotoColourWithPartialAlpha()
     {
