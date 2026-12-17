@@ -213,7 +213,7 @@ public static class FlatAreaFiller
         // Non-flat faces sharing an edge with a flat one: a mouth (non-constraint) or the outside of a
         // contour (constraint). A non-flat face has at most one flat edge.
         // Each slot already has a flat face, so at most one non-flat face can claim it: the parallel
-        // writes to slotFace1 never collide, and the dictionary is only read.
+        // writes to slotFace1 never collide, and the vertex CSR is only read.
         int[] slotFace1Array = slotFace1.ToArray();
         var neighbourChunks = new List<(int Face, int LocalEdge, int Slot)>?[ChunkCount(faceCount)];
         ForRanges(faceCount, (from, to) =>

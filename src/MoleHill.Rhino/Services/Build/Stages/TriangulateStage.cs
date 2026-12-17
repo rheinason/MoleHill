@@ -306,6 +306,16 @@ internal static class TriangulateStage
             $"curve tolerance {curveTolerance:G6}; {breaklineSourceVertexCount:N0} breakline vertices, {contourSourceVertexCount:N0} contour vertices; " +
             $"contours {(constrainContours ? "constrained" : "vertices only")}");
 
+        // Minimize Flat Areas splits every same-height edge that is not a kept line: with contours sampled
+        // as vertices, that includes the contours themselves, so it runs only when they are constrained.
+        bool fillFlatAreas = modifier.MinimizeFlatAreas && constrainContours;
+        if (modifier.MinimizeFlatAreas && !constrainContours && contourSourceVertexCount > 0)
+        {
+            build.Diagnostics.Add(
+                "Minimize Flat Areas was skipped: it needs the contours kept as lines (Contour Mode Exact, or Auto below " +
+                $"{TriangulateModifierDefinition.AutoUnconstrainedContourVertexThreshold:N0} contour vertices).");
+        }
+
         progress.Start("Point deduplication");
         var breaklineData = BreaklineDiscretizer.Process(polylines, shouldCancel);
         var merged = PointCloudProcessor.Merge(spotXyz, points.Count + sampledContourVertexCount, breaklineData, inputTolerance, shouldCancel);
@@ -375,7 +385,7 @@ internal static class TriangulateStage
             out var exactMessage,
             shouldCancel,
             progress,
-            fillFlatAreas: modifier.MinimizeFlatAreas))
+            fillFlatAreas: fillFlatAreas))
         {
             build.PersistentHardConstraints.Clear();
             build.PersistentHardConstraints.AddRange(persistentHardConstraints);
@@ -477,7 +487,7 @@ internal static class TriangulateStage
             out var cleanedMesh,
             out var cleanupMessage,
             shouldCancel,
-            fillFlatAreas: modifier.MinimizeFlatAreas))
+            fillFlatAreas: fillFlatAreas))
         {
             build.Diagnostics.Add(exactMessage ?? "Triangulation failed.");
             build.Diagnostics.Add($"Automatic input cleanup retry failed: {cleanup.ToDiagnosticSummary()}.");

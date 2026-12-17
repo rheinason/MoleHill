@@ -32,6 +32,9 @@ public class TinEngine
     private InputSnapshot? _cachedSnapshot;
     private TinResult? _cachedResult;
     private Mesh? _cachedMesh;
+    // True when the cached mesh came from the plain-Delaunay fallback, which drops every input segment:
+    // its subsegments are then only the hull, not the constraints.
+    private bool _cachedMeshDroppedSegments;
     private IncrementalTopologyState? _topologyState;
     private readonly object _gate = new();
 
@@ -244,12 +247,13 @@ public class TinEngine
             reportProgress?.Invoke(new TinEngineBuildProgress(TinEngineBuildPhase.FullRebuildStarting, gateTimer.Elapsed));
             var result = FullRebuild(
                 xyCoords, zValues, segments, quality,
-                out errorMessage, out IMesh? builtMesh, useConvexHull, peelSettings, includeEdgeTopology, shouldCancel);
+                out errorMessage, out IMesh? builtMesh, out bool droppedSegments, useConvexHull, peelSettings, includeEdgeTopology, shouldCancel);
             if (result != null)
             {
                 _cachedSnapshot = new InputSnapshot(xyHash, InputSnapshot.ComputeZHash(zValues));
                 _cachedResult = result;
                 _cachedMesh = builtMesh as Mesh;
+                _cachedMeshDroppedSegments = droppedSegments;
                 _topologyState = _cachedMesh != null && vertexCount <= IncrementalTopologyVertexLimit
                     ? CreateTopologyState(_cachedMesh, xyCoords, segments, quality, useConvexHull, includeEdgeTopology)
                     : null;
@@ -263,13 +267,14 @@ public class TinEngine
     /// vertices <paramref name="vertexMask"/> marks, as vertex pairs in the result's numbering. Read off
     /// Triangle.NET's subsegments, so a segment split at a T-junction or a Steiner point is reported as its
     /// pieces. Returns false (visiting nothing) when <paramref name="result"/> is not the engine's current
-    /// result or no constrained mesh is retained.
+    /// result, no constrained mesh is retained, or the mesh came from the plain-Delaunay fallback (which
+    /// keeps no input segment).
     /// </summary>
     public bool VisitConstraintEdges(TinResult result, bool[] vertexMask, Action<int, int> visit)
     {
         lock (_gate)
         {
-            if (_cachedMesh == null || !ReferenceEquals(result, _cachedResult))
+            if (_cachedMesh == null || _cachedMeshDroppedSegments || !ReferenceEquals(result, _cachedResult))
                 return false;
 
             // Segment endpoints carry Vertex.ID, which the result exposes as SourceIds: map ids to output
@@ -600,12 +605,14 @@ public class TinEngine
     private static TinResult? FullRebuild(double[] xyCoords, double[] zValues,
                                            int[] segments, QualitySettings quality,
                                            out string? errorMessage, out IMesh? builtMesh,
+                                           out bool droppedSegments,
                                            bool useConvexHull,
                                            BoundaryTrianglePeelSettings boundaryPeelSettings,
                                            bool includeEdgeTopology,
                                            Func<bool>? shouldCancel = null)
     {
         builtMesh = null;
+        droppedSegments = false;
         errorMessage = null;
         int vertexCount = xyCoords.Length / 2;
         if (vertexCount < 3)
@@ -723,6 +730,7 @@ public class TinEngine
                 if (mesh.Triangles.Count > 0)
                 {
                     builtMesh = mesh;
+                    droppedSegments = true;
                     errorMessage = segCount > 0
                         ? $"Breakline constraints could not be enforced ({errorMessage?.TrimEnd('.') ?? "unknown reason"}). Falling back to plain Delaunay."
                         : null;
