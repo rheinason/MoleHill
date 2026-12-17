@@ -258,6 +258,74 @@ public class TinEngine
         }
     }
 
+    /// <summary>
+    /// Visits the constraint (contour, breakline, boundary) edges of <paramref name="result"/> among the
+    /// vertices <paramref name="vertexMask"/> marks, as vertex pairs in the result's numbering. Read off
+    /// Triangle.NET's subsegments, so a segment split at a T-junction or a Steiner point is reported as its
+    /// pieces. Returns false (visiting nothing) when <paramref name="result"/> is not the engine's current
+    /// result or no constrained mesh is retained.
+    /// </summary>
+    public bool VisitConstraintEdges(TinResult result, bool[] vertexMask, Action<int, int> visit)
+    {
+        lock (_gate)
+        {
+            if (_cachedMesh == null || !ReferenceEquals(result, _cachedResult))
+                return false;
+
+            // Segment endpoints carry Vertex.ID, which the result exposes as SourceIds: map ids to output
+            // indices through an array. Ids are unique (input indices, then Steiner points numbered past
+            // them); a vertex re-keyed to -1 by an incremental edit falls back to an exact XY lookup.
+            int[] sourceIds = result.SourceIds;
+            double[] xyz = result.Vertices;
+            int limit = Math.Min(result.VertexCount, vertexMask.Length);
+            int maxId = -1;
+            for (int i = 0; i < limit; i++)
+            {
+                if (vertexMask[i] && sourceIds[i] > maxId)
+                    maxId = sourceIds[i];
+            }
+
+            var outputById = new int[maxId + 1];
+            Array.Fill(outputById, -1);
+            Dictionary<XyKey, int>? unkeyed = null;
+            for (int i = 0; i < limit; i++)
+            {
+                if (!vertexMask[i])
+                    continue;
+                int id = sourceIds[i];
+                if (id >= 0)
+                {
+                    outputById[id] = i;
+                }
+                else
+                {
+                    unkeyed ??= new Dictionary<XyKey, int>();
+                    unkeyed[XyKey.FromValues(xyz[i * 3], xyz[i * 3 + 1])] = i;
+                }
+            }
+
+            int Lookup(Vertex v)
+            {
+                int id = v.ID;
+                if (id >= 0)
+                    return id < outputById.Length ? outputById[id] : -1;
+                return unkeyed != null && unkeyed.TryGetValue(XyKey.FromValues(v.X, v.Y), out int index) ? index : -1;
+            }
+
+            foreach (var segment in _cachedMesh.Segments)
+            {
+                int a = Lookup(segment.GetVertex(0));
+                if (a < 0)
+                    continue;
+                int b = Lookup(segment.GetVertex(1));
+                if (b >= 0)
+                    visit(a, b);
+            }
+
+            return true;
+        }
+    }
+
     public void InvalidateCache()
     {
         lock (_gate)

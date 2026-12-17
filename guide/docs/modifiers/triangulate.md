@@ -71,6 +71,9 @@ Contour Mode
     - **Exact**: keeps every contour segment as an edge. Exact, slower on large sets.
     - **Vertices**: samples contour vertices without inserting their edges. Fastest.
 
+Minimize Flat Areas
+:   Removes the flat triangles a contour triangulation leaves where a contour bends tightly (a spur or a valley head), at summits and in pits: there every corner of a triangle can sit on the same contour, so the triangle is level and slope analysis shows it as flat ground. Turned on, MoleHill adds points along the middle of each bend and gives them heights between the bend's contour and the next one, rising along the bend from its tip to where it opens onto the next contour. A closed contour with nothing inside rises (or falls) toward its middle by less than one contour interval. Contours stay exact; no contour edge is moved or split. A flat area open to the mesh border is left flat, because nothing says which way it should slope. Needs contour edges, so it has no effect when **Contour Mode** samples vertices only. Default off.
+
 ### Peel Border
 
 Removes unwanted sliver triangles from the mesh border, where triangulating a point cloud tends to produce long, thin triangles across concave edges. Interior faces are never removed. The section summary shows **On** or **Off**.

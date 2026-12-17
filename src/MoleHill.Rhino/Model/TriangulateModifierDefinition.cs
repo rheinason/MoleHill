@@ -20,6 +20,12 @@ public sealed class TriangulateModifierDefinition : GeometryInputModifierDefinit
     public string ContourMode { get; set; } = AutoContourMode;
 
     /// <summary>
+    /// Splits the flat triangles a contour TIN leaves in tight contour bends, at summits and in pits,
+    /// at the bend's skeleton with estimated heights (<c>FlatAreaFiller</c>). Contours stay exact.
+    /// </summary>
+    public bool MinimizeFlatAreas { get; set; }
+
+    /// <summary>
     /// Planar Rhino surface carrying a numeric single-band GeoTIFF as its bitmap texture. Raster XY is
     /// mapped through the live surface, so moving the surface controls project/geographic placement.
     /// </summary>

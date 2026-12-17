@@ -112,6 +112,11 @@ internal sealed class TriangulateModifierDescriptor : ModifierTypeDescriptor
             (m, v) => ((TriangulateModifierDefinition)m).ContourMode = v ?? TriangulateModifierDefinition.AutoContourMode,
             $"Auto preserves contour edges below {TriangulateModifierDefinition.AutoUnconstrainedContourVertexThreshold:N0} source vertices, then treats dense contour stations as ordinary TIN samples for Grasshopper-like performance. Exact preserves every contour segment. Vertices always samples contour vertices without inserting their edges. Breaklines are kept in every mode.",
             optionHelp: ContourModeHelp),
+        ModifierParam.Bool(
+            "MinimizeFlatAreas", "Minimize Flat Areas",
+            m => ((TriangulateModifierDefinition)m).MinimizeFlatAreas,
+            (m, v) => ((TriangulateModifierDefinition)m).MinimizeFlatAreas = v,
+            "Removes the flat triangles contours leave in tight bends, at summits and in pits by adding points along the middle of each bend with estimated heights. Contours stay exact. Needs Exact contours (or Auto below the vertex limit)."),
     }.Concat(GeometryInputParameterCatalog.BoundaryPeel).ToArray();
 
     private static TriangulateModifierDefinition T(ModifierDefinition m) => (TriangulateModifierDefinition)m;

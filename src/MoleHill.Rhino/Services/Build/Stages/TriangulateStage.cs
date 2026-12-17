@@ -35,7 +35,7 @@ internal static class TriangulateStage
         }
     }
 
-    private const int TriangulateCacheVersion = 5;
+    private const int TriangulateCacheVersion = 6;
 
     private static ulong ComputeTriangulatePreResolutionFingerprint(
         TerrainBuildSnapshot snapshot,
@@ -92,6 +92,7 @@ internal static class TriangulateStage
         builder.Add(modifier.MaxBoundaryAngleDegrees);
         builder.Add(modifier.MaxBoundarySlopeDegrees);
         builder.Add(modifier.ContourMode);
+        builder.Add(modifier.MinimizeFlatAreas);
         builder.Add(modifier.DemElevationScale);
         builder.Add(modifier.DemSourceFileName);
     }
@@ -373,7 +374,8 @@ internal static class TriangulateStage
             out var exactMesh,
             out var exactMessage,
             shouldCancel,
-            progress))
+            progress,
+            fillFlatAreas: modifier.MinimizeFlatAreas))
         {
             build.PersistentHardConstraints.Clear();
             build.PersistentHardConstraints.AddRange(persistentHardConstraints);
@@ -474,7 +476,8 @@ internal static class TriangulateStage
             $"{stageName} Cleanup Retry",
             out var cleanedMesh,
             out var cleanupMessage,
-            shouldCancel))
+            shouldCancel,
+            fillFlatAreas: modifier.MinimizeFlatAreas))
         {
             build.Diagnostics.Add(exactMessage ?? "Triangulation failed.");
             build.Diagnostics.Add($"Automatic input cleanup retry failed: {cleanup.ToDiagnosticSummary()}.");

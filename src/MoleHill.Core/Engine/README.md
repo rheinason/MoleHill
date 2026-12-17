@@ -1,4 +1,4 @@
-﻿# MoleHill.Core/Engine
+# MoleHill.Core/Engine
 
 Triangulation core — turning a point cloud + constraints into a TIN mesh. Pure (no Rhino), unit-tested.
 See `docs/architecture.md` for how this fits the pipeline; `docs/file-index.md` for every file.
@@ -57,6 +57,14 @@ Key files:
 - `ScaleAwareTolerance.cs` - numerical length floors derived from geometry scale/caller tolerance,
   never an assumed metre/mm model. Spatial grids and projection use it so uniform unit scaling does not
   change lookup topology.
+- `FlatAreaFiller.cs` — Triangulate's **Minimize Flat Areas**: splits the flat triangles a contour TIN
+  leaves in lobes, summits and pits at the skeleton (the midpoints of flat non-contour edges, after
+  Thibault & Gold 2000), heights by valley length from head to mouth, side slope without a head, or the
+  outside slope for a closed summit/pit. A post-pass on the finished arrays: no re-triangulation, cost
+  proportional to the flat area (CSR of flat faces per vertex instead of an edge dictionary, per-region
+  shortest paths in parallel); ~0.3 s on a 3.6M-face contour TIN that takes ~9.5 s to triangulate.
+  Contour edges come from `TinEngine.VisitConstraintEdges` (Triangle.NET subsegments, mapped by vertex
+  id) and are never split.
 - `TinEngine.cs` — the caching triangulation engine; `TinResult.cs` its output (flat XYZ + faces + edges).
 - `BreaklineTJunctions.cs` — splits a constraint segment at every vertex lying on it (a breakline ending
   on another), which Triangle cannot insert and which otherwise drops the whole build to plain Delaunay.

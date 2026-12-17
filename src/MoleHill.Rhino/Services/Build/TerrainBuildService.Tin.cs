@@ -26,7 +26,8 @@ internal sealed partial class TerrainBuildService
         out RhinoMesh? mesh,
         out string? message,
         Func<bool>? shouldCancel = null,
-        TerrainBuildProgressReporter? progress = null)
+        TerrainBuildProgressReporter? progress = null,
+        bool fillFlatAreas = false)
     {
         mesh = null;
         ThrowIfCancellationRequested(shouldCancel);
@@ -95,6 +96,9 @@ internal sealed partial class TerrainBuildService
         if (result == null)
             return false;
 
+        if (fillFlatAreas)
+            result = FillFlatAreas(engine, result, tolerance, ref message, progress);
+
         try
         {
             progress?.Start("Rhino mesh conversion");
@@ -121,6 +125,57 @@ internal sealed partial class TerrainBuildService
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Minimize Flat Areas: splits the flat triangles a contour TIN leaves in lobes, summits and pits at
+    /// the lobe skeleton (<see cref="FlatAreaFiller"/>). Contour edges are read off the engine's
+    /// constrained mesh, so they are never split; without one (no constraints, or a plain-Delaunay
+    /// fallback) the result is returned unchanged.
+    /// </summary>
+    private static TinResult FillFlatAreas(
+        TinEngine engine,
+        TinResult result,
+        double tolerance,
+        ref string? message,
+        TerrainBuildProgressReporter? progress)
+    {
+        progress?.Start("Minimize flat areas");
+        bool noConstraints = false;
+        FlatAreaFiller.Result? filled = FlatAreaFiller.Fill(
+            result.Vertices,
+            result.VertexCount,
+            result.Faces,
+            result.FaceCount,
+            result.SourceIds,
+            (mask, visit) =>
+            {
+                bool known = engine.VisitConstraintEdges(result, mask, visit);
+                noConstraints = !known;
+                return known;
+            },
+            zTolerance: Math.Max(tolerance, 0) * 1e-3);
+        if (noConstraints)
+        {
+            progress?.Complete("Minimize flat areas", "skipped: no constrained mesh");
+            return result;
+        }
+
+        if (filled == null)
+        {
+            progress?.Complete("Minimize flat areas", "no flat triangles");
+            return result;
+        }
+
+        progress?.Complete(
+            "Minimize flat areas",
+            $"{filled.FlatFaceCount:N0} flat faces in {filled.RegionCount:N0} regions; {filled.AddedVertexCount:N0} skeleton points" +
+            (filled.UnresolvedFlatFaceCount > 0 ? $"; {filled.UnresolvedFlatFaceCount:N0} left flat" : string.Empty));
+        return new TinResult(
+            filled.Vertices, filled.VertexCount,
+            filled.Faces, filled.FaceCount,
+            Array.Empty<int>(), 0, Array.Empty<int>(), 0,
+            filled.SourceIds);
     }
 
     private const int CleanupMaxVertexCount = 120_000;

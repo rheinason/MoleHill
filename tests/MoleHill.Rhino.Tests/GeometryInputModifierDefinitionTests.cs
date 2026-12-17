@@ -23,7 +23,7 @@ public class GeometryInputModifierDefinitionTests
                 "Points", "Contours", "Breaklines",
                 "additionalSources", "TinMesh", "DemSurface",
                 "boundaries", "OuterBoundaries", "HideBoundaries", "ShowBoundaries", "DataClipBoundaries",
-                "settings", "ContourMode",
+                "settings", "ContourMode", "MinimizeFlatAreas",
                 "peelBorder", "PeelBoundaryTriangles", "MaxBoundaryEdgeLength", "MaxBoundaryAngleDegrees",
                 "MaxBoundarySlopeDegrees",
             },
