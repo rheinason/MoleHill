@@ -3,8 +3,40 @@
 Released through Rhino's Package Manager (Yak) as `MoleHill`. Versions before 1.0.0 were
 beta prereleases. Earlier versions are recorded only in the git history.
 
-## Unreleased
+## 1.8.0 — 2026-12-18
 
+The first stable release since 1.6.0. It contains everything from the 1.7.0–1.7.4 betas below; their
+entries give the detail.
+
+**Highlights since 1.6.0**
+- **Drape orthophotos and GeoTIFFs on the terrain** from Terrain Settings' **Images** row, sharper image on
+  top, black photo borders made transparent.
+- **Minimize Flat Areas** on the Triangulate card (new in this release, see below).
+- **LandXML import** rebuilds a surface from the breaklines it was made from, and Triangulate's **Outer**
+  boundaries keep every region they enclose.
+- **Edit Profile** (`mhEditProfile`) edits a route's long section with Rhino's own tools.
+- **Retaining walls**: kerbs with shaped ends and crossings, kerb cuts, **Wall Height** for freestanding
+  walls, and graded curved walls that meet their rails.
+- A redesigned panel: fixed two-line card headers, sections, unit-aware number fields, light/dark theme
+  switching and search in the Add menus. **Spot Heights** and **Spot Slope** are one card each, on
+  points, curves or a grid.
+- Terrains far from the origin keep full precision between build stages, so trims, walls and grading
+  there are reliable.
+- Grasshopper: Grade Path works again, and Retopo and Mesh Simplify keep smooth breaklines.
+
+**Compatibility**
+- Documents saved since 1.7.0 use terrain schema 34, which 1.6.0 and earlier refuse to open. Older
+  documents open and are upgraded on load.
+
+**New in this release**
+- **Minimize Flat Areas** (Triangulate, Settings). A TIN built from contours leaves flat triangles where a
+  contour bends tightly (valley heads and spur ends), at summits and in pits: all three corners lie on the
+  same contour. Ticking it adds points along the middle of each bend, with heights estimated from the
+  distance along the valley, the width of the bend, or the slope around a summit or pit, always between
+  the contour and the next one. Contours stay exact. It adds a few per cent to the triangulation time (0.3-
+  0.4 s on 1.8 million vertices). It needs the contours kept as lines: Contour Mode **Exact**, or **Auto**
+  below 250,000 contour vertices; otherwise it is skipped with a message. A flat area that runs out to the
+  terrain's border is left flat. Off by default.
 - **Surface images: a photo's black corner no longer shows when the photo is larger than the terrain.**
   1.7.4 cleared the black border only where it met the photo's edge inside the terrain; whether a dark area
   belongs to the border is now judged on the whole photo, through its built-in overview, so a dark shadow
