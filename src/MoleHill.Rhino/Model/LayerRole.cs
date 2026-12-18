@@ -21,6 +21,12 @@ public enum LayerRole
     /// <summary>Zone meshes. A prefix role: the zone's input layer path is appended to it.</summary>
     Zones,
 
+    /// <summary>Zone outline curves. A prefix role like <see cref="Zones"/>.</summary>
+    ZoneOutlines,
+
+    /// <summary>Flat plan hatches of the zones. A prefix role like <see cref="Zones"/>.</summary>
+    ZoneHatches,
+
     Scatter,
 
     // ── Auxiliary family ─────────────────────────────────────────────────────

@@ -121,6 +121,19 @@ internal sealed partial class TerrainController
             attributes.DeleteUserString(OutputBaseMaterialNameKey);
             attributes.DeleteUserString(OutputKindKey);
             attributes.DeleteUserString(OutputAnalysisIdKey);
+
+            // Baked output keeps the material it previewed with (a zone's Material row). Found live: the bake
+            // dropped it, because only owned output ran through ApplyOutputRenderAttributes. A material the
+            // document no longer has is left to the layer rather than replaced by a blank one.
+            if (!string.IsNullOrWhiteSpace(generated.MaterialName))
+            {
+                int materialIndex = FindMaterialIndex(doc, generated.MaterialName!);
+                if (materialIndex >= 0)
+                {
+                    attributes.MaterialSource = ObjectMaterialSource.MaterialFromObject;
+                    attributes.MaterialIndex = materialIndex;
+                }
+            }
         }
 
         // Layer-sourced output stays ByLayer so print colour and print width come from the layer table
@@ -705,9 +718,9 @@ internal sealed partial class TerrainController
             }
         }
 
-        if (!scatterId.HasValue && terrain.ShowZoneMeshes)
+        if (!scatterId.HasValue)
         {
-            foreach (var zoneObject in displayState.ZoneObjects)
+            foreach (var zoneObject in displayState.ZoneObjects.Where(item => TerrainDisplayState.IsZoneOutputShown(terrain, item)))
             {
                 Guid id = AddBakedObject(doc, terrain, TerrainRuntimeCacheCloner.CloneGeneratedObject(zoneObject), blockAttributeRefreshIds);
                 if (id != Guid.Empty)

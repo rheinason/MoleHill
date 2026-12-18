@@ -18,6 +18,14 @@ A definition normalizes its own fields after load in a `virtual NormalizeAfterLo
 - `LayerRole.cs` — the closed set of output destinations. `LayerTemplateDefinition` / `LayerTemplateEntry`
   bind roles to real layers and carry their appearance; `EmbeddedLayerTemplateState` is the document's own
   copy of the templates it uses.
+- `CollageZoneDefinition.cs` — one zone: its boundaries and priority rule, its output (`LayerName` = a
+  picked mesh layer, null mirrors the input layer under the terrain's Zones role; `MaterialName`;
+  `SplitToSeparateMesh`) and its plan drawing (`DrawOutline`, `DrawHatch` and the hatch pattern, scale and
+  rotation). The card rows are `Registry/ZoneParameterCatalog`. The terrain-level
+  `TerrainDefinition.ShowZoneHatches` gates hatch building for every zone.
+- `ZoneColorPalette.cs` — the landscape colours a new zone takes as an override when its layer cannot colour
+  it (no layer, or a black or near-black one, as new Rhino layers are). Fixed the zone meshes that drew black
+  by default (ui-backlog H18).
 - `AspectAnalysisDefinition.cs` — which way the ground faces. Its range is *not* a user choice even though
   the base class carries one: aspect is always the full compass, so `RangeLow`/`RangeHigh` are a full turn
   and the ramp card hides the bounds. Defaults to the cyclic `aspect-wheel` preset in `Constant` mode,

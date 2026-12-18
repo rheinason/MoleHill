@@ -57,6 +57,20 @@ internal static class LayerRoleRegistry
             // A zone's colour identifies the zone: it comes from the source layer or an override.
             ColorFromObject: true),
 
+        // Zone drawing output mirrors the input layer too, under its own branch, so a plan's lawn hatch
+        // can be hidden or restyled apart from its paving hatch. Outlines are drafting (ByLayer, ink);
+        // hatches are filled with the zone's colour, which identifies the zone as it does on the mesh.
+        new(LayerRole.ZoneOutlines, "zone-outlines", "Zones — Outlines", LayerRole.Zones, "::Outlines",
+            null,
+            new LayerAppearanceDefaults(ColorArgb: Black, PrintColorArgb: Black, PlotWeight: 0.25),
+            LayerRoleFacets.Line),
+
+        new(LayerRole.ZoneHatches, "zone-hatches", "Zones — Hatches", LayerRole.Zones, "::Hatches",
+            null,
+            new LayerAppearanceDefaults(PlotWeight: 0.13, HatchPatternName: "Solid"),
+            LayerRoleFacets.Fill,
+            ColorFromObject: true),
+
         new(LayerRole.Scatter, "scatter", "Scatter", null, "", TerrainLayerNaming.OutputRoot + "::Scatter",
             new LayerAppearanceDefaults(PlotWeight: 0.13),
             LayerRoleFacets.Block | LayerRoleFacets.Mesh,

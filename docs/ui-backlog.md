@@ -977,7 +977,8 @@ markers in `guide/docs/` name the page to update when an item is fixed.
   slope, with **Fill Slope** as the override. Pick one reading.
 - **H4 — Grade Pad `LockCurves` has no card row.** The build reads it (`CombinePadLockCurves`) but nothing
   in the panel sets it. Either expose it or document where locks come from.
-- **H5 — Add menus disagree.** Add Modifier / Analysis / Annotation open the searchable list; Zones uses a
+- **H5 — Add menus disagree.** *(Zones half resolved 2026-12-18: the menu's first item is now **Blank
+  Zone**. The modifier list's tied `SortOrder` values remain.)* Add Modifier / Analysis / Annotation open the searchable list; Zones uses a
   plain context menu whose first item **Add Zone** repeats its own button's name. The modifier list is flat,
   ordered by `SortOrder`, with ties (Simplify = Add Geometry = 1; Retopo = Sculpt = Displace = Retaining
   Wall = 4), so its order within a tie is arbitrary. Consider groups (base, shape, grading) or unique orders.
@@ -993,7 +994,8 @@ markers in `guide/docs/` name the page to update when an item is fixed.
 - **H11 — Grasshopper slopes are degrees only** while the panel accepts any typed unit; the Slope Analysis
   component takes an integer **Unit** (0 ratio, 1 percent, 2 degrees, 3 promille). Consider the panel's
   `SlopeInput` parsing for GH slope inputs.
-- **H12 — Zones tab note uses the retired label.** It reads "Use input Z when stacked inputs should
+- **H12 — Zones tab note uses the retired label.** *(Resolved before 2026-12-18: the note now names
+  **Priority by elevation**.)* It read "Use input Z when stacked inputs should
   resolve by elevation" (`MoleHillPanel.Zones.cs`); the checkbox is **Priority by elevation**.
 - **H13 — Grasshopper Remesh and Retopo name their breakline input "Constraints"**, a retired word in
   user-facing text (`ModifierVocabularyGuardTests` covers only the panel cards).
@@ -1011,7 +1013,9 @@ markers in `guide/docs/` name the page to update when an item is fixed.
   2026-11-28: points at integer coordinates on a 1 m grid TIN gave zero-length paths and "3 sink";
   offsetting the points fixed it). Not yet reproduced in a test.
 - **H18 — Zone meshes draw black by default**: they take the template's Zones layer colour unless the card's
-  colour override is ticked (seen live 2026-11-28).
+  colour override is ticked (seen live 2026-11-28). *(Resolved 2026-12-18, B35: a new zone whose layer
+  cannot colour it, because it has none or it is black or near-black, starts with an override from
+  `ZoneColorPalette`.)*
 - **H19 — Grid spot labels drop near batters**: Spot Heights on a 20 m grid lost one label near a pad batter,
   and Spot Slope skipped labels over the flat pad (seen live 2026-11-28; may be intended filtering).
 - **H20 — Tab labels clip between widths.** The five tab labels show only from about 540 px; at 500 px

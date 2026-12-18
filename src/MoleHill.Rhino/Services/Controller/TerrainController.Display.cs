@@ -641,7 +641,9 @@ internal sealed partial class TerrainController
 
         foreach (var id in terrain.ZoneObjectIds)
         {
-            if (!terrain.IsVisible || !terrain.ShowZoneMeshes)
+            // The view switch hides zone meshes only; outlines and hatches are drawing (IsZoneOutputShown).
+            if (!terrain.IsVisible ||
+                (!terrain.ShowZoneMeshes && doc.Objects.FindId(id)?.ObjectType == ObjectType.Mesh))
                 doc.Objects.Hide(id, ignoreLayerMode: true);
             else if (terrain.IsLocked)
                 doc.Objects.Lock(id, ignoreLayerMode: true);
@@ -945,12 +947,34 @@ internal sealed partial class TerrainController
 
     private int EnsureBaseMaterial(RhinoDoc doc, string materialName)
     {
-        int materialIndex = doc.Materials.Find(materialName, true);
+        int materialIndex = FindMaterialIndex(doc, materialName);
         if (materialIndex >= 0)
             return materialIndex;
 
         var material = new Material { Name = materialName };
         return doc.Materials.Add(material);
+    }
+
+    /// <summary>
+    /// The material-table index of a material named in the Materials panel (a render material) or in the
+    /// legacy table, or -1. A render material need not have a table entry until something uses it, so it is
+    /// looked up first and linked through ObjectAttributes, which creates the entry: searching the table
+    /// alone missed every material made in the Materials panel.
+    /// </summary>
+    internal static int FindMaterialIndex(RhinoDoc doc, string materialName)
+    {
+        foreach (global::Rhino.Render.RenderMaterial renderMaterial in doc.RenderMaterials)
+        {
+            if (!string.Equals(renderMaterial.Name, materialName, StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(renderMaterial.DisplayName, materialName, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var linked = new ObjectAttributes { RenderMaterial = renderMaterial };
+            if (linked.MaterialIndex >= 0)
+                return linked.MaterialIndex;
+        }
+
+        return doc.Materials.Find(materialName, true);
     }
 
     private void UnselectProtectedOwnedObjects(RhinoDoc doc, TerrainDefinition terrain)

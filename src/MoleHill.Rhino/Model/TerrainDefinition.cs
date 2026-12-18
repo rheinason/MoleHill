@@ -42,6 +42,13 @@ public sealed class TerrainDefinition
 
     public bool ShowZoneMeshes { get; set; } = true;
 
+    /// <summary>
+    /// Whether zones that ask for a hatch get one. Unlike the other Show switches this is a build input,
+    /// not a display filter: off, the zone stage does not make hatches at all, because a fine pattern over
+    /// a large or many-holed zone is expensive to build. The Zones tab's toolbar sets it.
+    /// </summary>
+    public bool ShowZoneHatches { get; set; } = true;
+
     public bool ShowAnalysisOutputs { get; set; } = true;
 
     public bool ShowMeshWires { get; set; } = false;

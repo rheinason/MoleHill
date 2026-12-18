@@ -20,7 +20,7 @@ public sealed class ModelUnitAttributeGuardTests
     {
         typeof(ModifierDefinition), typeof(AnalysisDefinition), typeof(AnnotationDefinition),
         typeof(TerrainObjectDefinition), typeof(MarkerDefinition), typeof(TerrainDefinition),
-        typeof(TerrainAnalysisSummary),
+        typeof(TerrainAnalysisSummary), typeof(CollageZoneDefinition),
     };
 
     private static IEnumerable<Type> DefinitionTypes() =>

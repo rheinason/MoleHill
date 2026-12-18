@@ -129,13 +129,10 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
 
         bool Wanted(GeneratedRhinoObject generated) => IsLinework(generated) && IsLabel(generated) == labels;
 
-        if (terrain.ShowZoneMeshes)
+        foreach (var zone in displayState.ZoneObjects)
         {
-            foreach (var zone in displayState.ZoneObjects)
-            {
-                if (Wanted(zone))
-                    DrawGeneratedObject(e, doc, terrain, zone);
-            }
+            if (Wanted(zone) && TerrainDisplayState.IsZoneOutputShown(terrain, zone))
+                DrawGeneratedObject(e, doc, terrain, zone);
         }
 
         foreach (var auxiliary in displayState.AuxiliaryObjects)
@@ -271,13 +268,10 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
         DrawRuntimeOverlays(e, displayState);
 
         // Linework (curves, labels, dots) is drawn once per frame by DrawForeground, not per pass.
-        if (terrain.ShowZoneMeshes)
+        foreach (var zone in displayState.ZoneObjects)
         {
-            foreach (var zone in displayState.ZoneObjects)
-            {
-                if (!IsLinework(zone))
-                    DrawGeneratedObject(e, doc, terrain, zone);
-            }
+            if (!IsLinework(zone) && TerrainDisplayState.IsZoneOutputShown(terrain, zone))
+                DrawGeneratedObject(e, doc, terrain, zone);
         }
 
         foreach (var auxiliary in displayState.AuxiliaryObjects)

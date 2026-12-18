@@ -570,6 +570,17 @@ conform's 8x snap (`ConformToTerrain`, still the default) put one seam vertex in
 its curve on a 0.2 m remesh, up to 7 cm. Wall faces, narrower in plan than that conform radius, take no
 cut of their own; they only follow the splits their neighbours make, so the seam crosses a wall within
 the wall's own plan width.
+Rhino's zone stage groups each zone's resolved pieces by input layer. A group becomes one mesh, or one
+per piece when `SplitToSeparateMesh` is on, on the zone's picked `LayerName` or else on
+`LayerRole.Zones` mirroring the input layer, carrying the zone's `MaterialName` (render preview and bake
+both resolve it by name, so it reaches the baked object). `DrawOutline` adds the group's naked-edge loops
+as curves (`LayerRole.ZoneOutlines`), and `DrawHatch` adds those loops as a flat hatch
+(`LayerRole.ZoneHatches`, coloured by the zone) just above the zone's highest point: the preview draws
+meshes shaded in every display mode, so a hatch lower down is hidden under them in Top view. The tab's
+view switch (`ShowZoneMeshes`) hides only the zone meshes (`TerrainDisplayState.IsZoneOutputShown`), so the
+plan drawing stays on the whole terrain. `TerrainDefinition.ShowZoneHatches` (the tab's **Hatches**
+switch) is the exception among the Show flags: it is a build input, in the zones fingerprint, and off skips
+hatch construction entirely, because hatches can be the stage's most expensive output.
 Rhino's zone stage reads closed curves, horizontal planar surfaces and hatches; a surface or hatch
 zones by its outer loops only. It orders boundaries through Core `ZonePriorityResolver` using stack position, source
 order, and optional input elevation. Stack-priority zones separate elevation-sorted runs; this makes

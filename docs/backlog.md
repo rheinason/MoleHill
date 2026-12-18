@@ -886,6 +886,44 @@ accepts when happy.
 Profile's session, snaps and conduit, then build the mode state, tracking, Accept/Cancel on the inspector,
 and frame-aware slope commands. Vertical curves at bends remain the step after.
 
+### B35 — Zones pass
+
+**Agreed 2026-12-18, not started.** Zones are a strong feature with low use. The likely reasons: zone
+meshes draw black by default (H18 in `ui-backlog.md`), and the only output is coloured meshes, so it is not
+clear why to make a zone. Order agreed with the owner:
+
+1. **First impression.** Fix H18: a new zone shows its source-layer colour, or a colour from a palette,
+   never the template's black. Clean up H5 (the Zones Add menu differs from the other tabs) and H12 (the
+   tab note uses the retired "Use input Z" wording).
+2. **Material and output layer.** `CollageZoneDefinition` already has `MaterialName`, `LayerName` and
+   `SplitToSeparateMesh`. All three are saved and fingerprinted, but the Rhino build ignores them
+   (`TerrainBuildService.Zones.cs` sets `MaterialName = null`; the output layer always copies the input
+   layer's path) and the card shows none of them. Wire up material and layer through the card, and make
+   `SplitToSeparateMesh` work or remove it. Material means assigning a Rhino material: texture mapping
+   and scale are Rhino's job, not MoleHill's.
+3. **Plan hatches and outline curves per zone**: the resolved, priority-applied outlines, with a hatch
+   pattern per zone, so zones produce a site plan as well as 3D colour.
+4. **Build-ups (the big one).** Each zone carries a multi-layer build-up (e.g. paving, bedding, sub-base),
+   each layer with its own thickness, material and output layer. Earthworks then measure to formation
+   level, not finished level, and sections draw the build-up layers with their materials and layers.
+   Decided 2026-12-18: build-ups are **reusable named types** that zones reference (like Revit compound
+   structures), and thickness is measured **straight down in Z**. Decided 2026-12-18 too: where two
+   zones' formation levels differ, the step at the seam is vertical (as Vectorworks' "cut into site model"
+   and Revit's excavation do). Extending a layer past the zone edge (Civil 3D's subbase extension) belongs
+   to the kerb, not the zone.
+
+**Already in progress elsewhere:** writing zones as Revit Toposolid subdivisions with materials.
+
+**Later:** rate / unit cost per zone, feeding the Report Table and CSV, during the planned table pass.
+
+**Declined:**
+- *Zone labels* (name, area): not the zone's job.
+- *Perimeter / edge length*: kerb and edging quantities come from kerb curves, not zone perimeters.
+- *Per-zone slope limits* and *zones as the scope for other cards* (Smooth, Remesh, Within Region): it
+  would confuse users about what a zone is.
+- *World-scaled texture mapping*: Rhino's job.
+- *Creating zones from Scan to Terrain*: wait until Scan to Terrain is more mature.
+
 ### Smaller command follow-ups
 
 A **minimum-fall mode** on `mhSlopeCurveSection` (re-profile only the flat or

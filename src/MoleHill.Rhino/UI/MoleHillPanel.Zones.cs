@@ -35,12 +35,12 @@ public sealed partial class MoleHillPanel
         {
             var menu = new ContextMenu();
 
-            var addBlankItem = new ButtonMenuItem { Text = "Add Zone" };
+            var addBlankItem = new ButtonMenuItem { Text = "Blank Zone" };
             addBlankItem.Click += (_, _) =>
             {
                 MutateSelectedTerrain(selected =>
                 {
-                    selected.Zones.Add(new CollageZoneDefinition { Name = "Zone" });
+                    selected.Zones.Add(ZoneColorPalette.CreateZone("Zone", selected.Zones));
                 });
             };
             menu.Items.Add(addBlankItem);
@@ -74,14 +74,7 @@ public sealed partial class MoleHillPanel
                         if (!existing.Add(layerPath))
                             continue;
 
-                        selected.Zones.Add(new CollageZoneDefinition
-                        {
-                            Name = AnalysisFormatting.GetLeafLayerName(layerPath),
-                            Boundaries = new SourceReferenceSet
-                            {
-                                LayerPaths = new List<string> { layerPath }
-                            }
-                        });
+                        selected.Zones.Add(CreateZoneForLayer(layerPath, selected.Zones));
                     }
                 });
             };
@@ -110,14 +103,7 @@ public sealed partial class MoleHillPanel
                         if (!existing.Add(layerPath))
                             continue;
 
-                        selected.Zones.Add(new CollageZoneDefinition
-                        {
-                            Name = AnalysisFormatting.GetLeafLayerName(layerPath),
-                            Boundaries = new SourceReferenceSet
-                            {
-                                LayerPaths = new List<string> { layerPath }
-                            }
-                        });
+                        selected.Zones.Add(CreateZoneForLayer(layerPath, selected.Zones));
                     }
                 });
             };
@@ -169,6 +155,24 @@ public sealed partial class MoleHillPanel
                 _controller.RefreshTerrainDisplay(doc, terrain.TerrainId);
         };
 
+        var hatchesToggle = new CheckBox
+        {
+            Text = "Hatches",
+            Checked = terrain?.ShowZoneHatches != false,
+            Enabled = terrain != null
+        };
+        ApplyHelp(hatchesToggle,
+            "Build the hatches zones ask for. Off, no zone hatch is built at all, not only hidden: a fine " +
+            "pattern over a large zone can slow every rebuild. Turn it on again for plan drawings.");
+        hatchesToggle.CheckedChanged += (_, _) =>
+        {
+            if (terrain == null)
+                return;
+
+            bool show = hatchesToggle.Checked == true;
+            MutateSelectedTerrain(selected => selected.ShowZoneHatches = show);
+        };
+
         var viewToggleRow = new StackLayout
         {
             Orientation = Orientation.Horizontal,
@@ -178,7 +182,8 @@ public sealed partial class MoleHillPanel
             {
                 new Label { Text = "View", TextColor = UiTheme.MutedText, VerticalAlignment = VerticalAlignment.Center },
                 terrainView,
-                zonesView
+                zonesView,
+                hatchesToggle
             }
         };
 
@@ -216,28 +221,22 @@ public sealed partial class MoleHillPanel
     private Control CreateZoneBody(TerrainDefinition terrain, CollageZoneDefinition zone)
     {
         var layout = UiLayouts.CardBody();
-        var useInputElevationCheck = new CheckBox
-        {
-            Text = "Priority by elevation",
-            Checked = zone.UseInputElevationForPriority
-        };
-        ApplyHelp(useInputElevationCheck, "When enabled, zones with higher source geometry win where two zones overlap. Useful when compositing objects at different elevations (e.g., a raised platform on flat terrain).");
-        useInputElevationCheck.CheckedChanged += (_, _) =>
-            MutateZone(terrain.TerrainId, zone.ZoneId, item => item.UseInputElevationForPriority = useInputElevationCheck.Checked == true);
-
-
-        layout.AddRow(CreateSourceEditor(
-            "Zone Area",
-            zone.Boundaries,
-            apply => MutateZone(terrain.TerrainId, zone.ZoneId, z => apply(z.Boundaries)),
-            RhinoObjectType.Curve | RhinoObjectType.Hatch,
-            doc => _controller.GetSelectedLayerPaths(doc),
-            "Assign the closed curves, hatches and layers that define this zone's area."));
-        layout.AddSeparateRow(useInputElevationCheck, null);
+        Guid terrainId = terrain.TerrainId, zoneId = zone.ZoneId;
+        AddSchemaRows(layout, "zone", zone, ZoneParameterCatalog.Rows, parameter =>
+            BuildSchemaRow(terrain, zone, parameter, apply => MutateZone(terrainId, zoneId, apply)),
+            terrain);
         // Inputs first, then what they produced (design review Step 65).
         AddZoneSummaryRows(layout, terrain, zone);
         return layout;
     }
+
+    /// <summary>A zone for one layer, named after it, in the layer's colour unless that colour is black.</summary>
+    private static CollageZoneDefinition CreateZoneForLayer(string layerPath, List<CollageZoneDefinition> existing) =>
+        ZoneColorPalette.CreateZone(
+            AnalysisFormatting.GetLeafLayerName(layerPath),
+            existing,
+            layerPath,
+            AnalysisFormatting.ResolveLayerColorArgb(layerPath));
 
     private void AddZoneSummaryRows(DynamicLayout layout, TerrainDefinition terrain, CollageZoneDefinition zone)
     {
@@ -325,17 +324,23 @@ public sealed partial class MoleHillPanel
         return unitContext.FormatLength(value);
     }
 
-    /// <summary>The zone's resolved display color: the override when set, else the first source layer's
+    /// <summary>The zone's resolved display color: the override when set, else its colour layer's
     /// color, else a neutral grey. Mirrors the build-time color resolution so the card matches output.</summary>
     private static Color ResolveZoneSwatchColor(CollageZoneDefinition zone)
     {
         if (zone.UseColorOverride)
             return ToEtoColor(System.Drawing.Color.FromArgb(zone.ColorArgb));
 
-        string? layerPath = zone.Boundaries.LayerPaths.FirstOrDefault(path => !string.IsNullOrWhiteSpace(path));
-        int argb = AnalysisFormatting.ResolveLayerColorArgb(layerPath) ?? unchecked((int)0xFFB4B4B4);
+        int argb = AnalysisFormatting.ResolveLayerColorArgb(GetZoneColorLayer(zone)) ?? unchecked((int)0xFFB4B4B4);
         return ToEtoColor(System.Drawing.Color.FromArgb(argb));
     }
+
+    /// <summary>The layer a zone without an override is coloured by: its picked output layer, else its
+    /// first input layer (TerrainBuildService.ResolveZoneOutputLayers).</summary>
+    private static string? GetZoneColorLayer(CollageZoneDefinition zone) =>
+        !string.IsNullOrWhiteSpace(zone.LayerName)
+            ? zone.LayerName
+            : zone.Boundaries.LayerPaths.FirstOrDefault(path => !string.IsNullOrWhiteSpace(path));
 
     private Control CreateZoneColorSwatch(TerrainDefinition terrain, CollageZoneDefinition zone)
     {
@@ -355,8 +360,8 @@ public sealed partial class MoleHillPanel
             Content = swatch
         };
         ApplyHelp(bordered, zone.UseColorOverride
-            ? "Zone color override. Click to change it or revert to the source-layer color."
-            : "Zone color, taken from its source layer. Click to set an override color.");
+            ? "Zone color override. Click to change it or revert to the layer color."
+            : "Zone color, taken from its layer. Click to set an override color.");
         swatch.MouseDown += (_, e) =>
         {
             if (e.Buttons == MouseButtons.Primary)
@@ -382,7 +387,7 @@ public sealed partial class MoleHillPanel
         {
             int initialArgb = zone.UseColorOverride
                 ? zone.ColorArgb
-                : AnalysisFormatting.ResolveLayerColorArgb(zone.Boundaries.LayerPaths.FirstOrDefault(path => !string.IsNullOrWhiteSpace(path))) ?? unchecked((int)0xFF808080);
+                : AnalysisFormatting.ResolveLayerColorArgb(GetZoneColorLayer(zone)) ?? unchecked((int)0xFF808080);
             var colorDialog = new ColorDialog { Color = ToEtoColor(System.Drawing.Color.FromArgb(initialArgb)) };
             if (colorDialog.ShowDialog(RhinoEtoApp.MainWindowForDocument(doc)) != DialogResult.Ok)
                 return;
@@ -406,7 +411,7 @@ public sealed partial class MoleHillPanel
         }
 
         var chooseButton = MakeInlineButton("Choose Color...", (_, _) => ApplyOverride(), "Pick an explicit override color for this zone.");
-        var byLayerButton = MakeInlineButton("Use Source Layer", (_, _) => UseSourceLayer(), "Clear the override and color this zone by its source layer.");
+        var byLayerButton = MakeInlineButton("Use Layer Color", (_, _) => UseSourceLayer(), "Clear the override and color this zone by its layer.");
 
         popup.Content = new StackLayout
         {

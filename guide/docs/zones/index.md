@@ -1,6 +1,6 @@
 # Zones
 
-The **Zones** tab splits the terrain into named areas, each with its own layer and colour, without changing the shape of the ground.
+The **Zones** tab splits the terrain into named areas, each with its own layer, colour and material, without changing the shape of the ground. A zone can also draw its outline and a plan hatch.
 
 A zone is a region of the terrain defined by closed curves, hatches or horizontal planar surfaces.
 When the terrain builds, MoleHill cuts the terrain mesh along each zone's outline and produces a
@@ -16,13 +16,15 @@ under an area, use a [modifier](../modifiers/index.md) such as [Grade Pad](../mo
 
 1. Draw closed curves for each area, ideally one layer per surface type (for example `Zones::Paved`).
 2. On the **Zones** tab click **Add Zone**.
-   - **Add Zone** adds a blank zone to fill in.
+   - **Blank Zone** adds an empty zone to fill in.
    - **From Layers...** opens a list of layers to choose from. One zone is created per chosen layer,
      named after the layer.
    - **From Selected Layers** makes one zone for each layer selected in Rhino's Layers panel.
      Layers already used by a zone are skipped.
 3. In the card, use **Zone Area** to assign the curves, hatches and layers that define the zone.
 4. Rebuild if Live update is off. The zone meshes appear under the terrain's `Zones` output layer.
+5. Optionally pick a **Material** under **Output**, and tick **Outline** or **Hatch** under
+   **Plan Drawing** for a plan drawing.
 
 ## The toolbar
 
@@ -34,7 +36,16 @@ Add Zone
 
 View
 :   **Terrain** shows the whole terrain mesh and hides the split zones. **Zones** shows the split zones and
-    hides the whole terrain mesh. This is a display switch only; it does not rebuild.
+    hides the whole terrain mesh. This is a display switch only; it does not rebuild. It hides the zone
+    meshes only: outlines and hatches stay visible either way, so a plan drawing can sit on the whole
+    terrain.
+
+Hatches
+:   On (default), zones with **Hatch** ticked get their hatch. Off, no zone hatch is built at all, not
+    only hidden, so rebuilds skip the work: a fine pattern over a large zone can be slow. Tooltip: "Build
+    the hatches zones ask for. Off, no zone hatch is built at all, not only hidden: a fine pattern over a
+    large zone can slow every rebuild. Turn it on again for plan drawings." Turning it on rebuilds the
+    zones.
 
 ### The eye toggle
 
@@ -61,21 +72,28 @@ Zone cards have no frame or colour strip beyond the swatch, like modifier cards.
 
 ### Colour and layers
 
-A zone mesh is coloured by the layer its source curves are on. Click the swatch to override this:
+A zone mesh is coloured by its layer: the **Layer** picked under **Output**, or else the layer its
+source curves are on. Click the swatch to override this:
 
 Choose Color...
 :   Pick an explicit colour for this zone. The swatch shows it.
 
-Use Source Layer
-:   Clears the override. The zone takes the colour of its first source layer, or grey if it has none.
+Use Layer Color
+:   Clears the override. The zone takes the colour of its layer, or grey if it has none.
 
-The swatch tooltip tells you which applies: "Zone color, taken from its source layer. Click to set an
-override color." or "Zone color override. Click to change it or revert to the source-layer color."
+The swatch tooltip tells you which applies: "Zone color, taken from its layer. Click to set an
+override color." or "Zone color override. Click to change it or revert to the layer color."
+
+A new zone starts with a colour override from a palette of landscape colours (lawn, paving, soil, water,
+sand, shrub, brick, asphalt) when its layer cannot colour it: when it has no layer, or when the layer is
+black or nearly so, as new Rhino layers are. A zone made from a coloured layer follows that layer.
 
 Each zone mesh is named after its zone, and a zone made of several separate pieces is numbered "Zone",
-"Zone 2" and so on. The meshes are placed on output layers under the terrain's `Zones` layer (for example `MoleHill Site::Zones`), with the zone's own
-input layer path appended, so the document's zone layers mirror the layers you drew the zones on. How
-output layers are named and coloured is set in the terrain's layer template.
+"Zone 2" and so on, unless **Mesh per boundary** is off. The meshes are placed on output layers under the
+terrain's `Zones` layer (for example `MoleHill Site::Zones`), with the zone's own input layer path
+appended, so the document's zone layers mirror the layers you drew the zones on. Outlines and hatches go
+on the same paths under `Zones::Outlines` and `Zones::Hatches`. How output layers are named and coloured
+is set in the terrain's layer template.
 
 ## Properties
 
@@ -97,6 +115,47 @@ Priority by elevation
 
 When two zones overlap and the priority is equal, the later zone in the tab wins. The tab says so: "Later zones win.
 Tick Priority by elevation when stacked inputs should resolve by elevation."
+
+### Output
+
+The closed section summarises the picked layer and material, for example "Lawn Output · Granite".
+
+Layer
+:   The layer the zone's meshes go on. **Zones layer (default)** places them under the terrain's Zones
+    layer, mirroring the input layer, as described above. A picked layer also colours the zone unless it
+    has a colour override. Outlines and hatches stay on the terrain's own layers.
+
+Material
+:   The Rhino render material on the zone's meshes, shown in Rendered views and kept when baked.
+    **Layer material (default)** leaves it to the layer. Materials come from Rhino's Materials panel, where
+    their texture mapping and scale are set. A material that has since been deleted is listed as
+    "(missing)".
+
+Mesh per boundary
+:   On (default): each closed area of the zone is its own mesh. Off: the zone's areas on one layer are
+    joined into one mesh.
+
+### Plan Drawing
+
+The closed section reads "Outline", "Hatch" or both when they are on.
+
+Outline
+:   Draws the zone's outline as curves on the terrain, after overlaps are resolved: two touching
+    boundaries of one zone give one outline around both.
+
+Hatch
+:   Draws the zone as a flat hatch in the zone's colour, just above the zone's highest point, for plan
+    drawings in Top view. Turn off the `Zones::Hatches` layers for 3D views, or the toolbar's **Hatches**
+    switch to stop hatches being built while you work. The next three rows show when it is on.
+
+Pattern
+:   The hatch pattern: Rhino's built-in patterns and any others in the document. Default Solid.
+
+Pattern Scale
+:   0 (default) picks a scale from the annotation text height, so the pattern reads at the drawing's scale.
+
+Pattern Rotation
+:   Rotation of the pattern in degrees, for example to line paving up with a building.
 
 ## Results
 

@@ -37,6 +37,12 @@ internal static class TerrainBuildSnapshotBuilder
                 roles.Appearance(role).HatchPatternName, HatchPatternService.DefaultCutPatternName);
         }
 
+        foreach (CollageZoneDefinition zone in terrain.Zones)
+        {
+            if (zone.DrawHatch && terrain.ShowZoneHatches)
+                yield return HatchPatternService.ResolvePatternName(zone.HatchPatternName, HatchPatternService.SolidPatternName);
+        }
+
         foreach (AnnotationDefinition annotation in terrain.Annotations)
         {
             if (annotation is not TerrainSectionAnnotationDefinitionBase section)

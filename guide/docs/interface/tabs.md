@@ -50,7 +50,7 @@ Object cards are shown in the order you added them. They cannot be dragged to re
 The button is **Add Zone**, and unlike the other Add buttons it opens a short menu rather than a
 searchable list:
 
-- **Add Zone** adds a blank zone.
+- **Blank Zone** adds an empty zone.
 - **From Layers...** opens a layer picker and makes one zone per layer you choose.
 - **From Selected Layers** makes one zone per layer currently selected in Rhino's Layers panel.
 

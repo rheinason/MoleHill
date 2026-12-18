@@ -117,39 +117,110 @@ internal sealed partial class TerrainBuildService
         // of faces and a scene has many zones.
         FaceOwnerGroups faceGroups = FaceOwnerGroups.Build(result.FaceAreaIndex, result.FaceCount, result.AreaCount);
         var zoneRemap = new SubMeshVertexRemap(result.VertexCount);
-        for (int i = 0; i < entries.Count; i++)
+        foreach (ZoneOutputGroup group in GroupZoneOutputs(entries))
         {
-            ReadOnlySpan<int> entryFaces = faceGroups.Faces(i);
-            if (entryFaces.Length == 0)
+            CollageZoneDefinition zone = group.Zone;
+            ZoneOutputLayers layers = ResolveZoneOutputLayers(snapshot, zone, group.InputLayerPath);
+            if (group.EntryIndices.All(index => faceGroups.Faces(index).Length == 0))
                 continue;
 
-            var subMesh = RhinoGeometryConversions.BuildSubMesh(result, entryFaces, zoneRemap);
-            if (subMesh.Faces.Count == 0)
-                continue;
-
-            var zone = entries[i].Zone;
-            zoneOutputCounts.TryGetValue(zone.ZoneId, out int currentCount);
-            currentCount++;
-            zoneOutputCounts[zone.ZoneId] = currentCount;
-
-            string outputName = currentCount == 1 ? zone.Name : $"{zone.Name} {currentCount}";
-            build.ZoneObjects.Add(new GeneratedRhinoObject
+            RhinoMesh? joined = null;
+            if (zone.SplitToSeparateMesh)
             {
-                Role = LayerRole.Zones,
-                ZoneId = zone.ZoneId,
-                Geometry = subMesh,
-                Name = outputName,
-                ColorArgb = zone.UseColorOverride ? zone.ColorArgb : null,
-                LayerPath = snapshot.LayerRoles.Path(LayerRole.Zones, entries[i].InputLayerPath),
-                SourceLayerPath = entries[i].InputLayerPath,
-                MaterialName = null
-            });
-            if (!zoneMeshes.TryGetValue(zone.ZoneId, out List<RhinoMesh>? meshes))
-            {
-                meshes = new List<RhinoMesh>();
-                zoneMeshes[zone.ZoneId] = meshes;
+                foreach (int entryIndex in group.EntryIndices)
+                {
+                    ReadOnlySpan<int> entryFaces = faceGroups.Faces(entryIndex);
+                    if (entryFaces.Length > 0)
+                        AddZoneMesh(RhinoGeometryConversions.BuildSubMesh(result, entryFaces, zoneRemap));
+                }
             }
-            meshes.Add(subMesh);
+            else
+            {
+                joined = BuildGroupSubMesh(result, faceGroups, group, zoneRemap);
+                AddZoneMesh(joined);
+            }
+
+            // The tab's Hatches switch stops hatches being built, not just shown: they can be the stage's
+            // most expensive output.
+            bool drawHatch = zone.DrawHatch && terrain.ShowZoneHatches;
+            if (!zone.DrawOutline && !drawHatch)
+                continue;
+
+            // The outline of the whole group, not of each piece: two touching boundaries of one zone are
+            // one area on the drawing, with no line between them.
+            RhinoMesh? drawingMesh = joined ?? BuildGroupSubMesh(result, faceGroups, group, zoneRemap);
+            if (drawingMesh == null || drawingMesh.Faces.Count == 0)
+                continue;
+
+            Polyline[] loops = drawingMesh.GetNakedEdges() ?? Array.Empty<Polyline>();
+            if (zone.DrawOutline)
+            {
+                foreach (Polyline loop in loops.Where(loop => loop.Count >= 2))
+                {
+                    build.ZoneObjects.Add(new GeneratedRhinoObject
+                    {
+                        Role = LayerRole.ZoneOutlines,
+                        ZoneId = zone.ZoneId,
+                        Geometry = new PolylineCurve(loop),
+                        Name = $"{zone.Name} outline",
+                        AppearanceSource = GeneratedAppearanceSource.Layer,
+                        LayerPath = layers.Outlines
+                    });
+                }
+            }
+
+            if (drawHatch)
+            {
+                // Just above the zone's own top: the preview draws the terrain and zone meshes shaded in
+                // every display mode, so anything lower is hidden under them in Top view. Found live: a
+                // hatch at the terrain's lowest point could not be seen at all.
+                double planZ = drawingMesh.GetBoundingBox(accurate: false).Max.Z + HatchLift(snapshot);
+                foreach (Hatch hatch in CreateZoneHatches(snapshot, zone, loops, planZ, tolerance))
+                {
+                    build.ZoneObjects.Add(new GeneratedRhinoObject
+                    {
+                        Role = LayerRole.ZoneHatches,
+                        ZoneId = zone.ZoneId,
+                        Geometry = hatch,
+                        Name = $"{zone.Name} hatch",
+                        ColorArgb = zone.UseColorOverride ? zone.ColorArgb : null,
+                        LayerPath = layers.Hatches,
+                        SourceLayerPath = layers.ColorSource
+                    });
+                }
+            }
+
+            if (!ReferenceEquals(drawingMesh, joined))
+                drawingMesh.Dispose();
+
+            void AddZoneMesh(RhinoMesh subMesh)
+            {
+                if (subMesh.Faces.Count == 0)
+                    return;
+
+                zoneOutputCounts.TryGetValue(zone.ZoneId, out int currentCount);
+                currentCount++;
+                zoneOutputCounts[zone.ZoneId] = currentCount;
+
+                string outputName = currentCount == 1 ? zone.Name : $"{zone.Name} {currentCount}";
+                build.ZoneObjects.Add(new GeneratedRhinoObject
+                {
+                    Role = LayerRole.Zones,
+                    ZoneId = zone.ZoneId,
+                    Geometry = subMesh,
+                    Name = outputName,
+                    ColorArgb = zone.UseColorOverride ? zone.ColorArgb : null,
+                    LayerPath = layers.Meshes,
+                    SourceLayerPath = layers.ColorSource,
+                    MaterialName = string.IsNullOrWhiteSpace(zone.MaterialName) ? null : zone.MaterialName!.Trim()
+                });
+                if (!zoneMeshes.TryGetValue(zone.ZoneId, out List<RhinoMesh>? meshes))
+                {
+                    meshes = new List<RhinoMesh>();
+                    zoneMeshes[zone.ZoneId] = meshes;
+                }
+                meshes.Add(subMesh);
+            }
         }
 
         TimeSpan meshesElapsed = outputTimer.Elapsed;
@@ -425,6 +496,120 @@ internal sealed partial class TerrainBuildService
     {
         var bbox = curve.GetBoundingBox(true);
         return (bbox.Min.Z + bbox.Max.Z) * 0.5;
+    }
+
+    /// <summary>The pieces of one zone that share an input layer, in priority order.</summary>
+    private sealed record ZoneOutputGroup(CollageZoneDefinition Zone, string? InputLayerPath, List<int> EntryIndices);
+
+    /// <summary>Where a zone group's output goes. <see cref="ColorSource"/> is the layer the zone takes its
+    /// colour from when it has no override: the output layer the user picked, else the input layer.</summary>
+    private readonly record struct ZoneOutputLayers(string Meshes, string Outlines, string Hatches, string? ColorSource);
+
+    private static List<ZoneOutputGroup> GroupZoneOutputs(List<ZoneBoundaryEntry> entries)
+    {
+        var groups = new List<ZoneOutputGroup>();
+        var byKey = new Dictionary<(Guid ZoneId, string Layer), ZoneOutputGroup>();
+        for (int i = 0; i < entries.Count; i++)
+        {
+            ZoneBoundaryEntry entry = entries[i];
+            var key = (entry.Zone.ZoneId, entry.InputLayerPath ?? string.Empty);
+            if (!byKey.TryGetValue(key, out ZoneOutputGroup? group))
+            {
+                group = new ZoneOutputGroup(entry.Zone, entry.InputLayerPath, new List<int>());
+                byKey[key] = group;
+                groups.Add(group);
+            }
+
+            group.EntryIndices.Add(i);
+        }
+
+        return groups;
+    }
+
+    /// <summary>
+    /// A picked output layer takes the meshes only. Outlines and hatches stay on their own roles, still
+    /// mirroring the input layer, because a plan drawing is styled by its own layers.
+    /// </summary>
+    private static ZoneOutputLayers ResolveZoneOutputLayers(
+        TerrainBuildSnapshot snapshot,
+        CollageZoneDefinition zone,
+        string? inputLayerPath)
+    {
+        string? picked = string.IsNullOrWhiteSpace(zone.LayerName) ? null : zone.LayerName!.Trim();
+        return new ZoneOutputLayers(
+            picked ?? snapshot.LayerRoles.Path(LayerRole.Zones, inputLayerPath),
+            snapshot.LayerRoles.Path(LayerRole.ZoneOutlines, inputLayerPath),
+            snapshot.LayerRoles.Path(LayerRole.ZoneHatches, inputLayerPath),
+            picked ?? inputLayerPath);
+    }
+
+    private static RhinoMesh BuildGroupSubMesh(
+        MeshAreaSplitter.SplitResult result,
+        FaceOwnerGroups faceGroups,
+        ZoneOutputGroup group,
+        SubMeshVertexRemap remap)
+    {
+        if (group.EntryIndices.Count == 1)
+            return RhinoGeometryConversions.BuildSubMesh(result, faceGroups.Faces(group.EntryIndices[0]), remap);
+
+        int total = group.EntryIndices.Sum(index => faceGroups.Faces(index).Length);
+        var faces = new int[total];
+        int offset = 0;
+        foreach (int index in group.EntryIndices)
+        {
+            ReadOnlySpan<int> entryFaces = faceGroups.Faces(index);
+            entryFaces.CopyTo(faces.AsSpan(offset));
+            offset += entryFaces.Length;
+        }
+
+        return RhinoGeometryConversions.BuildSubMesh(result, faces, remap);
+    }
+
+    /// <summary>How far above its zone's highest point a hatch sits: clear of the mesh in the depth
+    /// buffer, small enough to read as lying on the zone.</summary>
+    private static double HatchLift(TerrainBuildSnapshot snapshot) =>
+        Math.Max(snapshot.ModelAbsoluteTolerance * 10.0, 1e-3);
+
+    /// <summary>
+    /// Flat hatches of a zone's area at <paramref name="planZ"/>: its naked-edge loops moved to one plane.
+    /// Hatch.Create nests them, so a hole in the zone stays a hole in the hatch.
+    /// </summary>
+    private static IEnumerable<Hatch> CreateZoneHatches(
+        TerrainBuildSnapshot snapshot,
+        CollageZoneDefinition zone,
+        IReadOnlyList<Polyline> loops,
+        double planZ,
+        double tolerance)
+    {
+        var curves = new List<Curve>();
+        foreach (Polyline loop in loops)
+        {
+            if (!loop.IsClosed || loop.Count < 4)
+                continue;
+
+            var flat = new Polyline(loop.Count);
+            foreach (Point3d point in loop)
+                flat.Add(point.X, point.Y, planZ);
+            curves.Add(new PolylineCurve(flat));
+        }
+
+        if (curves.Count == 0)
+            return Array.Empty<Hatch>();
+
+        string fallback = HatchPatternService.SolidPatternName;
+        int patternIndex = snapshot.HatchPatterns.ResolveIndex(zone.HatchPatternName, fallback);
+        double scale = snapshot.HatchPatterns.ResolveScale(
+            zone.HatchPatternName, fallback, zone.HatchScale, snapshot.AnnotationStyle.TextHeight);
+        Hatch[]? hatches = Hatch.Create(
+            curves,
+            Math.Max(patternIndex, 0),
+            global::Rhino.RhinoMath.ToRadians(zone.HatchRotationDegrees),
+            scale > 0.0 ? scale : 1.0,
+            Math.Max(tolerance, global::Rhino.RhinoMath.ZeroTolerance));
+        foreach (Curve curve in curves)
+            curve.Dispose();
+
+        return hatches?.Where(hatch => hatch != null).ToArray() ?? Array.Empty<Hatch>();
     }
 
     private static Curve CreateRegionBoundaryCurve(ZoneBoundaryEntry entry)

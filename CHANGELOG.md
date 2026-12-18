@@ -3,6 +3,20 @@
 Released through Rhino's Package Manager (Yak) as `MoleHill`. Versions before 1.0.0 were
 beta prereleases. Earlier versions are recorded only in the git history.
 
+## Unreleased
+
+**Zones**
+- A zone can carry a **Material** (any render material in the document, shown in Rendered views and kept
+  when baked) and send its meshes to a picked **Layer**. Both are under a new **Output** section.
+- **Mesh per boundary** now works: turn it off to join a zone's areas on one layer into one mesh.
+- **Plan Drawing**: a zone can draw its **Outline** as curves on the terrain, and a flat **Hatch** in its
+  colour with a chosen pattern, scale and rotation. They go on the terrain's `Zones::Outlines` and
+  `Zones::Hatches` layers, and stay visible when the tab's view switch hides the zone meshes. The tab's
+  **Hatches** switch stops every zone hatch being built, for faster rebuilds while you work.
+- New zones no longer draw black. A zone whose layer has no usable colour (none, or a new black layer)
+  starts with a colour from a palette of landscape colours.
+- The Add Zone menu's first item is **Blank Zone**, and the swatch's revert button is **Use Layer Color**.
+
 ## 1.8.0 — 2026-12-18
 
 The first stable release since 1.6.0. It contains everything from the 1.7.0–1.7.4 betas below; their

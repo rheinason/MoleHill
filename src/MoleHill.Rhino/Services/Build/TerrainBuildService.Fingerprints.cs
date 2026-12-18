@@ -100,6 +100,12 @@ internal sealed partial class TerrainBuildService
             builder.Add(ComputeZoneGradePathFingerprint(snapshot, terrain, zone));
         }
 
+        // Output layers come from the role table, and an automatic hatch scale from the annotation text height.
+        builder.Add(snapshot.LayerRoles.Fingerprint);
+        builder.Add(terrain.ShowZoneHatches);
+        if (terrain.ShowZoneHatches && terrain.Zones.Any(zone => zone.IsEnabled && zone.DrawHatch))
+            builder.Add(snapshot.AnnotationStyle.TextHeight);
+
         // Zone quantities fold in the enabled Earthworks analysis (see BuildTerrainZones), so
         // enabling it or repointing its reference has to invalidate the cached zone summaries. No
         // reference set is the normal case too — it estimates against the base mesh, already folded in
