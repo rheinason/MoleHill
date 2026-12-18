@@ -24,6 +24,9 @@ public sealed partial class MoleHillPanel
         public string EnableHelp { get; init; } = "Enable or disable this card without deleting it.";
         public required Action<bool> SetEnabled { get; init; }
 
+        /// <summary>False for a card with nothing to switch off (a library entry such as a build-up).</summary>
+        public bool HasEnable { get; init; } = true;
+
         /// <summary>The card's type ("Retaining Wall"), which leads the second line in both states.</summary>
         public required string TypeName { get; init; }
         public required Control TypeIcon { get; init; }
@@ -60,7 +63,7 @@ public sealed partial class MoleHillPanel
     {
         bool collapsed = spec.Stack.IsCollapsed(spec.Id);
 
-        var enabled = new CheckBox { Checked = spec.IsEnabled };
+        var enabled = new CheckBox { Checked = spec.IsEnabled, Visible = spec.HasEnable };
         ApplyHelp(enabled, spec.EnableHelp);
         enabled.CheckedChanged += (_, _) => spec.SetEnabled(enabled.Checked == true);
 

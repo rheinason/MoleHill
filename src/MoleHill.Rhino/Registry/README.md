@@ -142,10 +142,13 @@ Other pieces in this folder:
   its colour is data or drafting. The shipped layer template is generated from it. See
   `docs/architecture.md` → "Output layer roles".
 - `ZoneParameterCatalog.cs` — the zone card's rows (Zone Area, Priority by elevation, **Output**: Layer,
-  Material, Mesh per boundary; **Plan Drawing**: Outline, Hatch and its pattern rows). Zones are one type,
+  Material, Build-up, Mesh per boundary; **Plan Drawing**: Outline, Hatch and its pattern rows). Zones are one type,
   not a family, so they have no descriptor registry, but their card is built from declared rows like every
   other. Its option lists (layers, materials, hatch patterns) each have a pure overload the tests call,
   because the document-reading one needs Rhino's native runtime.
+- `BuildUpParameterCatalog.cs` — a build-up layer's rows (Name, Thickness, Material, Section Pattern,
+  Section Colour) and the build-up's one-line description. The build-up cards are document cards, drawn at
+  the foot of the Zones tab by `UI/MoleHillPanel.BuildUps.cs`.
 - `GeometryInputParameterCatalog.cs` — the boundary-peel rows (`Enabled`, `Max Edge`, `Max Angle`,
   `Slope Limit`) shared by Triangulate and Add Geometry, declared once the way `ObjectParameterCatalog`
   declares the shared object rows. The catalog opens its own closed "Peel Border" section; the rows were hand-written until the

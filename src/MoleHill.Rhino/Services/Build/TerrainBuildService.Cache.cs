@@ -127,6 +127,7 @@ internal sealed partial class TerrainBuildService
             ZoneObjects = source.ZoneObjects,
             TerrainRegions = source.TerrainRegions.Select(region => region.Duplicate()).ToList(),
             ZoneAnalysisOutput = TerrainRuntimeCacheCloner.CloneZoneAnalyses(source.ZoneAnalysisOutput),
+            FormationEarthworks = source.FormationEarthworks.ToList(),
             AuxiliaryObjects = source.AuxiliaryObjects,
             MarkerObjects = source.MarkerObjects,
             ScatterObjects = source.ScatterObjects,

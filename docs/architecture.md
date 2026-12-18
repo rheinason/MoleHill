@@ -581,6 +581,23 @@ view switch (`ShowZoneMeshes`) hides only the zone meshes (`TerrainDisplayState.
 plan drawing stays on the whole terrain. `TerrainDefinition.ShowZoneHatches` (the tab's **Hatches**
 switch) is the exception among the Show flags: it is a build input, in the zones fingerprint, and off skips
 hatch construction entirely, because hatches can be the stage's most expensive output.
+
+**Build-ups** (B35 step 4) are a document-level library, not terrain state: `BuildUpDefinition` (named,
+layers top first, each `BuildUpLayer` a `[ModelLength]` thickness, material and section hatch). The library
+is saved by `TerrainDocumentStore` as its own `doc.Strings` entry beside the terrains
+(`BuildUpLibrarySerializer`, versioned, a newer version refused rather than read), is in every undo record
+(`TerrainUndoSnapshot.BuildUpsJson`), and is scaled with the terrains on a unit change. A zone references
+one by `BuildUpId`; `TerrainController.MutateBuildUps` edits the library and rebuilds only the terrains
+whose zones use a changed build-up. The build snapshot carries deep copies of the build-ups enabled zones
+use (`TerrainBuildSnapshotBuilder.CaptureUsedBuildUps`), and the zones fingerprint folds them in. Thickness
+is vertical, so a zone's formation is its own mesh translated down (`LayerRole.ZoneFormation`), and the
+whole-terrain formation for Earthworks is built per split face with vertices duplicated per depth, so it
+steps vertically at seams (`BuildFormationArrays`). That figure is measured in the zone stage and applied
+to the Earthworks summary afterwards as a patched clone (`ApplyFormationEarthworks`), never to the cached
+summary, when the card's `MeasureTo` is `Formation`. **Zones therefore run before analyses and
+annotations**: sections slice the zone meshes along their cut to draw each layer as a hatched band
+(`TerrainAnalysisAnnotationBuilder.BuildUps.cs`, `LayerRole.SectionsBuildUps`, coloured per layer), and a
+section's fingerprint includes the zone stage's when the document has build-ups.
 Rhino's zone stage reads closed curves, horizontal planar surfaces and hatches; a surface or hatch
 zones by its outer loops only. It orders boundaries through Core `ZonePriorityResolver` using stack position, source
 order, and optional input elevation. Stack-priority zones separate elevation-sorted runs; this makes
@@ -1191,7 +1208,7 @@ holding the shared helpers (`.Tin`, `.MeshConstraints`, `.Grading`, `.Cache`, `.
 non-modifier stages (`.Zones`, `.Analysis`, `.Objects`, `.Scatter`, `.Report`). Each modifier's build step is its
 own `Services/Build/Stages/XxxStage` static class (`Run(ModifierBuildContext)`, called from the descriptor's
 `RunBuildStage`); stages call shared helpers as `TerrainBuildService.X`. Order: TIN → modifiers (smooth/remesh/sculpt/displace/grade
-pad/grade path/grade line/project-to/simplify) → analyses → annotations → zones → markers → object placements → scatter → report tables. **The generated-output
+pad/grade path/grade line/project-to/simplify) → zones → analyses → annotations (Earthworks to formation applied after) → markers → object placements → scatter → report tables. **The generated-output
 stages run only in `TerrainBuildMode.Final` and are fingerprint-cached**. Analyses and annotations are each
 cached independently by id; zones, markers, objects, and scatter retain stage-level entries. Both families
 run through one `RunStage` local function in `.Analysis.cs` — the stage scaffolding (enabled check,

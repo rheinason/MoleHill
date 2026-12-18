@@ -88,7 +88,8 @@ internal sealed partial class TerrainBuildService
                 fallbackBaseMesh,
                 currentMesh,
                 baseMeshFingerprint,
-                currentMeshFingerprint);
+                currentMeshFingerprint,
+                build.ZoneStageFingerprint);
             var analysisTimer = Stopwatch.StartNew();
             if (runtimeCache.StageEntries.TryGetValue(stageKey, out StageCacheEntry? cachedEntry) &&
                 cachedEntry.PreResolutionFingerprint == fingerprint)

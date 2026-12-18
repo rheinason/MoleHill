@@ -37,7 +37,11 @@ internal static partial class TerrainAnalysisAnnotationBuilder
         double AxisBottom,
         double AxisTop,
         double Below,
-        double Above);
+        double Above)
+    {
+        /// <summary>The build-up bands under the zones this cut crosses; empty without build-ups.</summary>
+        public IReadOnlyList<SectionBuildUpBand> BuildUpBands { get; init; } = Array.Empty<SectionBuildUpBand>();
+    }
 
     /// <summary>
     /// Measures a section before it is placed. Existing ground counts towards the range: under a fill it is
@@ -51,7 +55,8 @@ internal static partial class TerrainAnalysisAnnotationBuilder
         bool showElevationGrid,
         bool showStationLabels,
         double textHeight,
-        double verticalScale)
+        double verticalScale,
+        IReadOnlyList<SectionBuildUpBand>? buildUpBands = null)
     {
         double minimum = profiles.Min(profile => profile.Slice.MinimumElevation);
         double maximum = profiles.Max(profile => profile.Slice.MaximumElevation);
@@ -60,6 +65,11 @@ internal static partial class TerrainAnalysisAnnotationBuilder
             minimum = Math.Min(minimum, existingGround.MinimumElevation);
             maximum = Math.Max(maximum, existingGround.MaximumElevation);
         }
+
+        // The deepest build-up layer is the lowest thing drawn where a zone has one.
+        buildUpBands ??= Array.Empty<SectionBuildUpBand>();
+        foreach (SectionBuildUpBand buildUpBand in buildUpBands)
+            minimum = Math.Min(minimum, buildUpBand.Points.Min(point => point.Bottom));
 
         double spacing = SectionLayoutHelper.ResolveElevationGridSpacing(minimum, maximum, requestedGridInterval);
         bool snaps = spacing > 0.0 && (showElevationGrid || analysis.ShowElevationLabels);
@@ -79,7 +89,10 @@ internal static partial class TerrainAnalysisAnnotationBuilder
             axisBottom,
             axisTop,
             ((minimum - axisBottom) * verticalScale) + band,
-            (axisTop - minimum) * verticalScale);
+            (axisTop - minimum) * verticalScale)
+        {
+            BuildUpBands = buildUpBands
+        };
     }
 
     /// <summary>
@@ -153,11 +166,13 @@ internal static partial class TerrainAnalysisAnnotationBuilder
             if (profiles.Count == 0 || profiles[0].Slice.IsEmpty)
                 continue;
 
+            SectionCutGeometry cutGeometry = SectionCutGeometry.AlongPolyline(cutVertices);
             TerrainSectionResult? existing = ResolveExistingGround(
-                snapshot, SectionCutGeometry.AlongPolyline(cutVertices), analysis, profiles, tolerance, build, baseMesh, referenceMesh);
+                snapshot, cutGeometry, analysis, profiles, tolerance, build, baseMesh, referenceMesh);
             SectionFrame frame = MeasureSection(
                 analysis, profiles, existing, analysis.ElevationGridInterval, analysis.ShowElevationGrid,
-                analysis.ShowStationLabels, textHeight, verticalScale);
+                analysis.ShowStationLabels, textHeight, verticalScale,
+                SliceBuildUpBands(snapshot, build, cutGeometry, tolerance));
             sections.Add((profiles, cutVertices, existing, frame));
             availableTerrainCount = Math.Max(availableTerrainCount, profiles.Count);
             maxStation = Math.Max(maxStation, profiles.Max(profile => profile.Slice.TotalStationLength));
@@ -281,11 +296,13 @@ internal static partial class TerrainAnalysisAnnotationBuilder
                 if (profiles.Count == 0 || profiles[0].Slice.IsEmpty)
                     continue;
 
+                SectionCutGeometry cutGeometry = SectionCutGeometry.AlongPolyline(cut);
                 TerrainSectionResult? existing = ResolveExistingGround(
-                    snapshot, SectionCutGeometry.AlongPolyline(cut), analysis, profiles, tolerance, build, baseMesh, referenceMesh);
+                    snapshot, cutGeometry, analysis, profiles, tolerance, build, baseMesh, referenceMesh);
                 SectionFrame frame = MeasureSection(
                     analysis, profiles, existing, analysis.ElevationGridInterval, analysis.ShowElevationGrid,
-                    analysis.LabelStations, textHeight, verticalScale);
+                    analysis.LabelStations, textHeight, verticalScale,
+                    SliceBuildUpBands(snapshot, build, cutGeometry, tolerance));
                 slices.Add((
                     alignment.GetLength(new Interval(alignment.Domain.T0, station.Parameter)),
                     profiles,
@@ -423,11 +440,13 @@ internal static partial class TerrainAnalysisAnnotationBuilder
             if (profiles.Count == 0 || profiles[0].Slice.IsEmpty)
                 continue;
 
+            SectionCutGeometry cutGeometry = SectionCutGeometry.AlongCurve(curve, sampleInterval);
             TerrainSectionResult? existing = ResolveExistingGround(
-                snapshot, SectionCutGeometry.AlongCurve(curve, sampleInterval), analysis, profiles, tolerance, build, baseMesh, referenceMesh);
+                snapshot, cutGeometry, analysis, profiles, tolerance, build, baseMesh, referenceMesh);
             SectionFrame frame = MeasureSection(
                 analysis, profiles, existing, analysis.ElevationGridInterval, analysis.ShowElevationGrid,
-                analysis.ShowStationLabels, textHeight, verticalScale);
+                analysis.ShowStationLabels, textHeight, verticalScale,
+                SliceBuildUpBands(snapshot, build, cutGeometry, tolerance));
             sections.Add((curve, profiles, existing, frame));
             availableTerrainCount = Math.Max(availableTerrainCount, profiles.Count);
         }
@@ -784,6 +803,10 @@ internal static partial class TerrainAnalysisAnnotationBuilder
                     fillRegions++;
             }
         }
+
+        emitted += EmitBuildUpBands(
+            analysis, build, frame.BuildUpBands, cellPlane, horizontalScale, verticalScale, baseElevation,
+            textHeight, layerRoles, hatchPatterns, sectionLabel, comparisonTolerance);
 
         // Existing ground, drawn from whatever the cut/fill comparison measured against. It is context:
         // a light line the proposed profile is read against. Without it the original ground is only ever

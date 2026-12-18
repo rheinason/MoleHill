@@ -53,6 +53,9 @@ internal sealed partial class TerrainBuildService
                 build.Diagnostics.Add($"Zone '{zone.Name}' has no valid closed curves, hatches or horizontal planar surfaces.");
             }
 
+            if (zone.BuildUpId is Guid buildUpId && !snapshot.BuildUps.ContainsKey(buildUpId))
+                build.Diagnostics.Add($"Zone '{zone.Name}' uses a build-up this document no longer has, so it is built without one.");
+
             entries.AddRange(zoneEntries);
         }
         resolveTimer.Stop();
@@ -143,7 +146,8 @@ internal sealed partial class TerrainBuildService
             // The tab's Hatches switch stops hatches being built, not just shown: they can be the stage's
             // most expensive output.
             bool drawHatch = zone.DrawHatch && terrain.ShowZoneHatches;
-            if (!zone.DrawOutline && !drawHatch)
+            BuildUpDefinition? buildUp = snapshot.ResolveBuildUp(zone);
+            if (!zone.DrawOutline && !drawHatch && buildUp == null)
                 continue;
 
             // The outline of the whole group, not of each piece: two touching boundaries of one zone are
@@ -188,6 +192,23 @@ internal sealed partial class TerrainBuildService
                         SourceLayerPath = layers.ColorSource
                     });
                 }
+            }
+
+            if (buildUp != null)
+            {
+                // The build-up's underside, straight down in Z: thickness is vertical, so the formation is the
+                // finished surface moved down, and a step to a neighbouring zone's formation is vertical.
+                RhinoMesh formation = drawingMesh.DuplicateMesh();
+                formation.Translate(0.0, 0.0, -buildUp.TotalThickness);
+                build.ZoneObjects.Add(new GeneratedRhinoObject
+                {
+                    Role = LayerRole.ZoneFormation,
+                    ZoneId = zone.ZoneId,
+                    Geometry = formation,
+                    Name = $"{zone.Name} formation",
+                    AppearanceSource = GeneratedAppearanceSource.Layer,
+                    LayerPath = layers.Formation
+                });
             }
 
             if (!ReferenceEquals(drawingMesh, joined))
@@ -239,13 +260,24 @@ internal sealed partial class TerrainBuildService
             ZoneAnalysisSummary summary = ZoneAnalysisCalculator.Summarize(
                 zone.ZoneId,
                 meshes ?? new List<RhinoMesh>());
+            BuildUpDefinition? buildUp = snapshot.ResolveBuildUp(zone);
+            if (buildUp != null)
+                DescribeBuildUp(summary, buildUp);
 
+            bool toFormation = buildUp != null && earthwork?.MeasureTo == EarthworkSurface.Formation;
             if (earthwork != null && meshes is { Count: > 0 })
             {
+                summary.EarthworkMeasuredToFormation = toFormation;
                 foreach (RhinoMesh zoneMesh in meshes)
                 {
                     if (!RhinoGeometryConversions.TryExtractMeshData(zoneMesh, out double[] zoneVertices, out _, out int[] zoneFaces, out _, out _))
                         continue;
+
+                    // One zone has one depth, so its formation is its own mesh moved down. Lowered on a copy:
+                    // the extracted arrays are the mesh's cache, and lowering them in place made every later
+                    // reader of this zone mesh (sections drawing the build-up) see its formation instead.
+                    if (toFormation)
+                        zoneVertices = LoweredCopy(zoneVertices, buildUp!.TotalThickness);
 
                     ReferenceComparisonStats stats = ComputeReferenceComparisonStats(
                         snapshot,
@@ -267,6 +299,13 @@ internal sealed partial class TerrainBuildService
             }
 
             build.ZoneAnalysisResults.Add(summary);
+        }
+
+        if (earthwork?.MeasureTo == EarthworkSurface.Formation &&
+            MeasureFormationEarthwork(snapshot, mesh, result, entries, earthwork, build, comparisonCache, projectionCache, shouldCancel)
+                is { } formationEarthwork)
+        {
+            build.FormationEarthworks.Add(formationEarthwork);
         }
         outputTimer.Stop();
         totalTimer.Stop();
@@ -503,7 +542,117 @@ internal sealed partial class TerrainBuildService
 
     /// <summary>Where a zone group's output goes. <see cref="ColorSource"/> is the layer the zone takes its
     /// colour from when it has no override: the output layer the user picked, else the input layer.</summary>
-    private readonly record struct ZoneOutputLayers(string Meshes, string Outlines, string Hatches, string? ColorSource);
+    private readonly record struct ZoneOutputLayers(string Meshes, string Outlines, string Hatches, string Formation, string? ColorSource);
+
+    /// <summary>Each layer's quantity is its plan area times its thickness: exact, because thickness is
+    /// measured straight down.</summary>
+    private static void DescribeBuildUp(ZoneAnalysisSummary summary, BuildUpDefinition buildUp)
+    {
+        summary.BuildUpName = buildUp.Name;
+        summary.FormationDepth = buildUp.TotalThickness;
+        foreach (BuildUpLayer layer in buildUp.Layers.Where(layer => layer.EffectiveThickness > 0.0))
+        {
+            summary.BuildUpLayers.Add(new ZoneBuildUpLayerQuantity(
+                layer.Name,
+                string.IsNullOrWhiteSpace(layer.MaterialName) ? null : layer.MaterialName,
+                layer.EffectiveThickness,
+                summary.PlanArea * layer.EffectiveThickness));
+        }
+    }
+
+    private static double[] LoweredCopy(double[] xyz, double depth)
+    {
+        var lowered = (double[])xyz.Clone();
+        for (int i = 2; i < lowered.Length; i += 3)
+            lowered[i] -= depth;
+        return lowered;
+    }
+
+    /// <summary>
+    /// The terrain-wide Earthworks figure at formation level: the split terrain with every zone face moved
+    /// down by its zone's build-up, measured against the Earthworks reference. Only the zone stage can do
+    /// this, because only the split knows which ground each zone owns. Null when no zone has a build-up, so
+    /// the analysis keeps its own finished-surface figure.
+    /// </summary>
+    private static FormationEarthwork? MeasureFormationEarthwork(
+        TerrainBuildSnapshot snapshot,
+        RhinoMesh mesh,
+        MeshAreaSplitter.SplitResult result,
+        List<ZoneBoundaryEntry> entries,
+        EarthworkAnalysisDefinition earthwork,
+        TerrainBuildResult build,
+        Dictionary<ReferenceComparisonCacheKey, ReferenceComparisonStats> comparisonCache,
+        Dictionary<ReferenceProjectionCacheKey, ReferenceProjectionContext> projectionCache,
+        Func<bool>? shouldCancel)
+    {
+        var depthByEntry = new double[entries.Count];
+        bool any = false;
+        for (int i = 0; i < entries.Count; i++)
+        {
+            depthByEntry[i] = snapshot.ResolveBuildUp(entries[i].Zone)?.TotalThickness ?? 0.0;
+            any |= depthByEntry[i] > 0.0;
+        }
+
+        if (!any)
+            return null;
+
+        (double[] vertices, int[] faces) = BuildFormationArrays(result, depthByEntry);
+        ReferenceComparisonStats stats = ComputeReferenceComparisonStats(
+            snapshot,
+            build.BaseMesh ?? mesh,
+            vertices,
+            faces,
+            earthwork.Reference,
+            earthwork.Boundary,
+            build,
+            comparisonCache,
+            projectionCache,
+            shouldCancel,
+            earthwork.ReferenceTerrainId);
+        return new FormationEarthwork(earthwork.Id, stats.CutVolume, stats.FillVolume, stats.IsEstimated);
+    }
+
+    /// <summary>
+    /// The split terrain with each face lowered by its owner's depth. A vertex shared by faces at different
+    /// depths is duplicated per depth, which leaves a vertical gap at a seam rather than a slope; the volume
+    /// is measured face by face in plan, so the gap adds nothing.
+    /// </summary>
+    internal static (double[] Vertices, int[] Faces) BuildFormationArrays(MeshAreaSplitter.SplitResult result, double[] depthByArea)
+    {
+        var vertices = new List<double>(result.VertexCount * 3);
+        for (int i = 0; i < result.VertexCount * 3; i++)
+            vertices.Add(result.Vertices[i]);
+
+        var lowered = new Dictionary<(int Vertex, double Depth), int>();
+        var faces = new int[result.FaceCount * 3];
+        for (int f = 0; f < result.FaceCount; f++)
+        {
+            int area = result.FaceAreaIndex[f];
+            double depth = area >= 0 && area < depthByArea.Length ? depthByArea[area] : 0.0;
+            for (int corner = 0; corner < 3; corner++)
+            {
+                int vertex = result.Faces[f * 3 + corner];
+                if (depth <= 0.0)
+                {
+                    faces[f * 3 + corner] = vertex;
+                    continue;
+                }
+
+                if (!lowered.TryGetValue((vertex, depth), out int copy))
+                {
+                    copy = vertices.Count / 3;
+                    vertices.Add(result.Vertices[vertex * 3]);
+                    vertices.Add(result.Vertices[vertex * 3 + 1]);
+                    vertices.Add(result.Vertices[vertex * 3 + 2] - depth);
+                    lowered[(vertex, depth)] = copy;
+                }
+
+                faces[f * 3 + corner] = copy;
+            }
+        }
+
+        return (vertices.ToArray(), faces);
+    }
 
     private static List<ZoneOutputGroup> GroupZoneOutputs(List<ZoneBoundaryEntry> entries)
     {
@@ -540,6 +689,7 @@ internal sealed partial class TerrainBuildService
             picked ?? snapshot.LayerRoles.Path(LayerRole.Zones, inputLayerPath),
             snapshot.LayerRoles.Path(LayerRole.ZoneOutlines, inputLayerPath),
             snapshot.LayerRoles.Path(LayerRole.ZoneHatches, inputLayerPath),
+            snapshot.LayerRoles.Path(LayerRole.ZoneFormation, inputLayerPath),
             picked ?? inputLayerPath);
     }
 

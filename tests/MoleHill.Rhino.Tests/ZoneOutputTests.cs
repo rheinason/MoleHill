@@ -263,13 +263,18 @@ public sealed class ZoneOutputTests
             curve => Assert.True(TerrainDisplayState.IsZoneOutputShown(fixture.Terrain, curve)));
     }
 
-    private sealed record Fixture(TerrainDefinition Terrain, TerrainBuildSnapshot Snapshot);
+    internal sealed record Fixture(TerrainDefinition Terrain, TerrainBuildSnapshot Snapshot);
 
     /// <summary>
     /// A 0.5-spaced point grid over [-4, 4]², sloping in X from Z = -1 to Z = 1, and one zone made of two
     /// touching 2 x 2 squares on layer Site::Lawn: [-2, 0] x [-1, 1] and [0, 2] x [-1, 1].
     /// </summary>
-    private static Fixture CreateFixture(Action<CollageZoneDefinition> configure)
+    /// <summary>A 0.5 grid over [-4, 4] sloping Z = x / 8, with one zone of two touching 2x2 squares on
+    /// "Site::Lawn". <paramref name="library"/> is the document's build-up library.</summary>
+    internal static Fixture CreateFixture(
+        Action<CollageZoneDefinition> configure,
+        IReadOnlyList<BuildUpDefinition>? library = null,
+        Action<TerrainDefinition, TerrainBuildSnapshotSources>? configureTerrain = null)
     {
         var triangulate = new TriangulateModifierDefinition
         {
@@ -288,11 +293,13 @@ public sealed class ZoneOutputTests
             Modifiers = new List<ModifierDefinition> { triangulate },
             Zones = new List<CollageZoneDefinition> { zone },
         };
+        configureTerrain?.Invoke(terrain, new TerrainBuildSnapshotSources());
         var snapshot = new TerrainBuildSnapshot
         {
             Terrain = terrain,
             ModelAbsoluteTolerance = 0.001,
             ModelUnitSystem = UnitSystem.Meters,
+            BuildUps = TerrainBuildSnapshotBuilder.CaptureUsedBuildUps(terrain, library ?? Array.Empty<BuildUpDefinition>()),
         };
 
         var points = new List<ResolvedSourceObject>();
@@ -313,6 +320,7 @@ public sealed class ZoneOutputTests
             Resolve(zone.Boundaries, Square(0.0, 2.0), "Site::Lawn", ref zoneFingerprint),
         };
         snapshot.SourceFingerprints[zone.Boundaries] = zoneFingerprint;
+        configureTerrain?.Invoke(terrain, new TerrainBuildSnapshotSources(snapshot));
 
         return new Fixture(terrain, snapshot);
     }
@@ -323,7 +331,19 @@ public sealed class ZoneOutputTests
         new Point3d(minX, 1.0, 0.0), new Point3d(minX, -1.0, 0.0),
     });
 
-    private static ResolvedSourceObject Resolve(SourceReferenceSet set, GeometryBase geometry, string? layerPath, ref ulong fingerprint)
+    /// <summary>Lets a test add source geometry for its own cards: null on the first call (before the
+    /// snapshot exists, to add cards), the snapshot on the second (to resolve their sources).</summary>
+    internal sealed record TerrainBuildSnapshotSources(TerrainBuildSnapshot? Snapshot = null)
+    {
+        public void Add(SourceReferenceSet set, GeometryBase geometry)
+        {
+            ulong fingerprint = 41;
+            Snapshot!.SourceObjects[set] = new List<ResolvedSourceObject> { Resolve(set, geometry, null, ref fingerprint) };
+            Snapshot.SourceFingerprints[set] = fingerprint;
+        }
+    }
+
+    internal static ResolvedSourceObject Resolve(SourceReferenceSet set, GeometryBase geometry, string? layerPath, ref ulong fingerprint)
     {
         Guid id = Guid.NewGuid();
         set.ObjectIds.Add(id);

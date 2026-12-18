@@ -15,6 +15,14 @@ internal static class ZoneParameterCatalog
     /// <summary>The choice key for "no picked layer" and "no material".</summary>
     public const string DefaultKey = "";
 
+    /// <summary>
+    /// The active document's build-up library. The panel sets this when it is created; the
+    /// default (no library) is what the managed tests see.
+    /// </summary>
+    internal static Func<IReadOnlyList<BuildUpDefinition>> BuildUpLibrary { get; set; } =
+        () => Array.Empty<BuildUpDefinition>();
+
+    // Declared before Rows, whose Build-up row reads it.
     public static IReadOnlyList<ZoneParam> Rows { get; } = new[]
     {
         ZoneParam.Sources(
@@ -52,6 +60,16 @@ internal static class ZoneParameterCatalog
             "The Rhino render material on the zone's meshes, shown in Rendered views and kept when baked. " +
             "Its texture mapping and scale are set in Rhino's material editor.",
             optionsFor: zone => MaterialOptions(zone.MaterialName)),
+        ZoneParam.Choice(
+            "buildUp",
+            "Build-up",
+            options: null,
+            zone => zone.BuildUpId?.ToString() ?? DefaultKey,
+            (zone, value) => zone.BuildUpId = Guid.TryParse(value, out Guid id) ? id : null,
+            "The layers under the zone's finished surface (paving, bedding, sub-base), from the document's " +
+            "Build-ups. The zone then draws its formation level, Earthworks can measure to it, and sections " +
+            "draw the layers.",
+            optionsFor: zone => BuildUpOptions(BuildUpLibrary(), zone.BuildUpId)),
         ZoneParam.Bool(
             "meshPerBoundary",
             "Mesh per boundary",
@@ -112,7 +130,21 @@ internal static class ZoneParameterCatalog
     private static string? DescribeOutput(CollageZoneDefinition zone) =>
         SummaryText.Join(
             string.IsNullOrWhiteSpace(zone.LayerName) ? null : AnalysisFormatting.GetLeafLayerName(zone.LayerName!),
-            string.IsNullOrWhiteSpace(zone.MaterialName) ? null : zone.MaterialName);
+            string.IsNullOrWhiteSpace(zone.MaterialName) ? null : zone.MaterialName,
+            zone.BuildUpId is Guid id ? BuildUpLibrary().FirstOrDefault(item => item.Id == id)?.Name : null);
+
+    /// <summary>"None", then every build-up by name. A deleted one the zone still names stays listed as
+    /// missing, so the row says what the zone asks for.</summary>
+    internal static IReadOnlyList<(string Key, string Label)> BuildUpOptions(
+        IReadOnlyList<BuildUpDefinition> library,
+        Guid? current)
+    {
+        var options = new List<(string Key, string Label)> { (DefaultKey, "None") };
+        options.AddRange(library.Select(item => (item.Id.ToString(), item.Name)));
+        if (current is Guid id && library.All(item => item.Id != id))
+            options.Add((id.ToString(), "Deleted build-up (missing)"));
+        return options;
+    }
 
     private static string? DescribePlanDrawing(CollageZoneDefinition zone) =>
         SummaryText.Join(
@@ -139,29 +171,35 @@ internal static class ZoneParameterCatalog
         return WithCurrent(options, current);
     }
 
-    private static IReadOnlyList<(string Key, string Label)> MaterialOptions(string? current)
+    internal static IReadOnlyList<(string Key, string Label)> MaterialOptions(
+        string? current,
+        string defaultLabel = "Layer material (default)")
     {
         var doc = RhinoDoc.ActiveDoc;
         return MaterialOptions(
             doc == null
                 ? Array.Empty<string>()
                 : doc.RenderMaterials.Select(material => material?.DisplayName ?? material?.Name ?? string.Empty),
-            current);
+            current,
+            defaultLabel);
     }
 
     /// <summary>The default, then the material names in order, without the display materials MoleHill makes
     /// for itself (named <c>__MoleHill...</c>).</summary>
-    internal static IReadOnlyList<(string Key, string Label)> MaterialOptions(IEnumerable<string> materialNames, string? current)
+    internal static IReadOnlyList<(string Key, string Label)> MaterialOptions(
+        IEnumerable<string> materialNames,
+        string? current,
+        string defaultLabel = "Layer material (default)")
     {
         var names = new SortedSet<string>(
             materialNames.Where(name => !string.IsNullOrWhiteSpace(name) && !name.StartsWith("__MoleHill", StringComparison.Ordinal)),
             StringComparer.OrdinalIgnoreCase);
-        var options = new List<(string Key, string Label)> { (DefaultKey, "Layer material (default)") };
+        var options = new List<(string Key, string Label)> { (DefaultKey, defaultLabel) };
         options.AddRange(names.Select(name => (name, name)));
         return WithCurrent(options, current);
     }
 
-    private static IReadOnlyList<(string Key, string Label)> HatchPatternOptions(string? current)
+    internal static IReadOnlyList<(string Key, string Label)> HatchPatternOptions(string? current)
     {
         var doc = RhinoDoc.ActiveDoc;
         return HatchPatternOptions(

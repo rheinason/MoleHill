@@ -19,6 +19,7 @@ internal static class LayerRoleRegistry
     private const int CutColorArgb = TerrainSectionAnnotationDefinitionBase.DefaultCutColorArgb;
     private const int FillColorArgb = TerrainSectionAnnotationDefinitionBase.DefaultFillColorArgb;
     private const int Black = unchecked((int)0xFF000000);
+    private const int FormationArgb = unchecked((int)0xFF9C6B45);
     private const int MidGrey = unchecked((int)0xFF8C8C8C);
     private const int LightGrey = unchecked((int)0xFFB4B4B4);
     private const int DarkGrey = unchecked((int)0xFF808080);
@@ -70,6 +71,13 @@ internal static class LayerRoleRegistry
             new LayerAppearanceDefaults(PlotWeight: 0.13, HatchPatternName: "Solid"),
             LayerRoleFacets.Fill,
             ColorFromObject: true),
+
+        // The underside of a zone's build-up, mirroring the input layer like the zone meshes. Soil brown
+        // by layer: it is one surface type everywhere, not an identity per zone.
+        new(LayerRole.ZoneFormation, "zone-formation", "Zones — Formation", LayerRole.Zones, "::Formation",
+            null,
+            new LayerAppearanceDefaults(ColorArgb: FormationArgb, PrintColorArgb: FormationArgb, PlotWeight: 0.13),
+            LayerRoleFacets.Mesh),
 
         new(LayerRole.Scatter, "scatter", "Scatter", null, "", TerrainLayerNaming.OutputRoot + "::Scatter",
             new LayerAppearanceDefaults(PlotWeight: 0.13),
@@ -265,7 +273,16 @@ internal static class LayerRoleRegistry
             LayerRole.SectionsCutFill, "::Fill",
             null,
             new LayerAppearanceDefaults(ColorArgb: FillColorArgb, PrintColorArgb: FillColorArgb, PlotWeight: 0.13),
-            LayerRoleFacets.Fill)
+            LayerRoleFacets.Fill),
+
+        // Build-up bands under the profile. Each band's colour and pattern come from its build-up layer,
+        // so the fill colour is data (ByObject); the layer carries the hairline outline weight.
+        new(LayerRole.SectionsBuildUps, "sections-buildups", "Sections — Build-ups",
+            LayerRole.Sections, "::Build-ups",
+            null,
+            new LayerAppearanceDefaults(PlotWeight: 0.13, HatchPatternName: "Solid"),
+            LayerRoleFacets.Fill,
+            ColorFromObject: true)
     };
 
     private static readonly Dictionary<LayerRole, LayerRoleDescriptor> ByRole =

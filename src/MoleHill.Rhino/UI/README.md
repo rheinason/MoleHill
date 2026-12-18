@@ -63,7 +63,7 @@ Escape closes the popup from either the search box or the grid.
   counts and redraw-only **Show Issues** binding), `.Editors.cs` (form-control vocabulary -
   `CreateSourceEditor`/`CreateNumericEditor`/`CreateDropDownEditor`/...), `.Schema.cs` (schema to
   card-row builder for registry-driven modifier, analysis and annotation cards), `.Status.cs` (the detailed live/final build log,
-  copy log, copy case, and structured diagnostic formatting), and per-tab card builders `.Modifiers.cs`, `.Zones.cs`,
+  copy log, copy case, and structured diagnostic formatting), and per-tab card builders `.Modifiers.cs`, `.Zones.cs` (with `.BuildUps.cs`, the document build-up cards at the foot of the Zones tab),
   `.Analysis.cs`, `.Annotations.cs`, `.Objects.cs`, `.LayerPickers.cs`. The Analysis and
   Annotations tabs are separate top to bottom - separate stacks, toolbars, card maps, card builders and
   definition types - because analyses and annotations are separate content families

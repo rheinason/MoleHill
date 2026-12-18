@@ -17,10 +17,14 @@ internal sealed partial class TerrainBuildService
         RhinoMesh baseMesh,
         RhinoMesh currentMesh,
         ulong baseMeshFingerprint,
-        ulong currentMeshFingerprint)
+        ulong currentMeshFingerprint,
+        ulong zoneStageFingerprint = 0)
     {
         var builder = new FingerprintBuilder();
         builder.Add("AnalysisById");
+        // A section draws the zones' build-ups from the zone meshes, so it follows the zone stage.
+        if (analysis is TerrainSectionAnnotationDefinitionBase && snapshot.BuildUps.Count > 0)
+            builder.Add(zoneStageFingerprint);
         builder.Add(analysis.Id);
         builder.Add(snapshot.ModelAbsoluteTolerance);
         builder.Add(currentMeshFingerprint != 0 ? currentMeshFingerprint : ComputeMeshFingerprint(currentMesh));
@@ -103,6 +107,10 @@ internal sealed partial class TerrainBuildService
         // Output layers come from the role table, and an automatic hatch scale from the annotation text height.
         builder.Add(snapshot.LayerRoles.Fingerprint);
         builder.Add(terrain.ShowZoneHatches);
+
+        // The build-ups the zones use, by content: editing one in the library rebuilds the zones using it.
+        foreach (BuildUpDefinition buildUp in snapshot.BuildUps.Values.OrderBy(item => item.Id))
+            AddSerializedFingerprint(ref builder, buildUp, typeof(BuildUpDefinition));
         if (terrain.ShowZoneHatches && terrain.Zones.Any(zone => zone.IsEnabled && zone.DrawHatch))
             builder.Add(snapshot.AnnotationStyle.TextHeight);
 
@@ -117,7 +125,10 @@ internal sealed partial class TerrainBuildService
         {
             builder.Add("ZoneEarthworks");
             builder.Add(earthwork.Id);
+            builder.Add((int)earthwork.MeasureTo);
             builder.Add(ComputeSourceSetFingerprint(snapshot, earthwork.Reference));
+            // The formation figure honours the card's boundary too.
+            builder.Add(ComputeSourceSetFingerprint(snapshot, earthwork.Boundary));
             builder.Add(baseMeshFingerprint != 0 ? baseMeshFingerprint : ComputeMeshFingerprint(baseMesh));
             if (earthwork.ReferenceTerrainId is { } referenceTerrainId)
             {

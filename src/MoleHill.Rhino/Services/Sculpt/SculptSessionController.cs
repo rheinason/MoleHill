@@ -169,7 +169,7 @@ internal sealed class SculptSessionController
         _analysisColorizer?.ColorAll(_workingMesh);
 
         var field = SculptFieldCodec.Decode(sculpt);
-        TerrainBuildSnapshot snapshot = TerrainBuildSnapshotBuilder.Create(doc, terrain);
+        TerrainBuildSnapshot snapshot = TerrainBuildSnapshotBuilder.Create(doc, terrain, buildUps: _controller.GetBuildUps(doc));
         var snapshotSculpt = snapshot.Terrain.Modifiers
             .OfType<SculptModifierDefinition>()
             .FirstOrDefault(item => item.Id == sculpt.Id);

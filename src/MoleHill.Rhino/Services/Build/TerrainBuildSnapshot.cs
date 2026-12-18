@@ -42,6 +42,18 @@ internal sealed class TerrainBuildSnapshot
     /// </summary>
     public LayerRoleTable LayerRoles { get; init; } = LayerRoleTable.Default;
 
+    /// <summary>
+    /// Copies of the document build-ups this terrain's enabled zones use, by id. A zone whose id is missing
+    /// here has no build-up (none set, or the library no longer holds it).
+    /// </summary>
+    public IReadOnlyDictionary<Guid, BuildUpDefinition> BuildUps { get; init; } = new Dictionary<Guid, BuildUpDefinition>();
+
+    /// <summary>The build-up under <paramref name="zone"/>, or null when it has none with any thickness.</summary>
+    public BuildUpDefinition? ResolveBuildUp(CollageZoneDefinition zone) =>
+        zone.BuildUpId is Guid id && BuildUps.TryGetValue(id, out BuildUpDefinition? buildUp) && buildUp.TotalThickness > 0.0
+            ? buildUp
+            : null;
+
     public ModelUnitContext ResolvedUnitContext => UnitContext.IsSupported
         ? UnitContext
         : ModelUnitContext.FromUnitSystem(ModelUnitSystem, ModelAbsoluteTolerance);

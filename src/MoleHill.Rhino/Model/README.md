@@ -23,6 +23,10 @@ A definition normalizes its own fields after load in a `virtual NormalizeAfterLo
   `SplitToSeparateMesh`) and its plan drawing (`DrawOutline`, `DrawHatch` and the hatch pattern, scale and
   rotation). The card rows are `Registry/ZoneParameterCatalog`. The terrain-level
   `TerrainDefinition.ShowZoneHatches` gates hatch building for every zone.
+- `BuildUpDefinition.cs`, `BuildUpLayer.cs` — a named stack of layers under a zone's finished surface
+  (thickness measured vertically, material, section hatch pattern and colour). Document state, not terrain
+  state: the library is saved beside the terrains and zones reference one by `BuildUpId`.
+- `EarthworkSurface.cs` — what Earthworks measures to under build-ups: `Formation` (default) or `Finished`.
 - `ZoneColorPalette.cs` — the landscape colours a new zone takes as an override when its layer cannot colour
   it (no layer, or a black or near-black one, as new Rhino layers are). Fixed the zone meshes that drew black
   by default (ui-backlog H18).

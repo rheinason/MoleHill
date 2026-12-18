@@ -87,6 +87,10 @@ public sealed class TerrainAnalysisSummary
 
     public bool EarthworkIsEstimated { get; set; } = true;
 
+    /// <summary>True when Earthworks measured zones with a build-up at formation level. Null (not false)
+    /// for every other analysis, and for an Earthworks that had no build-up to measure to.</summary>
+    public bool? EarthworkMeasuredToFormation { get; set; }
+
     public int ContourCurveCount { get; set; }
 
     public int ContourLevelCount { get; set; }

@@ -23,6 +23,7 @@ public sealed partial class MoleHillPanel
         foreach (var zone in terrain.Zones)
             _zoneCards.AddCard(zone.ZoneId, CreateZoneCard(terrain, zone), UiTheme.ZoneStripColor);
 
+        AddBuildUpSection(terrain);
         _zoneCards.AddTail();
     }
 
@@ -291,7 +292,8 @@ public sealed partial class MoleHillPanel
         string earthworkText;
         if (summary.HasEarthwork)
         {
-            earthworkText = $"Cut {FormatVolume(summary.CutVolume)} / Fill {FormatVolume(summary.FillVolume)} / Net {FormatVolume(summary.NetVolume)}{(summary.EarthworkIsEstimated ? " (estimated)" : "") }";
+            earthworkText = $"Cut {FormatVolume(summary.CutVolume)} / Fill {FormatVolume(summary.FillVolume)} / Net {FormatVolume(summary.NetVolume)}{(summary.EarthworkIsEstimated ? " (estimated)" : "") }" +
+                (summary.EarthworkMeasuredToFormation ? $"{Environment.NewLine}Measured to formation" : string.Empty);
         }
         else
         {
@@ -303,8 +305,26 @@ public sealed partial class MoleHillPanel
         rows.Add(ResultRow.Summary(
             "Earthworks",
             earthworkText,
-            "Cut/fill is measured against the enabled Earthworks reference and uses the resolved zone output.",
+            "Cut/fill is measured against the enabled Earthworks reference and uses the resolved zone output. " +
+            "With a build-up, and Earthworks measuring to formation, it is measured at the build-up's underside.",
             minHeight: 42));
+
+        if (summary.BuildUpName != null)
+        {
+            // Plan area times thickness: exact, since thickness is measured straight down.
+            string layers = string.Join(
+                Environment.NewLine,
+                summary.BuildUpLayers.Select(layer =>
+                    $"{layer.Name}{(layer.MaterialName == null ? "" : $" ({layer.MaterialName})")}: " +
+                    $"{FormatZoneLength(layer.Thickness)} · {FormatVolume(layer.Volume)}"));
+            rows.Add(ResultRow.Summary(
+                "Build-up",
+                $"{summary.BuildUpName} · {FormatZoneLength(summary.FormationDepth)} to formation" +
+                (layers.Length == 0 ? string.Empty : Environment.NewLine + layers),
+                "Each build-up layer's thickness and volume: the zone's plan area times the layer's thickness.",
+                minHeight: 42));
+        }
+
         return rows;
     }
 

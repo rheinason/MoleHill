@@ -209,6 +209,30 @@ internal sealed partial class TerrainBuildService
             // produce independent results.
             var referenceProjectionCache = new Dictionary<ReferenceProjectionCacheKey, ReferenceProjectionContext>();
 
+            ReportStep("Zones");
+            string zonesStageKey = TerrainStageKey.ForMode(mode, "zones");
+            usedStageKeys.Add(zonesStageKey);
+            // Zones run before analyses and annotations: sections draw the zones' build-ups, so they need the
+            // zone meshes. Nothing in the zone stage reads an analysis's output; the Earthworks figure it
+            // re-measures at formation level is applied to the analysis summary once that exists.
+            build.ZoneStageFingerprint = ComputeZonesFingerprint(
+                snapshot,
+                terrain,
+                analysisMesh,
+                baselineMesh,
+                build.PersistentHardConstraints,
+                currentMeshFingerprint,
+                baseMeshFingerprint);
+            ExecuteCachedZonesStage(
+                build,
+                runtimeCache,
+                zonesStageKey,
+                build.ZoneStageFingerprint,
+                () => BuildTerrainZones(snapshot, analysisMesh, terrain, build, referenceProjectionCache, shouldCancel),
+                () => $"{build.ZoneObjects.Count:N0} zone outputs",
+                shouldCancel);
+            latency?.Mark($"{TerrainLatencyPhase.OutputFamilyPrefix}zones", $"{build.ZoneObjects.Count:N0} zone outputs");
+
             ReportStep("Analyses");
             build.AnalysisResults.AddRange(BuildAnalyses(
                 snapshot,
@@ -223,26 +247,7 @@ internal sealed partial class TerrainBuildService
                 referenceProjectionCache,
                 shouldCancel));
             latency?.Mark($"{TerrainLatencyPhase.OutputFamilyPrefix}analyses", $"{build.AnalysisResults.Count:N0} analyses");
-
-            ReportStep("Zones");
-            string zonesStageKey = TerrainStageKey.ForMode(mode, "zones");
-            usedStageKeys.Add(zonesStageKey);
-            ExecuteCachedZonesStage(
-                build,
-                runtimeCache,
-                zonesStageKey,
-                ComputeZonesFingerprint(
-                    snapshot,
-                    terrain,
-                    analysisMesh,
-                    baselineMesh,
-                    build.PersistentHardConstraints,
-                    currentMeshFingerprint,
-                    baseMeshFingerprint),
-                () => BuildTerrainZones(snapshot, analysisMesh, terrain, build, referenceProjectionCache, shouldCancel),
-                () => $"{build.ZoneObjects.Count:N0} zone outputs",
-                shouldCancel);
-            latency?.Mark($"{TerrainLatencyPhase.OutputFamilyPrefix}zones", $"{build.ZoneObjects.Count:N0} zone outputs");
+            ApplyFormationEarthworks(build);
 
             ReportStep("Markers");
             string markersStageKey = TerrainStageKey.ForMode(mode, "markers");
@@ -438,6 +443,28 @@ internal sealed partial class TerrainBuildService
             runtimeOverlays: build.RuntimeOverlays.Skip(runtimeOverlayStart));
     }
 
+    /// <summary>
+    /// Replaces each Earthworks summary the zone stage re-measured at formation level with a patched copy.
+    /// A copy, because the summary may be the analysis stage's cached object, which has to keep its own
+    /// finished-surface figure for the next build.
+    /// </summary>
+    private static void ApplyFormationEarthworks(TerrainBuildResult build)
+    {
+        foreach (FormationEarthwork formation in build.FormationEarthworks)
+        {
+            int index = build.AnalysisResults.FindIndex(summary => summary.AnalysisId == formation.AnalysisId);
+            if (index < 0 || TerrainRuntimeCacheCloner.CloneAnalysis(build.AnalysisResults[index]) is not { } patched)
+                continue;
+
+            patched.CutVolume = formation.CutVolume;
+            patched.FillVolume = formation.FillVolume;
+            patched.NetVolume = formation.CutVolume - formation.FillVolume;
+            patched.EarthworkIsEstimated = formation.IsEstimated;
+            patched.EarthworkMeasuredToFormation = true;
+            build.AnalysisResults[index] = patched;
+        }
+    }
+
     private static void ExecuteCachedZonesStage(
         TerrainBuildResult build,
         TerrainRuntimeCache runtimeCache,
@@ -457,6 +484,7 @@ internal sealed partial class TerrainBuildService
             build.ZoneObjects.AddRange(TerrainRuntimeCacheCloner.CloneGeneratedObjects(cachedEntry.ZoneObjects));
             build.TerrainRegions.AddRange(cachedEntry.TerrainRegions.Select(region => region.Duplicate()));
             build.ZoneAnalysisResults.AddRange(TerrainRuntimeCacheCloner.CloneZoneAnalyses(cachedEntry.ZoneAnalysisOutput));
+            build.FormationEarthworks.AddRange(cachedEntry.FormationEarthworks);
             timer.Stop();
             build.RecordTiming(stageName, timer.Elapsed, AppendCacheHitDetail(detailFactory()));
             return;
@@ -467,6 +495,7 @@ internal sealed partial class TerrainBuildService
         int zoneStart = build.ZoneObjects.Count;
         int terrainRegionStart = build.TerrainRegions.Count;
         int zoneAnalysisStart = build.ZoneAnalysisResults.Count;
+        int formationStart = build.FormationEarthworks.Count;
         int zoneOverlayStart = build.RuntimeOverlays.Count;
         action();
         ThrowIfCancellationRequested(shouldCancel);
@@ -481,6 +510,7 @@ internal sealed partial class TerrainBuildService
             ZoneObjects = TerrainRuntimeCacheCloner.CloneGeneratedObjects(build.ZoneObjects.Skip(zoneStart)),
             TerrainRegions = build.TerrainRegions.Skip(terrainRegionStart).Select(region => region.Duplicate()).ToList(),
             ZoneAnalysisOutput = TerrainRuntimeCacheCloner.CloneZoneAnalyses(build.ZoneAnalysisResults.Skip(zoneAnalysisStart)),
+            FormationEarthworks = build.FormationEarthworks.Skip(formationStart).ToList(),
             Diagnostics = build.Diagnostics.Skip(diagnosticsStart).ToList(),
             StructuredDiagnostics = build.StructuredDiagnostics.Skip(structuredDiagnosticsStart).ToList(),
             RuntimeOverlays = TerrainRuntimeCacheCloner.CloneRuntimeOverlays(build.RuntimeOverlays.Skip(zoneOverlayStart))

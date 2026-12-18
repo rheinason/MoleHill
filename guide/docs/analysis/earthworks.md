@@ -35,6 +35,12 @@ Geometry
 :   Mesh, surface or extrusion objects and layers used as existing ground. Shown when **Compare To** is
     **Geometry**.
 
+Measure to
+:   **Formation** (default) or **Finished surface**. Under a zone with a
+    [build-up](../zones/index.md#build-ups), Formation measures to the bottom of the build-up, so the
+    material dug out to make room for it counts as cut. Finished surface measures to the top. Zone
+    earthworks follow the same choice. Without build-ups the two are the same.
+
 Boundary
 :   Closed curves that limit the area the volumes are totalled over. Optional. It is a hard limit: a face
     counts only when its centre lies inside (or on) one of the curves, so several curves add their areas
@@ -49,6 +55,7 @@ Summary
     - **Net**: cut minus fill.
     - **Mode**: "Estimated from terrain delta" when comparing against the terrain's own initial
       triangulation, "Exact" when an explicit reference is used.
+    - **Measured to**: "formation under zone build-ups", when it was.
 
 Volumes are exact integrals of the difference between the surfaces, not a per-face sample. In **Original** mode
 the answer is labelled "Estimated" because the reference is this terrain's own starting mesh rather than

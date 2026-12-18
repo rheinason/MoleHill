@@ -888,7 +888,10 @@ and frame-aware slope commands. Vertical curves at bends remain the step after.
 
 ### B35 — Zones pass
 
-**Agreed 2026-12-18, not started.** Zones are a strong feature with low use. The likely reasons: zone
+**Agreed 2026-12-18. Steps 1-3 done (afb0090a); step 4 implemented on `zones-pass` 2026-12-18:** a
+document-level library (`BuildUpDefinition`, saved beside the terrains), formation meshes, per-layer
+quantities, Earthworks **Measure to** (formation by default), and section bands. Per-layer 3D solids
+are not built: the formation surface is the only 3D output, by choice. Zones are a strong feature with low use. The likely reasons: zone
 meshes draw black by default (H18 in `ui-backlog.md`), and the only output is coloured meshes, so it is not
 clear why to make a zone. Order agreed with the owner:
 

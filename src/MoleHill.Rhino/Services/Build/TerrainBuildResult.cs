@@ -52,6 +52,12 @@ internal sealed class TerrainBuildResult
 
     public List<ZoneAnalysisSummary> ZoneAnalysisResults { get; } = new();
 
+    /// <summary>Earthworks figures re-measured at formation level by the zone stage.</summary>
+    public List<FormationEarthwork> FormationEarthworks { get; } = new();
+
+    /// <summary>The zone stage's fingerprint this build, which sections drawing build-ups fold into theirs.</summary>
+    public ulong ZoneStageFingerprint { get; set; }
+
     public List<GeneratedRhinoObject> AuxiliaryObjects { get; } = new();
 
     public List<GeneratedRhinoObject> MarkerObjects { get; } = new();

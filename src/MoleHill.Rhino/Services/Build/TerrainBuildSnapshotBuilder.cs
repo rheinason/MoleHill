@@ -26,8 +26,38 @@ internal static class TerrainBuildSnapshotBuilder
         return LayerRoleService.GetTable(doc, terrain);
     }
 
-    private static IEnumerable<string?> EnumerateHatchPatternNames(TerrainDefinition terrain, LayerRoleTable roles)
+    /// <summary>Copies of the library entries the terrain's enabled zones reference, so the build sees the
+    /// library as it was when the build started.</summary>
+    internal static Dictionary<Guid, BuildUpDefinition> CaptureUsedBuildUps(
+        TerrainDefinition terrain,
+        IReadOnlyList<BuildUpDefinition> library)
     {
+        var used = new Dictionary<Guid, BuildUpDefinition>();
+        foreach (CollageZoneDefinition zone in terrain.Zones.Where(zone => zone.IsEnabled))
+        {
+            if (zone.BuildUpId is not Guid id || used.ContainsKey(id))
+                continue;
+
+            BuildUpDefinition? buildUp = library.FirstOrDefault(item => item.Id == id);
+            if (buildUp != null)
+                used[id] = BuildUpLibrarySerializer.Clone(buildUp);
+        }
+
+        return used;
+    }
+
+    private static IEnumerable<string?> EnumerateHatchPatternNames(
+        TerrainDefinition terrain,
+        LayerRoleTable roles,
+        IReadOnlyDictionary<Guid, BuildUpDefinition> buildUps)
+    {
+        // Section bands draw each build-up layer in its own pattern.
+        foreach (BuildUpDefinition buildUp in buildUps.Values)
+        {
+            foreach (BuildUpLayer layer in buildUp.Layers)
+                yield return HatchPatternService.ResolvePatternName(layer.SectionHatchPatternName, HatchPatternService.SolidPatternName);
+        }
+
         // Pattern indices are document-scoped, so every pattern the build might ask for has to be
         // resolved here. The template's are the ones that matter now; the per-analysis names remain
         // for documents whose template predates them.
@@ -58,7 +88,8 @@ internal static class TerrainBuildSnapshotBuilder
     public static TerrainBuildSnapshot Create(
         RhinoDoc doc,
         TerrainDefinition terrain,
-        IEnumerable<TerrainSectionReferenceSnapshot>? sectionTerrains = null)
+        IEnumerable<TerrainSectionReferenceSnapshot>? sectionTerrains = null,
+        IReadOnlyList<BuildUpDefinition>? buildUps = null)
     {
         if (!ModelUnitGuard.TryGet(doc, out ModelUnitContext unitContext))
             throw new InvalidOperationException(ModelUnitGuard.RequiredMessage);
@@ -75,6 +106,9 @@ internal static class TerrainBuildSnapshotBuilder
         // Resolved first: the annotation style and the hatch patterns both come from it, and every
         // layer decision in the build reads it.
         LayerRoleTable layerRoles = EnsureRoleLayers(doc, terrainClone);
+        Dictionary<Guid, BuildUpDefinition> usedBuildUps = CaptureUsedBuildUps(
+            terrainClone,
+            buildUps ?? new TerrainDocumentStore().LoadBuildUps(doc, out _) ?? new List<BuildUpDefinition>());
 
         var snapshot = new TerrainBuildSnapshot
         {
@@ -88,7 +122,8 @@ internal static class TerrainBuildSnapshotBuilder
                 layerRoles.Appearance(LayerRole.Annotation).AnnotationStyleName
                     ?? terrainClone.LegacyAnnotationStyleName),
             LayerRoles = layerRoles,
-            HatchPatterns = HatchPatternService.Capture(doc, EnumerateHatchPatternNames(terrainClone, layerRoles))
+            HatchPatterns = HatchPatternService.Capture(doc, EnumerateHatchPatternNames(terrainClone, layerRoles, usedBuildUps)),
+            BuildUps = usedBuildUps
         };
 
         foreach (var sourceSet in terrainClone.EnumerateSourceSets().Distinct(ReferenceEqualityComparer<SourceReferenceSet>.Instance))

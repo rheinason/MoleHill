@@ -10,6 +10,7 @@ internal sealed class TerrainDocumentStore
     private const string Section = "MoleHill.Rhino";
     private const string Entry = "Terrains";
     private const string BackupEntry = "Terrains.backup";
+    private const string BuildUpsEntry = "BuildUps";
 
     public string? LoadJson(RhinoDoc doc) => doc.Strings.GetValue(Section, Entry);
 
@@ -80,6 +81,40 @@ internal sealed class TerrainDocumentStore
     {
         TerrainDocumentIdentity.Ensure(doc);
         doc.Strings.SetString(Section, Entry, json);
+    }
+
+    public string? LoadBuildUpsJson(RhinoDoc doc) => doc.Strings.GetValue(Section, BuildUpsEntry);
+
+    /// <summary>The document's build-up library, or null when it cannot be read (the caller then refuses
+    /// to save over it, as it does for terrains).</summary>
+    public List<BuildUpDefinition>? LoadBuildUps(RhinoDoc doc, out string? failureMessage)
+    {
+        failureMessage = null;
+        try
+        {
+            return BuildUpLibrarySerializer.Deserialize(LoadBuildUpsJson(doc));
+        }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException)
+        {
+            failureMessage = ex.Message;
+            return null;
+        }
+    }
+
+    /// <summary>Writes the library; an empty one is removed rather than stored, so a document that never
+    /// used build-ups carries nothing new.</summary>
+    public void SaveBuildUps(RhinoDoc doc, IReadOnlyList<BuildUpDefinition> buildUps)
+    {
+        if (buildUps.Count == 0)
+        {
+            if (LoadBuildUpsJson(doc) != null)
+                doc.Strings.Delete(Section, BuildUpsEntry);
+            return;
+        }
+
+        string json = BuildUpLibrarySerializer.Serialize(buildUps);
+        if (!string.Equals(json, LoadBuildUpsJson(doc), StringComparison.Ordinal))
+            doc.Strings.SetString(Section, BuildUpsEntry, json);
     }
 
     public void Save(RhinoDoc doc, IReadOnlyList<TerrainDefinition> terrains)

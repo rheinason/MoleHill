@@ -131,6 +131,12 @@ Material
     their texture mapping and scale are set. A material that has since been deleted is listed as
     "(missing)".
 
+Build-up
+:   The layers under the zone's finished surface, from the tab's [Build-ups](#build-ups). **None**
+    (default) gives the zone none. With one, the zone draws its formation level, Earthworks can measure to
+    it, and sections draw the layers. A build-up that has been deleted is listed as "Deleted build-up
+    (missing)", and the terrain's diagnostics say so.
+
 Mesh per boundary
 :   On (default): each closed area of the zone is its own mesh. Off: the zone's areas on one layer are
     joined into one mesh.
@@ -157,6 +163,42 @@ Pattern Scale
 Pattern Rotation
 :   Rotation of the pattern in degrees, for example to line paving up with a building.
 
+## Build-ups
+
+A build-up is a named stack of layers, top first: for example 80 mm setts, 30 mm bedding and 150 mm
+sub-base. Build-ups are listed under **BUILD-UPS** at the foot of the Zones tab. They belong to the
+document, not to one terrain, so every terrain in the file can use them, and one edit updates every zone
+that uses it.
+
+**Add Build-up** makes one with a single layer. Each layer has:
+
+Name
+:   The layer's name, used in results, the CSV and section hatches.
+
+Thickness
+:   Measured straight down, in model units.
+
+Material
+:   The Rhino material the layer is made of, reported with its quantity. **None** (default) leaves it
+    unset.
+
+Section Pattern and Section Colour
+:   How sections hatch the layer. Default Solid, in grey.
+
+Use the arrows beside a layer to reorder it, and **Add Layer** to add one under the others. The card's menu
+duplicates or deletes the build-up; a deleted build-up leaves the zones that used it without one.
+
+A zone with a build-up:
+
+- draws its **formation**, the zone's surface moved down by the build-up's total thickness, on the
+  terrain's `Zones::Formation` layers. Where two zones with different build-ups meet, the formation steps
+  vertically at the seam.
+- reports each layer's volume (plan area × thickness) under **Results**.
+- is measured to formation by [Earthworks](../analysis/earthworks.md) when the card's **Measure to** is
+  **Formation** (the default): the material dug out for the build-up counts as cut.
+- shows its layers in every section that crosses it, as bands under the profile, hatched with each layer's
+  pattern and colour on the terrain's `Sections::Build-ups` layer.
+
 ## Results
 
 The closed **Results** section shows what the last completed build measured for this zone. Before
@@ -177,10 +219,15 @@ Slope
 Mesh output
 :   How many mesh objects and triangles the zone produced.
 
+Build-up
+:   The build-up's name and depth to formation, then one line per layer: its name, material, thickness and
+    volume. Shown only for a zone with a build-up.
+
 Earthworks
 :   Cut, Fill and Net volume for this zone, measured against the enabled [Earthworks](../analysis/earthworks.md)
     analysis, labelled "(estimated)" when that analysis compares against the terrain's own initial
-    triangulation. Reads "Unavailable — enable Earthworks analysis" when no Earthworks card is
+    triangulation, and "Measured to formation" when the zone has a build-up and the card measures to
+    formation. Reads "Unavailable — enable Earthworks analysis" when no Earthworks card is
     enabled. A zone with no output reads "No resolved output".
 
 These figures are of the resolved pieces after priority has been applied, so overlapping zones are
@@ -196,6 +243,11 @@ never double-counted. They go into the CSV from
   "Zone 'name' has no valid closed curves, hatches or horizontal planar surfaces."
 - Zones are cut from the finished terrain, after every modifier, so they follow grading.
 - Disabled zones produce nothing and are not offered to [Scatter](../objects/scatter.md).
+- Build-ups are saved in the document. A terrain copied into another file keeps its zones' build-up
+  references, but that file does not have the build-ups, so they read as missing until you make them
+  there.
+- A build-up is uniform: every layer keeps its thickness across the whole zone, and stops at its edge.
+  Extending a layer past the edge, under a kerb, is the kerb's job.
 
 ## See also
 

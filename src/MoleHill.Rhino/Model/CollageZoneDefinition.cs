@@ -32,6 +32,10 @@ public sealed class CollageZoneDefinition
     /// joined into one mesh.</summary>
     public bool SplitToSeparateMesh { get; set; } = true;
 
+    /// <summary>The document build-up under this zone's finished surface (<see cref="BuildUpDefinition"/>);
+    /// null for none. An id the library no longer holds is reported and treated as none.</summary>
+    public Guid? BuildUpId { get; set; }
+
     /// <summary>Draws the zone's resolved outline as curves draped on the terrain.</summary>
     public bool DrawOutline { get; set; }
 

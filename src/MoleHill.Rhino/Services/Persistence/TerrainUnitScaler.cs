@@ -75,6 +75,18 @@ internal static class TerrainUnitScaler
         }
     }
 
+    /// <summary>Scales the document's build-up library: its layer thicknesses are model lengths.</summary>
+    public static void Scale(IEnumerable<BuildUpDefinition> buildUps, double lengthScale)
+    {
+        ValidateScale(lengthScale);
+
+        foreach (BuildUpDefinition buildUp in buildUps)
+        {
+            foreach (BuildUpLayer layer in buildUp.Layers)
+                ScaleMembers(layer, lengthScale, ownerQualifies: false);
+        }
+    }
+
     private static void ValidateScale(double lengthScale)
     {
         if (!double.IsFinite(lengthScale) || lengthScale <= 0.0)

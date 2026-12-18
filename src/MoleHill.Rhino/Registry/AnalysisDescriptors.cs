@@ -21,7 +21,8 @@ internal sealed class EarthworkAnalysisDescriptor : AnalysisTypeDescriptor
         var earthwork = (EarthworkAnalysisDefinition)definition;
         static int Refs(SourceReferenceSet set) => set.ObjectIds.Count + set.LayerPaths.Count;
         return summary != null
-            ? $"Net {format.Volume(summary.NetVolume)} · {(summary.EarthworkIsEstimated ? "Estimated" : "Exact")}"
+            ? $"Net {format.Volume(summary.NetVolume)} · {(summary.EarthworkIsEstimated ? "Estimated" : "Exact")}" +
+              (summary.EarthworkMeasuredToFormation == true ? " · To formation" : string.Empty)
             : $"{SummaryText.Sources(earthwork.Reference)} · {Refs(earthwork.Boundary)} bounds";
     }
     public override Type DefinitionType => typeof(EarthworkAnalysisDefinition);
@@ -46,7 +47,10 @@ internal sealed class EarthworkAnalysisDescriptor : AnalysisTypeDescriptor
             $"Cut: {format.Volume(summary.CutVolume)}{Environment.NewLine}" +
             $"Fill: {format.Volume(summary.FillVolume)}{Environment.NewLine}" +
             $"Net: {format.Volume(summary.NetVolume)}{Environment.NewLine}" +
-            $"Mode: {(summary.EarthworkIsEstimated ? "Estimated from terrain delta" : "Exact")}";
+            $"Mode: {(summary.EarthworkIsEstimated ? "Estimated from terrain delta" : "Exact")}" +
+            (summary.EarthworkMeasuredToFormation == true
+                ? $"{Environment.NewLine}Measured to: formation under zone build-ups"
+                : string.Empty);
         return new[]
         {
             ResultRow.Summary(
@@ -62,6 +66,20 @@ internal sealed class EarthworkAnalysisDescriptor : AnalysisTypeDescriptor
             "Boundary", "Boundary",
             a => ((EarthworkAnalysisDefinition)a).Boundary,
             RhinoObjectType.Curve),
+        AnalysisParam.Choice(
+            "MeasureTo", "Measure to",
+            new[]
+            {
+                (nameof(EarthworkSurface.Formation), "Formation"),
+                (nameof(EarthworkSurface.Finished), "Finished surface"),
+            },
+            a => ((EarthworkAnalysisDefinition)a).MeasureTo.ToString(),
+            (a, key) => ((EarthworkAnalysisDefinition)a).MeasureTo =
+                Enum.TryParse(key, out EarthworkSurface surface) ? surface : EarthworkSurface.Formation,
+            "Formation measures zones with a build-up at the underside of the build-up: the ground dug out " +
+            "or filled before it goes in. Finished surface ignores build-ups. Zones without one, and ground " +
+            "outside every zone, are measured at the finished surface either way.",
+            segmented: true),
     }).ToArray();
 
     public override string? DescribeBlocker(TerrainDefinition terrain, AnalysisDefinition analysis)

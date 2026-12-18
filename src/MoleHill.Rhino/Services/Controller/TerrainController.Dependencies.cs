@@ -72,7 +72,7 @@ internal sealed partial class TerrainController
             });
         }
 
-        TerrainBuildSnapshot snapshot = TerrainBuildSnapshotBuilder.Create(doc, terrain, references);
+        TerrainBuildSnapshot snapshot = TerrainBuildSnapshotBuilder.Create(doc, terrain, references, GetState(doc).BuildUps);
         foreach ((Guid terrainId, ulong fingerprint) in fingerprints)
             snapshot.ReferencedTerrainFingerprints[terrainId] = fingerprint;
         return snapshot;

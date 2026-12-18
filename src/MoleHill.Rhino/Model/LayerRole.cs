@@ -26,6 +26,7 @@ public enum LayerRole
 
     /// <summary>Flat plan hatches of the zones. A prefix role like <see cref="Zones"/>.</summary>
     ZoneHatches,
+    ZoneFormation,
 
     Scatter,
 
@@ -82,5 +83,6 @@ public enum LayerRole
     SectionsLabels,
     SectionsCutFill,
     SectionsCutFillCut,
-    SectionsCutFillFill
+    SectionsCutFillFill,
+    SectionsBuildUps
 }

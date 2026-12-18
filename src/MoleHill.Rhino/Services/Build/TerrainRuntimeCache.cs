@@ -519,6 +519,9 @@ internal sealed class StageCacheEntry
 
     public List<ZoneAnalysisSummary> ZoneAnalysisOutput { get; init; } = new();
 
+    /// <summary>Immutable records, so clones share them.</summary>
+    public List<FormationEarthwork> FormationEarthworks { get; init; } = new();
+
     public List<GeneratedRhinoObject> AuxiliaryObjects { get; init; } = new();
 
     public List<GeneratedRhinoObject> MarkerObjects { get; init; } = new();
@@ -707,6 +710,7 @@ internal static class TerrainRuntimeCacheCloner
             FillVolume = analysis.FillVolume,
             NetVolume = analysis.NetVolume,
             EarthworkIsEstimated = analysis.EarthworkIsEstimated,
+            EarthworkMeasuredToFormation = analysis.EarthworkMeasuredToFormation,
             CatchmentBasinCount = analysis.CatchmentBasinCount,
             CatchmentSinkCount = analysis.CatchmentSinkCount,
             CatchmentLargestArea = analysis.CatchmentLargestArea,
@@ -887,6 +891,7 @@ internal static class TerrainRuntimeCacheCloner
             ZoneObjects = entry.ZoneObjects,
             TerrainRegions = entry.TerrainRegions.Select(region => region.Duplicate()).ToList(),
             ZoneAnalysisOutput = CloneZoneAnalyses(entry.ZoneAnalysisOutput),
+            FormationEarthworks = entry.FormationEarthworks.ToList(),
             AuxiliaryObjects = entry.AuxiliaryObjects,
             MarkerObjects = entry.MarkerObjects,
             ScatterObjects = entry.ScatterObjects,
@@ -922,7 +927,11 @@ internal static class TerrainRuntimeCacheCloner
             HasEarthwork = source.HasEarthwork,
             EarthworkIsEstimated = source.EarthworkIsEstimated,
             CutVolume = source.CutVolume,
-            FillVolume = source.FillVolume
+            FillVolume = source.FillVolume,
+            EarthworkMeasuredToFormation = source.EarthworkMeasuredToFormation,
+            BuildUpName = source.BuildUpName,
+            FormationDepth = source.FormationDepth,
+            BuildUpLayers = source.BuildUpLayers.ToList()
         };
     }
 

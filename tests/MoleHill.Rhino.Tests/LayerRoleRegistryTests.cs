@@ -27,7 +27,7 @@ public class LayerRoleRegistryTests
     {
         var expected = new[]
         {
-            "terrain", "auxiliary", "annotation", "zones", "zone-outlines", "zone-hatches", "scatter",
+            "terrain", "auxiliary", "annotation", "zones", "zone-outlines", "zone-hatches", "zone-formation", "scatter",
             "walls", "grading-aux",
             "contours", "contours-major", "contours-minor",
             "cut-fill-contours", "balance-line",
@@ -35,7 +35,7 @@ public class LayerRoleRegistryTests
             "ponding", "ponding-spill-points", "report-table", "legend", "labels",
             "markers", "marker-labels",
             "sections", "sections-existing", "sections-cuts", "sections-grid", "sections-ticks",
-            "sections-labels", "sections-cutfill", "sections-cutfill-cut", "sections-cutfill-fill"
+            "sections-labels", "sections-cutfill", "sections-cutfill-cut", "sections-cutfill-fill", "sections-buildups"
         };
 
         Assert.Equal(expected.OrderBy(id => id), LayerRoleRegistry.All.Select(d => d.Id).OrderBy(id => id));
@@ -122,7 +122,7 @@ public class LayerRoleRegistryTests
         Assert.Equal(
             new HashSet<LayerRole>
             {
-                LayerRole.Terrain, LayerRole.Zones, LayerRole.ZoneHatches, LayerRole.Scatter,
+                LayerRole.Terrain, LayerRole.Zones, LayerRole.ZoneHatches, LayerRole.SectionsBuildUps, LayerRole.Scatter,
                 LayerRole.Markers, LayerRole.MarkerLabels
             },
             byObject);

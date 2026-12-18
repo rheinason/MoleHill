@@ -16,6 +16,12 @@ beta prereleases. Earlier versions are recorded only in the git history.
 - New zones no longer draw black. A zone whose layer has no usable colour (none, or a new black layer)
   starts with a colour from a palette of landscape colours.
 - The Add Zone menu's first item is **Blank Zone**, and the swatch's revert button is **Use Layer Color**.
+- **Build-ups**: named stacks of layers (setts, bedding, sub-base), each with a thickness, material and
+  section hatch, kept in the document and picked per zone. A zone with one draws its formation level on
+  `Zones::Formation`, reports each layer's volume, and shows its layers as hatched bands in every section.
+  Earthworks gains **Measure to**: **Formation** (default) counts the dig for the build-up as cut;
+  **Finished surface** measures to the top as before. Thickness is vertical, and the formation steps
+  vertically where two build-ups meet.
 
 ## 1.8.0 — 2026-12-18
 

@@ -12,6 +12,7 @@ internal sealed partial class TerrainController
         return new TerrainUndoSnapshot
         {
             Json = TerrainSerializer.Serialize(state.Terrains),
+            BuildUpsJson = BuildUpLibrarySerializer.Serialize(state.BuildUps),
             SelectedTerrainId = state.SelectedTerrainId
         };
     }
@@ -138,10 +139,16 @@ internal sealed partial class TerrainController
                                   restoredTerrains.Any(item => item.TerrainId == selectedId)
             ? selectedId
             : restoredTerrains.FirstOrDefault()?.TerrainId;
+        DocumentState current = GetState(doc);
         var restoredState = new DocumentState
         {
             Terrains = restoredTerrains,
-            SelectedTerrainId = restoredSelection
+            SelectedTerrainId = restoredSelection,
+            // A library that could not be read was never captured, so it is left as it was.
+            BuildUps = current.BuildUpsLoadFailed
+                ? current.BuildUps
+                : BuildUpLibrarySerializer.Deserialize(snapshot.BuildUpsJson),
+            BuildUpsLoadFailed = current.BuildUpsLoadFailed
         };
 
         _pendingTerrainEdits.Remove(doc.RuntimeSerialNumber);

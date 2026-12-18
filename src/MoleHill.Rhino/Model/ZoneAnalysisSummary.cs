@@ -34,4 +34,20 @@ public sealed class ZoneAnalysisSummary
     public double FillVolume { get; set; }
 
     public double NetVolume => CutVolume - FillVolume;
+
+    /// <summary>True when the zone's cut and fill were measured at its formation level.</summary>
+    public bool EarthworkMeasuredToFormation { get; set; }
+
+    /// <summary>The zone's build-up, or null for none.</summary>
+    public string? BuildUpName { get; set; }
+
+    /// <summary>The build-up's total thickness: finished surface to formation.</summary>
+    public double FormationDepth { get; set; }
+
+    /// <summary>Each build-up layer's quantity, top first.</summary>
+    public List<ZoneBuildUpLayerQuantity> BuildUpLayers { get; set; } = new();
 }
+
+/// <summary>One build-up layer under a zone: its thickness and volume (plan area times thickness, since
+/// thickness is measured straight down).</summary>
+public sealed record ZoneBuildUpLayerQuantity(string Name, string? MaterialName, double Thickness, double Volume);

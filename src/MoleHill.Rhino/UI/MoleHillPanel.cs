@@ -109,6 +109,10 @@ public sealed partial class MoleHillPanel : Panel
                 minimumIndex: t.Modifiers.Count > 0 && t.Modifiers[0] is TriangulateModifierDefinition ? 1 : 0), rebuild: true),
             () => RebuildModifierLayout(SelectedTerrainOrNull()));
         _objectCards = CardStack.Fixed(() => RebuildObjectsLayout(SelectedTerrainOrNull()));
+        // The zone card's Build-up row lists the active document's library, which the controller owns.
+        Registry.ZoneParameterCatalog.BuildUpLibrary = () => RhinoDoc.ActiveDoc is { } activeDoc
+            ? _controller.GetBuildUps(activeDoc)
+            : Array.Empty<BuildUpDefinition>();
         _zoneCards = CardStack.Reorderable("zone-drag", "Drop here to reorder zones.", (terrainId, source, anchor) =>
             ReorderFromDrop(terrainId, t => StackReorder.Move(t.Zones, z => z.ZoneId, source, anchor), rebuild: true),
             () => RebuildZonesLayout(SelectedTerrainOrNull()));

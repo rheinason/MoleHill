@@ -80,6 +80,7 @@ Curves / Terrains / C-F
 - A long path with a small **Sample Interval** gives a heavy drawing. The default follows the terrain's own detail, which is usually enough.
 - To compare a design against survey, set **Compare To** to **Rhino Geometry** and pick the survey mesh.
 - The drawing is placed on the Sections layers like the other section types.
+- Where the section crosses a zone with a [build-up](../zones/index.md#build-ups), its layers are drawn as bands under the profile, hatched with each layer's own pattern and colour, on `Sections::Build-ups`.
 
 ## See also
 

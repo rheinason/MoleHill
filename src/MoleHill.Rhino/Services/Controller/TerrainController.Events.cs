@@ -383,11 +383,13 @@ internal sealed partial class TerrainController
         }
 
         DocumentState state = GetState(doc);
-        if (state.LoadFailed || state.Terrains.Count == 0)
+        if (state.LoadFailed || (state.Terrains.Count == 0 && state.BuildUps.Count == 0))
             return;
 
         using TerrainUndoTransaction? undo = BeginTerrainUndoTransaction(doc, "Scale MoleHill Terrain Units");
         TerrainUnitScaler.Scale(state.Terrains, e.Scale);
+        if (!state.BuildUpsLoadFailed)
+            TerrainUnitScaler.Scale(state.BuildUps, e.Scale);
         ClearRuntimeCaches(doc.RuntimeSerialNumber);
         ClearRebuildStates(doc.RuntimeSerialNumber);
         Save(doc, state, raiseStateChanged: false);

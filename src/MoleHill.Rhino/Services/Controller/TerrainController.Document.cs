@@ -28,11 +28,20 @@ internal sealed partial class TerrainController
             return state;
 
         List<TerrainDefinition>? terrains = _documentStore.Load(doc, out string? failureMessage);
+        List<BuildUpDefinition>? buildUps = _documentStore.LoadBuildUps(doc, out string? buildUpFailure);
         state = new DocumentState
         {
             Terrains = terrains ?? new List<TerrainDefinition>(),
-            LoadFailed = terrains == null
+            LoadFailed = terrains == null,
+            BuildUps = buildUps ?? new List<BuildUpDefinition>(),
+            BuildUpsLoadFailed = buildUps == null
         };
+        if (buildUps == null)
+        {
+            RhinoApp.WriteLine(
+                $"[MoleHill] Could not read this document's build-up library: {buildUpFailure}. " +
+                "Zones that use build-ups build without them, and the library is left untouched.");
+        }
         if (terrains == null)
         {
             RhinoApp.WriteLine(
@@ -57,7 +66,11 @@ internal sealed partial class TerrainController
         // Writing the document strings raises DocumentPropertiesChanged, which would echo back as a full
         // panel refresh (twice: the backup entry and the terrain entry). The caller already decides that.
         using (new EventSuppression(this))
+        {
             _documentStore.Save(doc, state.Terrains);
+            if (!state.BuildUpsLoadFailed)
+                _documentStore.SaveBuildUps(doc, state.BuildUps);
+        }
         if (raiseStateChanged)
             RaiseStateChanged();
     }
@@ -107,5 +120,11 @@ internal sealed partial class TerrainController
         /// never overwritten with an empty list. Cleared only by an explicit user reset.
         /// </summary>
         public bool LoadFailed { get; set; }
+
+        /// <summary>The document's build-up library, shared by every terrain (<see cref="BuildUpDefinition"/>).</summary>
+        public List<BuildUpDefinition> BuildUps { get; set; } = new();
+
+        /// <summary>Set when the stored library could not be read; it is then never saved over.</summary>
+        public bool BuildUpsLoadFailed { get; set; }
     }
 }
