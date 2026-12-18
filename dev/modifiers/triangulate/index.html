@@ -20,7 +20,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -52,7 +52,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -6859,6 +6859,8 @@
 <li><strong>Vertices</strong>: samples contour vertices without inserting their edges. Fastest.</li>
 </ul>
 </dd>
+<dt>Minimize Flat Areas</dt>
+<dd>Removes the flat triangles a contour triangulation leaves where a contour bends tightly (a spur or a valley head), at summits and in pits: there every corner of a triangle can sit on the same contour, so the triangle is level and slope analysis shows it as flat ground. Turned on, MoleHill adds points along the middle of each bend and gives them heights between the bend's contour and the next one, rising along the bend from its tip to where it opens onto the next contour. A closed contour with nothing inside rises (or falls) toward its middle by less than one contour interval. Contours stay exact; no contour edge is moved or split. A flat area open to the mesh border is left flat, because nothing says which way it should slope. Needs contour edges, so it has no effect when <strong>Contour Mode</strong> samples vertices only. Default off.</dd>
 </dl>
 <h3 id="peel-border">Peel Border<a class="headerlink" href="#peel-border" title="Permanent link">¶</a></h3>
 <p>Removes unwanted sliver triangles from the mesh border, where triangulating a point cloud tends to produce long, thin triangles across concave edges. Interior faces are never removed. The section summary shows <strong>On</strong> or <strong>Off</strong>.</p>
