@@ -126,7 +126,7 @@ public class TriangulationHelperTests
     /// under the triangulation lock (Remesh Rebuild ran past 20 minutes). It must now fail, and fail fast.
     /// </summary>
     [Fact]
-    public void TriangleNet_UnsplitFloatRoundedOverlap_FailsInsteadOfSpinning()
+    public async Task TriangleNet_UnsplitFloatRoundedOverlap_FailsInsteadOfSpinning()
     {
         var polygon = new Polygon(FloatRoundedOverlapXy.Length / 2);
         var vertices = new Vertex[FloatRoundedOverlapXy.Length / 2];
@@ -145,6 +145,6 @@ public class TriangulationHelperTests
             new QualityOptions()));
 
         // Failing (an exception the tiers above fall through on) is the expected outcome; spinning is the bug.
-        Assert.True(Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(30))).Result == run, "Triangle.NET did not return within 30 s.");
+        Assert.True(await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(30))) == run, "Triangle.NET did not return within 30 s.");
     }
 }

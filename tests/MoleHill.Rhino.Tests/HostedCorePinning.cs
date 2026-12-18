@@ -52,7 +52,8 @@ public static class HostedCorePinning
                 mask |= 1L << index;
         }
 
-        process.ProcessorAffinity = (IntPtr)mask;
+        if (OperatingSystem.IsWindows())
+            process.ProcessorAffinity = (IntPtr)mask;
         int count = processors.Count(p => p.EfficiencyClass == fastest);
         Description = $"pinned to {count} of {processors.Count} logical processors (performance cores, efficiency class {fastest})";
         return Description;
