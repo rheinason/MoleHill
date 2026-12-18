@@ -134,8 +134,9 @@ Material
 Build-up
 :   The layers under the zone's finished surface, from the tab's [Build-ups](#build-ups). **None**
     (default) gives the zone none. With one, the zone draws its formation level, Earthworks can measure to
-    it, and sections draw the layers. A build-up that has been deleted is listed as "Deleted build-up
-    (missing)", and the terrain's diagnostics say so.
+    it, and sections draw the layers. **New build-up…** makes a build-up named after the zone, assigns it,
+    and opens the Build-ups section on it; one Undo takes back both. A build-up that has been deleted is
+    listed as "Deleted build-up (missing)", and the terrain's diagnostics say so.
 
 Mesh per boundary
 :   On (default): each closed area of the zone is its own mesh. Off: the zone's areas on one layer are
@@ -166,27 +167,32 @@ Pattern Rotation
 ## Build-ups
 
 A build-up is a named stack of layers, top first: for example 80 mm setts, 30 mm bedding and 150 mm
-sub-base. Build-ups are listed under **BUILD-UPS** at the foot of the Zones tab. They belong to the
-document, not to one terrain, so every terrain in the file can use them, and one edit updates every zone
-that uses it.
+sub-base. Build-ups are listed under **BUILD-UPS** at the foot of the Zones tab, folded away until you
+click the heading; the heading shows how many there are. They belong to the document, not to one
+terrain, so every terrain in the file can use them, and one edit updates every zone that uses it.
 
-**Add Build-up** makes one with a single layer. Each layer has:
+**Add Build-up**, or **New build-up…** in a zone's Build-up row, makes one with a single layer. The
+card's icon is the build-up in miniature: its layers' section colours, stacked to their thickness.
 
-Name
-:   The layer's name, used in results, the CSV and section hatches.
+Each layer is one line, under **Layers, top first**:
 
-Thickness
-:   Measured straight down, in model units.
+- the **colour swatch** is the layer's section colour; click it to change it. Default grey.
+- **Name**, used in results, the CSV and section hatches.
+- **Thickness**, measured straight down, in model units.
+- the **⋯** menu moves the layer up or down, or removes it.
+
+The arrow at the start of the line opens the layer's other settings:
 
 Material
 :   The Rhino material the layer is made of, reported with its quantity. **None** (default) leaves it
     unset.
 
-Section Pattern and Section Colour
-:   How sections hatch the layer. Default Solid, in grey.
+Section Pattern
+:   The hatch pattern sections draw the layer with. Default Solid.
 
-Use the arrows beside a layer to reorder it, and **Add Layer** to add one under the others. The card's menu
-duplicates or deletes the build-up; a deleted build-up leaves the zones that used it without one.
+**+** beside **Layers, top first** adds a layer under the others. The card's buttons duplicate or delete
+the build-up; a deleted build-up leaves the zones that used it without one. The card ends with the depth
+to formation.
 
 A zone with a build-up:
 

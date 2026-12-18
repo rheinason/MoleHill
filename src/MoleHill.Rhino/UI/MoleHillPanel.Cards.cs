@@ -74,7 +74,7 @@ public sealed partial class MoleHillPanel
         }
         else
         {
-            var nameBox = new TextBox { Text = spec.Name };
+            var nameBox = new TextBox { Text = spec.Name, Width = UiMetrics.FillFieldMin };
             StyleTextBox(nameBox);
             ApplyHelp(nameBox, spec.NameHelp);
             BindCommittedText(nameBox, () => spec.Name, spec.Rename);

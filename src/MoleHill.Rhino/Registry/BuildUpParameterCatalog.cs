@@ -6,11 +6,17 @@ namespace MoleHill.Rhino.Registry;
 
 /// <summary>
 /// The rows of one layer in a build-up card. A build-up is a document library entry, not a terrain card, but
-/// its layers are still declared rows rendered by the shared schema builder.
+/// its layers are still declared rows. A layer is one compact line (<see cref="LineRows"/>: colour, name and
+/// thickness, edited in place) with its <see cref="DetailRows"/> (material, section pattern) folded under it
+/// and rendered by the shared schema builder.
 /// </summary>
 internal static class BuildUpParameterCatalog
 {
-    public static IReadOnlyList<BuildUpParam> LayerRows { get; } = new[]
+    /// <summary>Every layer row: the line's, then the details'.</summary>
+    public static IReadOnlyList<BuildUpParam> LayerRows => LineRows.Concat(DetailRows).ToArray();
+
+    /// <summary>The layer's line: name, thickness and section colour, in that order.</summary>
+    public static IReadOnlyList<BuildUpParam> LineRows { get; } = new[]
     {
         BuildUpParam.Text(
             "name",
@@ -28,6 +34,17 @@ internal static class BuildUpParameterCatalog
             min: 0,
             decimalPlaces: 3,
             unit: ParameterUnit.ModelLength),
+        BuildUpParam.Color(
+            "sectionColor",
+            "Section Colour",
+            layer => layer.SectionColorArgb,
+            (layer, value) => layer.SectionColorArgb = value ?? BuildUpLayer.DefaultSectionColorArgb,
+            "The colour of the layer's band in sections. Click to change it."),
+    };
+
+    /// <summary>The rows folded under a layer's line.</summary>
+    public static IReadOnlyList<BuildUpParam> DetailRows { get; } = new[]
+    {
         BuildUpParam.Choice(
             "material",
             "Material",
@@ -44,13 +61,13 @@ internal static class BuildUpParameterCatalog
             (layer, value) => layer.SectionHatchPatternName = string.IsNullOrWhiteSpace(value) ? null : value,
             "The hatch pattern the layer's band is drawn with in sections.",
             optionsFor: layer => ZoneParameterCatalog.HatchPatternOptions(layer.SectionHatchPatternName)),
-        BuildUpParam.Color(
-            "sectionColor",
-            "Section Colour",
-            layer => layer.SectionColorArgb,
-            (layer, value) => layer.SectionColorArgb = value ?? BuildUpLayer.DefaultSectionColorArgb,
-            "The colour of the layer's band in sections."),
     };
+
+    /// <summary>One line for a closed layer's details: what is set in them.</summary>
+    public static string DescribeDetails(BuildUpLayer layer) =>
+        SummaryText.Join(
+            layer.MaterialName,
+            HatchPatternService.ResolvePatternName(layer.SectionHatchPatternName, HatchPatternService.SolidPatternName));
 
     /// <summary>One line for a collapsed build-up card: its depth and layer names.</summary>
     public static string Describe(BuildUpDefinition buildUp, Func<double, string> formatLength) =>

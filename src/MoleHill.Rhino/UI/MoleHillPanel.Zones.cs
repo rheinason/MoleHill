@@ -183,15 +183,16 @@ public sealed partial class MoleHillPanel
             {
                 new Label { Text = "View", TextColor = UiTheme.MutedText, VerticalAlignment = VerticalAlignment.Center },
                 terrainView,
-                zonesView,
-                hatchesToggle
+                zonesView
             }
         };
 
+        // Hatches is its own piece, so at 240 px it wraps under the View choice instead of pushing Add Zone
+        // out of the panel.
         return CreateSectionToolbar(
             "ZONE OUTPUT",
             addButton,
-            trailingControl: viewToggleRow);
+            trailingControls: new Control[] { viewToggleRow, hatchesToggle });
     }
 
     private Panel CreateZoneCard(TerrainDefinition terrain, CollageZoneDefinition zone)
@@ -224,7 +225,9 @@ public sealed partial class MoleHillPanel
         var layout = UiLayouts.CardBody();
         Guid terrainId = terrain.TerrainId, zoneId = zone.ZoneId;
         AddSchemaRows(layout, "zone", zone, ZoneParameterCatalog.Rows, parameter =>
-            BuildSchemaRow(terrain, zone, parameter, apply => MutateZone(terrainId, zoneId, apply)),
+            parameter.Key == "buildUp"
+                ? CreateZoneBuildUpRow(zone, parameter, apply => MutateZone(terrainId, zoneId, apply))
+                : BuildSchemaRow(terrain, zone, parameter, apply => MutateZone(terrainId, zoneId, apply)),
             terrain);
         // Inputs first, then what they produced (design review Step 65).
         AddZoneSummaryRows(layout, terrain, zone);

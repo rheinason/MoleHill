@@ -65,7 +65,12 @@ internal static class ZoneParameterCatalog
             "Build-up",
             options: null,
             zone => zone.BuildUpId?.ToString() ?? DefaultKey,
-            (zone, value) => zone.BuildUpId = Guid.TryParse(value, out Guid id) ? id : null,
+            // New build-up is made by the panel, which adds it to the library and assigns it as one step.
+            (zone, value) =>
+            {
+                if (value != NewBuildUpKey)
+                    zone.BuildUpId = Guid.TryParse(value, out Guid id) ? id : null;
+            },
             "The layers under the zone's finished surface (paving, bedding, sub-base), from the document's " +
             "Build-ups. The zone then draws its formation level, Earthworks can measure to it, and sections " +
             "draw the layers.",
@@ -135,6 +140,9 @@ internal static class ZoneParameterCatalog
 
     /// <summary>"None", then every build-up by name. A deleted one the zone still names stays listed as
     /// missing, so the row says what the zone asks for.</summary>
+    /// <summary>The Build-up row's last option: make a build-up for this zone and use it.</summary>
+    internal const string NewBuildUpKey = "new-build-up";
+
     internal static IReadOnlyList<(string Key, string Label)> BuildUpOptions(
         IReadOnlyList<BuildUpDefinition> library,
         Guid? current)
@@ -143,6 +151,7 @@ internal static class ZoneParameterCatalog
         options.AddRange(library.Select(item => (item.Id.ToString(), item.Name)));
         if (current is Guid id && library.All(item => item.Id != id))
             options.Add((id.ToString(), "Deleted build-up (missing)"));
+        options.Add((NewBuildUpKey, "New build-up…"));
         return options;
     }
 

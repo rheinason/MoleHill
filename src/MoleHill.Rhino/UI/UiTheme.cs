@@ -64,6 +64,8 @@ internal static class UiTheme
     public static Color BaseCardBackground => IsDark ? Color.FromArgb(52,  54,  60)  : Color.FromArgb(238, 241, 250);
     public static Color PillBackground     => IsDark ? Color.FromArgb(58,  58,  58)  : Color.FromArgb(210, 210, 210);
     public static Color ZoneStripColor     => IsDark ? Color.FromArgb(85,  85,  85)  : Color.FromArgb(185, 185, 185);
+    /// <summary>Build-up cards' accent: earth, so the library never reads as more zones.</summary>
+    public static Color BuildUpStripColor  => IsDark ? Color.FromArgb(150, 118, 78)  : Color.FromArgb(190, 152, 104);
 
     // ── Text ───────────────────────────────────────────────────────────────
     public static Color PrimaryText => IsDark ? Color.FromArgb(224, 224, 224) : Color.FromArgb(30,  30,  30);

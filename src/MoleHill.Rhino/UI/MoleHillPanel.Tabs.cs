@@ -508,13 +508,22 @@ public sealed partial class MoleHillPanel : Panel
     /// right of the same row, any extra control just before the button, and a helper line underneath when
     /// one is given. One builder for all five tabs.
     /// </summary>
-    private Control CreateSectionToolbar(string title, Button primaryButton, string? helperText = null, Control? trailingControl = null)
+    private Control CreateSectionToolbar(
+        string title,
+        Button primaryButton,
+        string? helperText = null,
+        IReadOnlyList<Control>? trailingControls = null,
+        Control? titleControl = null)
     {
+        // titleControl replaces the plain title where the heading does more (Build-ups folds its section).
+        Control titleLabel = titleControl ?? UiControls.Label(title, UiLabelRole.Section);
         // Title, then the tab's controls and Add on the same line while they fit; below it when they do not
         // (Zones' View choice and Add Zones ran under the scrollbar at 240 px).
-        Control heading = trailingControl == null
-            ? new AdaptivePrimaryActionRow(UiControls.Label(title, UiLabelRole.Section), UiMetrics.SpaceLarge, primaryButton)
-            : new AdaptivePrimaryActionRow(UiControls.Label(title, UiLabelRole.Section), UiMetrics.SpaceLarge, trailingControl, primaryButton);
+        // Each trailing control wraps on its own, so a narrow panel drops them a piece at a time.
+        Control heading = new AdaptivePrimaryActionRow(
+            titleLabel,
+            UiMetrics.SpaceLarge,
+            (trailingControls ?? Array.Empty<Control>()).Append(primaryButton).ToArray());
 
         var section = new StackLayout
         {

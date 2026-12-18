@@ -75,6 +75,32 @@ internal sealed partial class TerrainController
         }
     }
 
+    /// <summary>
+    /// Adds <paramref name="buildUp"/> to the library and assigns it to one zone, as a single undo step: the
+    /// zone card's "New build-up…" choice.
+    /// </summary>
+    public void AddBuildUpForZone(RhinoDoc doc, Guid terrainId, Guid zoneId, BuildUpDefinition buildUp)
+    {
+        if (GetState(doc).BuildUpsLoadFailed)
+            return;
+
+        BeginTerrainEditGesture(doc, "New MoleHill Build-up");
+        try
+        {
+            MutateBuildUps(doc, library => library.Add(buildUp));
+            MutateTerrain(doc, terrainId, terrain =>
+            {
+                CollageZoneDefinition? zone = terrain.Zones.FirstOrDefault(item => item.ZoneId == zoneId);
+                if (zone != null)
+                    zone.BuildUpId = buildUp.Id;
+            });
+        }
+        finally
+        {
+            EndTerrainEditGesture(doc);
+        }
+    }
+
     internal static bool UsesAnyBuildUp(TerrainDefinition terrain, IReadOnlySet<Guid> buildUpIds) =>
         terrain.Zones.Any(zone => zone.BuildUpId is Guid id && buildUpIds.Contains(id));
 

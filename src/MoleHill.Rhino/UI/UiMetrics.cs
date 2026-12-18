@@ -114,6 +114,13 @@ internal static class UiMetrics
     /// <summary>A fixed-width number box outside the card rows (card rows span the editor column).</summary>
     public static int NumericField => Chs(9);
 
+    /// <summary>
+    /// The width to give a text box that fills the rest of a row (an expanding StackLayout item). Without
+    /// one, Eto's WPF text box keeps its 100 px default even where less is left, and runs under the buttons
+    /// after it: found live, on every card header at the 240 px panel.
+    /// </summary>
+    public static int FillFieldMin => Chs(4);
+
     public static int DropDown => Chs(13);
 
     public static int SliderMin => Chs(10);

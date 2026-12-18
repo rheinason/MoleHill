@@ -21,7 +21,10 @@ beta prereleases. Earlier versions are recorded only in the git history.
   `Zones::Formation`, reports each layer's volume, and shows its layers as hatched bands in every section.
   Earthworks gains **Measure to**: **Formation** (default) counts the dig for the build-up as cut;
   **Finished surface** measures to the top as before. Thickness is vertical, and the formation steps
-  vertically where two build-ups meet.
+  vertically where two build-ups meet. Each layer is one line on the card (colour, name, thickness), and
+  a zone's Build-up row offers **New build-up…** to make and assign one in a step.
+- Card names no longer run under the card's buttons in a narrow panel, and the Zones toolbar's controls
+  wrap instead of pushing **Add Zone** out of a 240 px panel.
 
 ## 1.8.0 — 2026-12-18
 

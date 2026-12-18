@@ -176,6 +176,13 @@ internal static class AdaptiveWidth
         // default/unmeasured Width shouldn't be trusted below what its text needs.
         Button button => Math.Max(button.Width, UiMetrics.Chs((button.Text?.Length ?? 0) + 3)),
         CheckBox check => Math.Max(check.Width, UiMetrics.Chs((check.Text?.Length ?? 0) + 4)),
+        RadioButton radio => Math.Max(radio.Width, UiMetrics.Chs((radio.Text?.Length ?? 0) + 4)),
+        Label label when !(label.Loaded && label.Width > 0) => UiMetrics.Chs(label.Text?.Length ?? 0),
+        // A row of controls is as wide as its parts. Unmeasured, it fell to the flat guess below: Zones'
+        // View choice (156 px) counted as 70, so the Hatches switch was put beside it past the panel edge.
+        StackLayout { Orientation: Orientation.Horizontal } row when !(row.Loaded && row.Width > 0) =>
+            row.Items.Where(item => item.Control is { Visible: true }).Sum(item => Estimate(item.Control)) +
+            row.Spacing * Math.Max(0, row.Items.Count(item => item.Control is { Visible: true }) - 1),
         _ when control.Width > 0 => control.Width,
         _ => UiMetrics.Chs(10)
     };

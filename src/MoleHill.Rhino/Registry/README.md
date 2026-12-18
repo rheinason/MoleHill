@@ -146,8 +146,10 @@ Other pieces in this folder:
   not a family, so they have no descriptor registry, but their card is built from declared rows like every
   other. Its option lists (layers, materials, hatch patterns) each have a pure overload the tests call,
   because the document-reading one needs Rhino's native runtime.
-- `BuildUpParameterCatalog.cs` — a build-up layer's rows (Name, Thickness, Material, Section Pattern,
-  Section Colour) and the build-up's one-line description. The build-up cards are document cards, drawn at
+- `BuildUpParameterCatalog.cs` — a build-up layer's rows, split into `LineRows` (Name, Thickness, Section
+  Colour: the layer's one compact line) and `DetailRows` (Material, Section Pattern: folded under it), and
+  the build-up's one-line description. The zone catalog's Build-up row ends with **New build-up…**
+  (`NewBuildUpKey`), which the panel handles. The build-up cards are document cards, drawn at
   the foot of the Zones tab by `UI/MoleHillPanel.BuildUps.cs`.
 - `GeometryInputParameterCatalog.cs` — the boundary-peel rows (`Enabled`, `Max Edge`, `Max Angle`,
   `Slope Limit`) shared by Triangulate and Add Geometry, declared once the way `ObjectParameterCatalog`

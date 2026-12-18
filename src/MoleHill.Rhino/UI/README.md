@@ -63,7 +63,7 @@ Escape closes the popup from either the search box or the grid.
   counts and redraw-only **Show Issues** binding), `.Editors.cs` (form-control vocabulary -
   `CreateSourceEditor`/`CreateNumericEditor`/`CreateDropDownEditor`/...), `.Schema.cs` (schema to
   card-row builder for registry-driven modifier, analysis and annotation cards), `.Status.cs` (the detailed live/final build log,
-  copy log, copy case, and structured diagnostic formatting), and per-tab card builders `.Modifiers.cs`, `.Zones.cs` (with `.BuildUps.cs`, the document build-up cards at the foot of the Zones tab),
+  copy log, copy case, and structured diagnostic formatting), and per-tab card builders `.Modifiers.cs`, `.Zones.cs` (with `.BuildUps.cs`, the document build-up cards in a folding section at the foot of the Zones tab, one line per layer),
   `.Analysis.cs`, `.Annotations.cs`, `.Objects.cs`, `.LayerPickers.cs`. The Analysis and
   Annotations tabs are separate top to bottom - separate stacks, toolbars, card maps, card builders and
   definition types - because analyses and annotations are separate content families
@@ -153,6 +153,9 @@ Escape closes the popup from either the search box or the grid.
   hand-placed is the one that was. `UiMetrics.LabelColumn` is sized for the longest labels the cards
   actually use, so labels are not clipped mid-word; below `RowBreak` the row stacks and the label gets a
   full line regardless.
+- **A text box that fills the rest of a row needs `Width = UiMetrics.FillFieldMin`.** Eto's WPF text box
+  otherwise keeps its 100 px default inside an expanding `StackLayout` item even where less is left, and
+  runs under the buttons after it. Found live at the 240 px panel on every card header's name box.
 - `PropertyRow.cs`, `AdaptiveControlGroup.cs`, and `AdaptivePrimaryActionRow.cs` - responsive panel
   primitives. Simple properties remain side-by-side at narrow Blender-like widths, equal columns and
   action groups reflow independently, and resizing does not rebuild the full panel or drop editor focus.
