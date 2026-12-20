@@ -23,8 +23,7 @@ under an area, use a [modifier](../modifiers/index.md) such as [Grade Pad](../mo
      Layers already used by a zone are skipped.
 3. In the card, use **Zone Area** to assign the curves, hatches and layers that define the zone.
 4. Rebuild if Live update is off. The zone meshes appear under the terrain's `Zones` output layer.
-5. Optionally pick a **Material** under **Output**, and tick **Outline** or **Hatch** under
-   **Plan Drawing** for a plan drawing.
+5. Optionally pick a **Material**, and tick **Outline** or the **Hatch** heading for a plan drawing.
 
 ## The toolbar
 
@@ -116,53 +115,62 @@ Priority by elevation
 When two zones overlap and the priority is equal, the later zone in the tab wins. The tab says so: "Later zones win.
 Tick Priority by elevation when stacked inputs should resolve by elevation."
 
-### Output
+### Material and Build-up
 
-The closed section summarises the picked layer and material, for example "Lawn Output · Granite".
-
-Layer
-:   The layer the zone's meshes go on. **Zones layer (default)** places them under the terrain's Zones
-    layer, mirroring the input layer, as described above. A picked layer also colours the zone unless it
-    has a colour override. Outlines and hatches stay on the terrain's own layers.
+Material and Build-up are picker fields, the way Blender picks a material: the field shows what the zone
+uses, with its colour, and clicking it opens a list of the alternatives (with a search box when the list is
+long). The **x** beside a field goes back to the default, which the field shows greyed.
 
 Material
 :   The Rhino render material on the zone's meshes, shown in Rendered views and kept when baked.
-    **Layer material (default)** leaves it to the layer. Materials come from Rhino's Materials panel, where
+    **By layer** (default) leaves it to the layer. Materials come from Rhino's Materials panel, where
     their texture mapping and scale are set. A material that has since been deleted is listed as
     "(missing)".
 
 Build-up
 :   The layers under the zone's finished surface, from the tab's [Build-ups](#build-ups). **None**
     (default) gives the zone none. With one, the zone draws its formation level, Earthworks can measure to
-    it, and sections draw the layers. **New build-up…** makes a build-up named after the zone, assigns it,
-    and opens the Build-ups section on it; one Undo takes back both. A build-up that has been deleted is
+    it, and sections draw the layers. The chosen build-up's layers show right under the field and can be
+    edited there; an edit changes every zone that uses the build-up.
+    **+** (shown while the zone has none) makes a build-up named after the zone and assigns it.
+    **Copy** (shown while it has one) copies the build-up and assigns the copy, so this zone's layers can
+    change without changing other zones'. One Undo takes back either. A build-up that has been deleted is
     listed as "Deleted build-up (missing)", and the terrain's diagnostics say so.
 
-Mesh per boundary
-:   On (default): each closed area of the zone is its own mesh. Off: the zone's areas on one layer are
-    joined into one mesh.
-
-### Plan Drawing
-
-The closed section reads "Outline", "Hatch" or both when they are on.
+### Outline and Hatch
 
 Outline
 :   Draws the zone's outline as curves on the terrain, after overlaps are resolved: two touching
     boundaries of one zone give one outline around both.
 
 Hatch
-:   Draws the zone as a flat hatch in the zone's colour, just above the zone's highest point, for plan
-    drawings in Top view. Turn off the `Zones::Hatches` layers for 3D views, or the toolbar's **Hatches**
-    switch to stop hatches being built while you work. The next three rows show when it is on.
+:   The checkbox in the **Hatch** heading draws the zone as a flat hatch in the zone's colour, just above
+    the zone's highest point, for plan drawings in Top view. Turn off the `Zones::Hatches` layers for 3D
+    views, or the toolbar's **Hatches** switch to stop hatches being built while you work. The heading
+    names the pattern; the settings inside are greyed while the hatch is off.
 
 Pattern
-:   The hatch pattern: Rhino's built-in patterns and any others in the document. Default Solid.
+:   The hatch pattern, picked from Rhino's built-in patterns and any others in the document. Default Solid.
 
-Pattern Scale
+Scale
 :   0 (default) picks a scale from the annotation text height, so the pattern reads at the drawing's scale.
 
-Pattern Rotation
+Rotation
 :   Rotation of the pattern in degrees, for example to line paving up with a building.
+
+### Output
+
+The closed section names the picked layer, if there is one.
+
+Layer
+:   The layer the zone's meshes go on, picked from the document's layers with their colours. **Zones
+    layer** (default) places them under the terrain's Zones layer, mirroring the input layer, as described
+    above. A picked layer also colours the zone unless it has a colour override. Outlines and hatches stay
+    on the terrain's own layers.
+
+Mesh per boundary
+:   On (default): each closed area of the zone is its own mesh. Off: the zone's areas on one layer are
+    joined into one mesh.
 
 ## Build-ups
 
@@ -171,28 +179,29 @@ sub-base. Build-ups are listed under **BUILD-UPS** at the foot of the Zones tab,
 click the heading; the heading shows how many there are. They belong to the document, not to one
 terrain, so every terrain in the file can use them, and one edit updates every zone that uses it.
 
-**Add Build-up**, or **New build-up…** in a zone's Build-up row, makes one with a single layer. The
-card's icon is the build-up in miniature: its layers' section colours, stacked to their thickness.
+**Add Build-up**, or **+** beside a zone's Build-up, makes one with a single layer. The card's icon is
+the build-up in miniature: its layers' section colours, stacked to their thickness.
 
-Each layer is one line, under **Layers, top first**:
+The layers are a list, top first: each row shows the layer's section colour, its name and its thickness.
+Click a row to select it; the buttons beside the list add a layer under the others, remove the selected
+one, and move it up or down. The selected layer is edited under the list:
 
-- the **colour swatch** is the layer's section colour; click it to change it. Default grey.
-- **Name**, used in results, the CSV and section hatches.
-- **Thickness**, measured straight down, in model units.
-- the **⋯** menu moves the layer up or down, or removes it.
+Name
+:   Used in results, the CSV and section hatches.
 
-The arrow at the start of the line opens the layer's other settings:
+Thickness
+:   Measured straight down, in model units. The swatch beside it is the layer's section colour; click it
+    to change it. Default grey.
 
 Material
 :   The Rhino material the layer is made of, reported with its quantity. **None** (default) leaves it
     unset.
 
-Section Pattern
+Pattern
 :   The hatch pattern sections draw the layer with. Default Solid.
 
-**+** beside **Layers, top first** adds a layer under the others. The card's buttons duplicate or delete
-the build-up; a deleted build-up leaves the zones that used it without one. The card ends with the depth
-to formation.
+The same editor shows under a zone's Build-up field. The card's buttons duplicate or delete the build-up;
+a deleted build-up leaves the zones that used it without one. The editor ends with the depth to formation.
 
 A zone with a build-up:
 

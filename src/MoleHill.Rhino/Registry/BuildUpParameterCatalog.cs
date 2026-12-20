@@ -5,10 +5,10 @@ using BuildUpParam = MoleHill.Rhino.Registry.ParameterDescriptor<MoleHill.Rhino.
 namespace MoleHill.Rhino.Registry;
 
 /// <summary>
-/// The rows of one layer in a build-up card. A build-up is a document library entry, not a terrain card, but
-/// its layers are still declared rows. A layer is one compact line (<see cref="LineRows"/>: colour, name and
-/// thickness, edited in place) with its <see cref="DetailRows"/> (material, section pattern) folded under it
-/// and rendered by the shared schema builder.
+/// The rows of one layer in a build-up. A build-up is a document library entry, not a terrain card, but its
+/// layers are still declared rows. The layers are a list (colour, name and thickness per row, the
+/// <see cref="LineRows"/>), and the selected layer is edited under it: its line rows, then its
+/// <see cref="DetailRows"/> (material, section pattern) as pickers through the shared schema builder.
 /// </summary>
 internal static class BuildUpParameterCatalog
 {
@@ -42,7 +42,7 @@ internal static class BuildUpParameterCatalog
             "The colour of the layer's band in sections. Click to change it."),
     };
 
-    /// <summary>The rows folded under a layer's line.</summary>
+    /// <summary>The selected layer's pickers, under its name, thickness and colour.</summary>
     public static IReadOnlyList<BuildUpParam> DetailRows { get; } = new[]
     {
         BuildUpParam.Choice(
@@ -52,22 +52,18 @@ internal static class BuildUpParameterCatalog
             layer => layer.MaterialName ?? ZoneParameterCatalog.DefaultKey,
             (layer, value) => layer.MaterialName = string.IsNullOrWhiteSpace(value) ? null : value,
             "The Rhino render material the layer is made of. It names the layer's material in zone results.",
-            optionsFor: layer => ZoneParameterCatalog.MaterialOptions(layer.MaterialName, "None")),
+            optionsFor: layer => ZoneParameterCatalog.MaterialOptions(layer.MaterialName, "None"),
+            picker: ChoicePicker.MaterialSwatch),
         BuildUpParam.Choice(
             "sectionPattern",
-            "Section Pattern",
+            "Pattern",
             options: null,
             layer => HatchPatternService.ResolvePatternName(layer.SectionHatchPatternName, HatchPatternService.SolidPatternName),
             (layer, value) => layer.SectionHatchPatternName = string.IsNullOrWhiteSpace(value) ? null : value,
             "The hatch pattern the layer's band is drawn with in sections.",
-            optionsFor: layer => ZoneParameterCatalog.HatchPatternOptions(layer.SectionHatchPatternName)),
+            optionsFor: layer => ZoneParameterCatalog.HatchPatternOptions(layer.SectionHatchPatternName),
+            picker: ChoicePicker.Plain),
     };
-
-    /// <summary>One line for a closed layer's details: what is set in them.</summary>
-    public static string DescribeDetails(BuildUpLayer layer) =>
-        SummaryText.Join(
-            layer.MaterialName,
-            HatchPatternService.ResolvePatternName(layer.SectionHatchPatternName, HatchPatternService.SolidPatternName));
 
     /// <summary>One line for a collapsed build-up card: its depth and layer names.</summary>
     public static string Describe(BuildUpDefinition buildUp, Func<double, string> formatLength) =>

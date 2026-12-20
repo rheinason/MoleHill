@@ -256,6 +256,18 @@ internal sealed class ParameterDescriptor<TDefinition>
     /// </summary>
     public bool FullRow { get; init; }
 
+    /// <summary>
+    /// Shows the choice as a library field with a searchable list (<see cref="ChoicePicker"/>) instead of a
+    /// drop-down. Opt-in per row: the zone and build-up cards use it, other cards keep their drop-downs.
+    /// </summary>
+    public ChoicePicker Picker { get; init; }
+
+    /// <summary>
+    /// The row stays on one line in a narrow panel: a checkbox carries its own label, and a number sits
+    /// after a short label, instead of a label line above the control. Opt-in per row (Bool, Number).
+    /// </summary>
+    public bool Inline { get; init; }
+
     // ---- Section ----
 
     /// <summary>Whether a section starts open before the user has opened or closed it.</summary>
@@ -264,6 +276,12 @@ internal sealed class ParameterDescriptor<TDefinition>
     /// <summary>Short state shown after the section title ("2 active"), so a closed section still says
     /// whether anything inside it is set.</summary>
     public Func<TDefinition, string?>? SummaryFor { get; init; }
+
+    /// <summary>
+    /// A section whose heading carries an on/off checkbox (<see cref="GetBool"/>/<see cref="SetBool"/>), the
+    /// way a Blender panel's header switches its feature: the rows inside are greyed while it is off.
+    /// </summary>
+    public bool HasHeaderToggle => Kind == ParameterKind.Section && GetBool != null && SetBool != null;
 
     // ---- Color ----
     // Fallback and default text take the owning terrain as well as the definition: a colour row resolves
@@ -350,10 +368,12 @@ internal sealed class ParameterDescriptor<TDefinition>
         bool incrementalCommit = false,
         bool rebuildAfterCommit = false,
         Func<TDefinition, bool>? visibleWhen = null,
-        Func<TDefinition, string>? labelFor = null) =>
+        Func<TDefinition, string>? labelFor = null,
+        bool inline = false) =>
         new()
         {
             Kind = ParameterKind.Number,
+            Inline = inline,
             Key = key,
             Label = label,
             GetNumber = get,
@@ -599,10 +619,12 @@ internal sealed class ParameterDescriptor<TDefinition>
         Func<TDefinition, bool>? visibleWhen = null,
         bool refreshOnly = false,
         Func<TDefinition, string>? labelFor = null,
-        Func<TerrainDefinition, bool>? appliesTo = null) =>
+        Func<TerrainDefinition, bool>? appliesTo = null,
+        bool inline = false) =>
         new()
         {
             Kind = ParameterKind.Bool,
+            Inline = inline,
             LabelFor = labelFor,
             AppliesTo = appliesTo,
             Key = key,
@@ -631,10 +653,12 @@ internal sealed class ParameterDescriptor<TDefinition>
         bool preferDropDown = false,
         IReadOnlyDictionary<string, string>? optionHelp = null,
         bool fullRow = false,
-        bool segmented = false) =>
+        bool segmented = false,
+        ChoicePicker picker = ChoicePicker.None) =>
         new()
         {
             Kind = ParameterKind.Choice,
+            Picker = picker,
             PreferDropDown = preferDropDown,
             PreferSegments = segmented,
             FullRow = fullRow,
@@ -655,6 +679,8 @@ internal sealed class ParameterDescriptor<TDefinition>
     /// <summary>
     /// Opens a collapsible section titled <paramref name="title"/>; the rows declared after it, up to the
     /// next section, belong to it. <paramref name="key"/> names it in the per-user open/closed preference.
+    /// <paramref name="toggle"/> puts an on/off checkbox in the heading (Blender's panel-header switch); the
+    /// rows inside are greyed while it is off.
     /// </summary>
     public static ParameterDescriptor<TDefinition> Section(
         string key,
@@ -662,10 +688,15 @@ internal sealed class ParameterDescriptor<TDefinition>
         bool expanded = false,
         Func<TDefinition, string?>? summary = null,
         Func<TDefinition, bool>? visibleWhen = null,
-        Func<TDefinition, string>? titleFor = null) =>
+        Func<TDefinition, string>? titleFor = null,
+        (Func<TDefinition, bool> Get, Action<TDefinition, bool> Set)? toggle = null,
+        string? toggleHelp = null) =>
         new()
         {
             Kind = ParameterKind.Section,
+            GetBool = toggle?.Get,
+            SetBool = toggle?.Set,
+            Help = toggleHelp,
             Key = key,
             Label = title,
             LabelFor = titleFor,

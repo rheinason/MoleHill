@@ -38,7 +38,78 @@ internal static class ZoneParameterCatalog
             (zone, value) => zone.UseInputElevationForPriority = value,
             "When on, zones with higher source geometry win where two zones overlap. Useful when compositing " +
             "objects at different elevations (e.g. a raised platform on flat terrain). When off, the zone " +
-            "lower in the list wins."),
+            "lower in the list wins.",
+            inline: true),
+        ZoneParam.Choice(
+            "material",
+            "Material",
+            options: null,
+            zone => zone.MaterialName ?? DefaultKey,
+            (zone, value) => zone.MaterialName = string.IsNullOrWhiteSpace(value) ? null : value,
+            "The Rhino render material on the zone's meshes, shown in Rendered views and kept when baked. " +
+            "Its texture mapping and scale are set in Rhino's material editor.",
+            optionsFor: zone => MaterialOptions(zone.MaterialName),
+            picker: ChoicePicker.MaterialSwatch),
+        // Drawn by the panel: the picker, New/Copy, and the chosen build-up's layers under it.
+        ZoneParam.Choice(
+            "buildUp",
+            "Build-up",
+            options: null,
+            zone => zone.BuildUpId?.ToString() ?? DefaultKey,
+            (zone, value) => zone.BuildUpId = Guid.TryParse(value, out Guid id) ? id : null,
+            "The layers under the zone's finished surface (paving, bedding, sub-base), from the document's " +
+            "Build-ups. The zone then draws its formation level, Earthworks can measure to it, and sections " +
+            "draw the layers.",
+            optionsFor: zone => BuildUpOptions(BuildUpLibrary(), zone.BuildUpId),
+            picker: ChoicePicker.Plain),
+        ZoneParam.Bool(
+            "drawOutline",
+            "Outline",
+            zone => zone.DrawOutline,
+            (zone, value) => zone.DrawOutline = value,
+            "Draw the zone's outline as curves on the terrain, after overlaps are resolved. Outlines go on " +
+            "the terrain's Zones Outlines layers.",
+            inline: true),
+
+        ZoneParam.Section(
+            "hatch",
+            "Hatch",
+            summary: zone => HatchPatternService.ResolvePatternName(zone.HatchPatternName, HatchPatternService.SolidPatternName),
+            toggle: (zone => zone.DrawHatch, (zone, value) => zone.DrawHatch = value),
+            toggleHelp: "Draw the zone as a flat hatch in the zone's colour, just above the zone's highest point, " +
+                "for plan drawings in Top view. Hatches go on the terrain's Zones Hatches layers, so they can be " +
+                "turned off for 3D views. The Hatches switch in the tab's toolbar stops every zone's hatch " +
+                "being built, which saves time while you work."),
+        ZoneParam.Choice(
+            "hatchPattern",
+            "Pattern",
+            options: null,
+            zone => HatchPatternService.ResolvePatternName(zone.HatchPatternName, HatchPatternService.SolidPatternName),
+            (zone, value) => zone.HatchPatternName = string.IsNullOrWhiteSpace(value) ? null : value,
+            "The hatch pattern. Patterns in the document are listed, as well as Rhino's built-in ones.",
+            optionsFor: zone => HatchPatternOptions(zone.HatchPatternName),
+            picker: ChoicePicker.Plain),
+        ZoneParam.Number(
+            "hatchScale",
+            "Scale",
+            zone => zone.HatchScale,
+            (zone, value) => zone.HatchScale = value,
+            "Scale of the hatch pattern. 0 picks a scale from the annotation text height, so the pattern " +
+            "reads at the drawing's scale.",
+            min: 0,
+            decimalPlaces: 2,
+            inline: true),
+        ZoneParam.Number(
+            "hatchRotation",
+            "Rotation",
+            zone => zone.HatchRotationDegrees,
+            (zone, value) => zone.HatchRotationDegrees = value,
+            "Rotation of the hatch pattern, for example to line paving up with a building.",
+            min: -360,
+            max: 360,
+            decimalPlaces: 1,
+            unit: ParameterUnit.Degrees,
+            inline: true),
 
         ZoneParam.Section("output", "Output", summary: DescribeOutput),
         ZoneParam.Choice(
@@ -50,98 +121,24 @@ internal static class ZoneParameterCatalog
             "The layer the zone's meshes go on. By default they go under the terrain's Zones layer, on a " +
             "layer named after the zone's input layer. A picked layer also colours the zone unless it has " +
             "a colour override.",
-            optionsFor: zone => LayerOptions(zone.LayerName)),
-        ZoneParam.Choice(
-            "material",
-            "Material",
-            options: null,
-            zone => zone.MaterialName ?? DefaultKey,
-            (zone, value) => zone.MaterialName = string.IsNullOrWhiteSpace(value) ? null : value,
-            "The Rhino render material on the zone's meshes, shown in Rendered views and kept when baked. " +
-            "Its texture mapping and scale are set in Rhino's material editor.",
-            optionsFor: zone => MaterialOptions(zone.MaterialName)),
-        ZoneParam.Choice(
-            "buildUp",
-            "Build-up",
-            options: null,
-            zone => zone.BuildUpId?.ToString() ?? DefaultKey,
-            // New build-up is made by the panel, which adds it to the library and assigns it as one step.
-            (zone, value) =>
-            {
-                if (value != NewBuildUpKey)
-                    zone.BuildUpId = Guid.TryParse(value, out Guid id) ? id : null;
-            },
-            "The layers under the zone's finished surface (paving, bedding, sub-base), from the document's " +
-            "Build-ups. The zone then draws its formation level, Earthworks can measure to it, and sections " +
-            "draw the layers.",
-            optionsFor: zone => BuildUpOptions(BuildUpLibrary(), zone.BuildUpId)),
+            optionsFor: zone => LayerOptions(zone.LayerName),
+            picker: ChoicePicker.LayerSwatch),
         ZoneParam.Bool(
             "meshPerBoundary",
             "Mesh per boundary",
             zone => zone.SplitToSeparateMesh,
             (zone, value) => zone.SplitToSeparateMesh = value,
             "On: each closed boundary's area is its own mesh. Off: the zone's areas on one layer are joined " +
-            "into one mesh."),
-
-        ZoneParam.Section("planDrawing", "Plan Drawing", summary: DescribePlanDrawing),
-        ZoneParam.Bool(
-            "drawOutline",
-            "Outline",
-            zone => zone.DrawOutline,
-            (zone, value) => zone.DrawOutline = value,
-            "Draw the zone's outline as curves on the terrain, after overlaps are resolved. Outlines go on " +
-            "the terrain's Zones Outlines layers."),
-        ZoneParam.Bool(
-            "drawHatch",
-            "Hatch",
-            zone => zone.DrawHatch,
-            (zone, value) => zone.DrawHatch = value,
-            "Draw the zone as a flat hatch in the zone's colour, just above the zone's highest point, for " +
-            "plan drawings in Top view. Hatches go on the terrain's Zones Hatches layers, so they can be " +
-            "turned off for 3D views. The Hatches switch in the tab's toolbar stops every zone's hatch " +
-            "being built, which saves time while you work."),
-        ZoneParam.Choice(
-            "hatchPattern",
-            "Pattern",
-            options: null,
-            zone => HatchPatternService.ResolvePatternName(zone.HatchPatternName, HatchPatternService.SolidPatternName),
-            (zone, value) => zone.HatchPatternName = string.IsNullOrWhiteSpace(value) ? null : value,
-            "The hatch pattern. Patterns in the document are listed, as well as Rhino's built-in ones.",
-            visibleWhen: zone => zone.DrawHatch,
-            optionsFor: zone => HatchPatternOptions(zone.HatchPatternName)),
-        ZoneParam.Number(
-            "hatchScale",
-            "Pattern Scale",
-            zone => zone.HatchScale,
-            (zone, value) => zone.HatchScale = value,
-            "Scale of the hatch pattern. 0 picks a scale from the annotation text height, so the pattern " +
-            "reads at the drawing's scale.",
-            min: 0,
-            decimalPlaces: 2,
-            visibleWhen: zone => zone.DrawHatch),
-        ZoneParam.Number(
-            "hatchRotation",
-            "Pattern Rotation",
-            zone => zone.HatchRotationDegrees,
-            (zone, value) => zone.HatchRotationDegrees = value,
-            "Rotation of the hatch pattern, for example to line paving up with a building.",
-            min: -360,
-            max: 360,
-            decimalPlaces: 1,
-            unit: ParameterUnit.Degrees,
-            visibleWhen: zone => zone.DrawHatch),
+            "into one mesh.",
+            inline: true),
     };
 
+    // Material and build-up are on the card's face, so the closed Output section names only its layer.
     private static string? DescribeOutput(CollageZoneDefinition zone) =>
-        SummaryText.Join(
-            string.IsNullOrWhiteSpace(zone.LayerName) ? null : AnalysisFormatting.GetLeafLayerName(zone.LayerName!),
-            string.IsNullOrWhiteSpace(zone.MaterialName) ? null : zone.MaterialName,
-            zone.BuildUpId is Guid id ? BuildUpLibrary().FirstOrDefault(item => item.Id == id)?.Name : null);
+        string.IsNullOrWhiteSpace(zone.LayerName) ? null : AnalysisFormatting.GetLeafLayerName(zone.LayerName!);
 
     /// <summary>"None", then every build-up by name. A deleted one the zone still names stays listed as
-    /// missing, so the row says what the zone asks for.</summary>
-    /// <summary>The Build-up row's last option: make a build-up for this zone and use it.</summary>
-    internal const string NewBuildUpKey = "new-build-up";
+    /// missing, so the row says what the zone asks for. New and Copy are the field's buttons, not options.</summary>
 
     internal static IReadOnlyList<(string Key, string Label)> BuildUpOptions(
         IReadOnlyList<BuildUpDefinition> library,
@@ -151,14 +148,8 @@ internal static class ZoneParameterCatalog
         options.AddRange(library.Select(item => (item.Id.ToString(), item.Name)));
         if (current is Guid id && library.All(item => item.Id != id))
             options.Add((id.ToString(), "Deleted build-up (missing)"));
-        options.Add((NewBuildUpKey, "New build-up…"));
         return options;
     }
-
-    private static string? DescribePlanDrawing(CollageZoneDefinition zone) =>
-        SummaryText.Join(
-            zone.DrawOutline ? "Outline" : null,
-            zone.DrawHatch ? "Hatch" : null);
 
     /// <summary>Every document layer by full path, after the default.</summary>
     private static IReadOnlyList<(string Key, string Label)> LayerOptions(string? current)
@@ -175,14 +166,14 @@ internal static class ZoneParameterCatalog
     /// listed, so the row still says what the zone asks for.</summary>
     internal static IReadOnlyList<(string Key, string Label)> LayerOptions(IEnumerable<string> layerPaths, string? current)
     {
-        var options = new List<(string Key, string Label)> { (DefaultKey, "Zones layer (default)") };
+        var options = new List<(string Key, string Label)> { (DefaultKey, "Zones layer") };
         options.AddRange(layerPaths.Select(path => (path, path)));
         return WithCurrent(options, current);
     }
 
     internal static IReadOnlyList<(string Key, string Label)> MaterialOptions(
         string? current,
-        string defaultLabel = "Layer material (default)")
+        string defaultLabel = "By layer")
     {
         var doc = RhinoDoc.ActiveDoc;
         return MaterialOptions(
@@ -198,7 +189,7 @@ internal static class ZoneParameterCatalog
     internal static IReadOnlyList<(string Key, string Label)> MaterialOptions(
         IEnumerable<string> materialNames,
         string? current,
-        string defaultLabel = "Layer material (default)")
+        string defaultLabel = "By layer")
     {
         var names = new SortedSet<string>(
             materialNames.Where(name => !string.IsNullOrWhiteSpace(name) && !name.StartsWith("__MoleHill", StringComparison.Ordinal)),

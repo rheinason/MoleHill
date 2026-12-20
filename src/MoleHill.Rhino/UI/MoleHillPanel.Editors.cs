@@ -145,7 +145,8 @@ public sealed partial class MoleHillPanel
         double? maxValue = null,
         bool liveEdit = false,
         double? step = null,
-        string? unitSuffix = null)
+        string? unitSuffix = null,
+        bool inline = false)
     {
         help ??= GetNumericHelp(label);
         // The unit inside the field and one reading of typed text for every number row (NumberField).
@@ -224,6 +225,13 @@ public sealed partial class MoleHillPanel
             timer.Stop();
             EndEdit();
         };
+        if (inline)
+        {
+            // A small width lets the field stretch to the room left; without one WPF keeps its default.
+            field.Width = UiMetrics.FillFieldMin;
+            return CreateInlineRow(label, help, field);
+        }
+
         return new PropertyRow(CreateHelpLabel(label, help, 0), field, expandWidget: true);
     }
 

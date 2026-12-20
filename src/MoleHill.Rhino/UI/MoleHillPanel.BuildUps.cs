@@ -18,8 +18,8 @@ public sealed partial class MoleHillPanel
     private const string BuildUpCardKind = "buildup";
     private const string BuildUpLibrarySectionKey = "library";
 
-    /// <summary>Layers whose details (material, section pattern) are open. Session only, like a card's open state.</summary>
-    private readonly HashSet<Guid> _openBuildUpLayers = new();
+    /// <summary>The layer each build-up's list has selected, by build-up. Session only, like a card's open state.</summary>
+    private readonly Dictionary<Guid, Guid> _selectedBuildUpLayers = new();
 
     /// <summary>
     /// The library: a heading that folds it away (closed by default, so it never pushes the zones apart)
@@ -78,7 +78,7 @@ public sealed partial class MoleHillPanel
             return;
 
         _zoneCards.AddNote(library.Count == 0
-            ? "A build-up is the layers under a zone's finished surface. Add one here, or pick New build-up in a zone's Build-up row."
+            ? "A build-up is the layers under a zone's finished surface. Add one here, or press + beside a zone's Build-up."
             : "Shared by every terrain in this document. Pick one in a zone's Build-up row.");
         foreach (BuildUpDefinition buildUp in library)
             _zoneCards.AddCard(buildUp.Id, CreateBuildUpCard(terrain, buildUp), UiTheme.BuildUpStripColor);
@@ -108,7 +108,13 @@ public sealed partial class MoleHillPanel
             Delete = (() => DeleteBuildUp(id), users == 0
                 ? "Delete this build-up."
                 : "Delete this build-up. Zones that use it are built without one until you pick another."),
-            Body = () => CreateBuildUpBody(terrain, buildUp)
+            Body = () =>
+            {
+                // The card body's own padding, which the zone card's editor gets from the zone's body.
+                var body = UiLayouts.CardBody();
+                body.AddRow(CreateBuildUpEditor(terrain, buildUp));
+                return body;
+            }
         });
     }
 
@@ -150,48 +156,112 @@ public sealed partial class MoleHillPanel
         };
     }
 
-    private Control CreateBuildUpBody(TerrainDefinition terrain, BuildUpDefinition buildUp)
+    /// <summary>
+    /// A build-up's layers, edited the Blender way: a list (colour, name, thickness per layer) with add,
+    /// remove and move buttons beside it, and the selected layer's settings once, under it. The same editor
+    /// is the library card's body and sits under a zone's Build-up picker.
+    /// </summary>
+    private Control CreateBuildUpEditor(TerrainDefinition terrain, BuildUpDefinition buildUp)
     {
-        var layout = UiLayouts.CardBody();
         Guid buildUpId = buildUp.Id;
+        int selected = SelectedBuildUpLayerIndex(buildUp);
+        var rows = buildUp.Layers
+            .Select(layer => new SwatchListRow(layer.SectionColorArgb, layer.Name, FormatZoneLength(layer.Thickness)))
+            .ToList();
+        var list = new SwatchList(rows, selected, "No layers");
+        ApplyHelp(list, "The build-up's layers, top first. Select one to edit it below.");
 
-        var addLayer = MakeIconButton(PanelButtonIcon.Add, (_, _) => MutateBuildUp(buildUpId, item => item.Layers.Add(new BuildUpLayer
+        Guid? SelectedLayerId() =>
+            list.SelectedIndex >= 0 && list.SelectedIndex < buildUp.Layers.Count ? buildUp.Layers[list.SelectedIndex].Id : null;
+
+        var add = MakeIconButton(PanelButtonIcon.Add, (_, _) =>
         {
-            Name = $"Layer {item.Layers.Count + 1}",
-            Thickness = DefaultLayerThickness()
-        })), "Add a layer at the bottom of the build-up.");
-        layout.AddRow(new StackLayout
+            var layer = new BuildUpLayer { Name = $"Layer {buildUp.Layers.Count + 1}", Thickness = DefaultLayerThickness() };
+            _selectedBuildUpLayers[buildUpId] = layer.Id;
+            MutateBuildUp(buildUpId, item => item.Layers.Add(layer));
+        }, "Add a layer at the bottom of the build-up.");
+        var remove = MakeIconButton(PanelButtonIcon.Remove, (_, _) =>
+        {
+            if (SelectedLayerId() is not Guid layerId)
+                return;
+
+            int index = list.SelectedIndex;
+            Guid? next = index + 1 < buildUp.Layers.Count ? buildUp.Layers[index + 1].Id : index > 0 ? buildUp.Layers[index - 1].Id : null;
+            if (next is Guid nextId)
+                _selectedBuildUpLayers[buildUpId] = nextId;
+            else
+                _selectedBuildUpLayers.Remove(buildUpId);
+            MutateBuildUp(buildUpId, item => item.Layers.RemoveAll(entry => entry.Id == layerId));
+        }, "Remove the selected layer.");
+        var up = MakeIconButton(PanelButtonIcon.ChevronUp, (_, _) =>
+        {
+            if (SelectedLayerId() is Guid layerId)
+                MoveBuildUpLayer(buildUpId, layerId, -1);
+        }, "Move the selected layer up.");
+        var down = MakeIconButton(PanelButtonIcon.ChevronDown, (_, _) =>
+        {
+            if (SelectedLayerId() is Guid layerId)
+                MoveBuildUpLayer(buildUpId, layerId, 1);
+        }, "Move the selected layer down.");
+
+        void UpdateButtons()
+        {
+            remove.Enabled = list.SelectedIndex >= 0;
+            up.Enabled = list.SelectedIndex > 0;
+            down.Enabled = list.SelectedIndex >= 0 && list.SelectedIndex < buildUp.Layers.Count - 1;
+        }
+
+        var detail = new Panel();
+        void ShowSelected()
+        {
+            UpdateButtons();
+            if (SelectedLayerId() is Guid layerId)
+            {
+                _selectedBuildUpLayers[buildUpId] = layerId;
+                detail.Content = CreateBuildUpLayerDetail(terrain, buildUp, buildUp.Layers[list.SelectedIndex]);
+            }
+            else
+            {
+                detail.Content = null;
+            }
+        }
+
+        list.SelectedIndexChanged += (_, _) => ShowSelected();
+        ShowSelected();
+
+        var buttons = new StackLayout
+        {
+            Orientation = Orientation.Vertical,
+            Spacing = 0,
+            Items = { add, remove, up, down }
+        };
+        var listRow = new StackLayout
         {
             Orientation = Orientation.Horizontal,
             Spacing = UiMetrics.SpaceSmall,
-            VerticalContentAlignment = VerticalAlignment.Center,
-            Items =
-            {
-                new StackLayoutItem(UiControls.Label("Layers, top first", UiLabelRole.Meta), expand: true),
-                addLayer
-            }
-        });
+            VerticalContentAlignment = VerticalAlignment.Top,
+            Items = { new StackLayoutItem(list, expand: true), buttons }
+        };
 
-        for (int index = 0; index < buildUp.Layers.Count; index++)
-            layout.AddRow(CreateBuildUpLayerLine(terrain, buildUp, index));
-
-        layout.AddRow(UiControls.Label(
+        var formation = UiControls.Label(
             $"Formation {FormatZoneLength(buildUp.TotalThickness)} below the finished surface, measured straight down.",
             UiLabelRole.Meta,
-            WrapMode.Word));
-        return layout;
+            WrapMode.Word);
+
+        return new StackLayout
+        {
+            Orientation = Orientation.Vertical,
+            Spacing = UiMetrics.StackGap,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Items = { listRow, detail, formation }
+        };
     }
 
-    /// <summary>
-    /// One layer as one line (open/close, colour, name, thickness, a menu), its material and section pattern
-    /// folded underneath. A three-layer build-up is then five rows, not twenty.
-    /// </summary>
-    private Control CreateBuildUpLayerLine(TerrainDefinition terrain, BuildUpDefinition buildUp, int position)
+    /// <summary>The selected layer's settings: name, thickness and colour, then its material and pattern pickers.</summary>
+    private Control CreateBuildUpLayerDetail(TerrainDefinition terrain, BuildUpDefinition buildUp, BuildUpLayer layer)
     {
-        BuildUpLayer layer = buildUp.Layers[position];
         Guid buildUpId = buildUp.Id;
         Guid layerId = layer.Id;
-        int count = buildUp.Layers.Count;
 
         void Edit(Action<BuildUpLayer> apply) => MutateBuildUp(buildUpId, item =>
         {
@@ -203,7 +273,33 @@ public sealed partial class MoleHillPanel
         BuildUpParam Row(string key) => BuildUpParameterCatalog.LineRows.Single(row => row.Key == key);
         BuildUpParam nameRow = Row("name"), thicknessRow = Row("thickness"), colorRow = Row("sectionColor");
 
-        // Colour: a swatch that opens the colour picker.
+        var name = new TextBox { Text = nameRow.GetText!(layer) ?? string.Empty, Width = UiMetrics.FillFieldMin };
+        StyleTextBox(name);
+        ApplyHelp(name, nameRow.Help ?? string.Empty);
+        BindCommittedText(name, () => layer.Name, text => Edit(item => nameRow.SetText!(item, text)));
+
+        var thickness = new NumberField
+        {
+            DecimalPlaces = thicknessRow.DecimalPlaces,
+            Unit = ResolveUnitSuffix(ParameterUnits.Effective(thicknessRow, typeof(BuildUpLayer))),
+            MinValue = thicknessRow.Min ?? 0,
+            Increment = DefaultLayerThickness() / 10,
+            Value = thicknessRow.GetNumber!(layer),
+            Width = UiMetrics.FillFieldMin
+        };
+        ApplyHelp(thickness.TextBox, thicknessRow.Help ?? string.Empty);
+        double committed = thickness.Value;
+        thickness.ValueChanged += (_, _) =>
+        {
+            if (_isRefreshing || !TerrainCommitGuard.HasMeaningfulNumericChange(committed, thickness.Value))
+                return;
+
+            committed = thickness.Value;
+            double value = committed;
+            Edit(item => thicknessRow.SetNumber!(item, value));
+        };
+
+        // The layer's section colour: a swatch that opens the colour picker, on the thickness line.
         int colorArgb = colorRow.GetColor!(layer) ?? BuildUpLayer.DefaultSectionColorArgb;
         var swatch = new Panel
         {
@@ -224,143 +320,138 @@ public sealed partial class MoleHillPanel
                 Edit(item => colorRow.SetColor!(item, ToArgb(dialog.Color)));
         };
 
-        // Name, committed on Enter or leaving the field.
-        var name = new TextBox { Text = nameRow.GetText!(layer) ?? string.Empty, Width = UiMetrics.FillFieldMin };
-        StyleTextBox(name);
-        ApplyHelp(name, nameRow.Help ?? string.Empty);
-        BindCommittedText(name, () => layer.Name, text => Edit(item => nameRow.SetText!(item, text)));
-
-        // Thickness, with the model unit inside the field like every length row.
-        var thickness = new NumberField
-        {
-            DecimalPlaces = thicknessRow.DecimalPlaces,
-            Unit = ResolveUnitSuffix(ParameterUnits.Effective(thicknessRow, typeof(BuildUpLayer))),
-            MinValue = thicknessRow.Min ?? 0,
-            Increment = DefaultLayerThickness() / 10,
-            Value = thicknessRow.GetNumber!(layer),
-            Width = UiMetrics.NumericField
-        };
-        ApplyHelp(thickness.TextBox, thicknessRow.Help ?? string.Empty);
-        double committed = thickness.Value;
-        thickness.ValueChanged += (_, _) =>
-        {
-            if (_isRefreshing || !TerrainCommitGuard.HasMeaningfulNumericChange(committed, thickness.Value))
-                return;
-
-            committed = thickness.Value;
-            double value = committed;
-            Edit(item => thicknessRow.SetNumber!(item, value));
-        };
-
-        // Move and remove live in one menu: three buttons on every line would squeeze the name out of a
-        // narrow panel.
-        IconButton? menuButton = null;
-        menuButton = MakeIconButton(PanelButtonIcon.More, (_, _) =>
-        {
-            var menu = new ContextMenu();
-            var up = new ButtonMenuItem { Text = "Move Up", Enabled = position > 0 };
-            up.Click += (_, _) => MoveBuildUpLayer(buildUpId, layerId, -1);
-            var down = new ButtonMenuItem { Text = "Move Down", Enabled = position < count - 1 };
-            down.Click += (_, _) => MoveBuildUpLayer(buildUpId, layerId, 1);
-            var remove = new ButtonMenuItem { Text = "Remove Layer" };
-            remove.Click += (_, _) =>
-            {
-                _openBuildUpLayers.Remove(layerId);
-                MutateBuildUp(buildUpId, item => item.Layers.RemoveAll(entry => entry.Id == layerId));
-            };
-            menu.Items.Add(up);
-            menu.Items.Add(down);
-            menu.Items.Add(new SeparatorMenuItem());
-            menu.Items.Add(remove);
-            menu.Show(menuButton!);
-        }, "Move this layer up or down, or remove it.");
-
-        // Details: material and section pattern, declared rows through the shared builder, folded in place.
-        var details = UiLayouts.CardBody();
-        details.Padding = new Padding(UiMetrics.DisclosureSize + UiMetrics.SpaceSmall, 0, 0, UiMetrics.SpaceSmall);
-        AddSchemaRows(details, "buildup-layer", layer, BuildUpParameterCatalog.DetailRows, parameter =>
-            BuildSchemaRow(terrain, layer, parameter, Edit), terrain);
-        bool open = _openBuildUpLayers.Contains(layerId);
-        details.Visible = open;
-
-        var arrow = new DisclosureArrow(open);
-        ApplyHelp(arrow, $"Show or hide this layer's material and section pattern ({BuildUpParameterCatalog.DescribeDetails(layer)}).");
-        void Toggle()
-        {
-            bool nowOpen = !details.Visible;
-            details.Visible = nowOpen;
-            arrow.Expanded = nowOpen;
-            if (nowOpen)
-                _openBuildUpLayers.Add(layerId);
-            else
-                _openBuildUpLayers.Remove(layerId);
-        }
-        arrow.MouseDown += (_, e) =>
-        {
-            if (e.Buttons != MouseButtons.Primary)
-                return;
-
-            e.Handled = true;
-            Toggle();
-        };
-        arrow.Activated += (_, _) => Toggle();
-
-        var line = new StackLayout
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = UiMetrics.SpaceSmall,
-            VerticalContentAlignment = VerticalAlignment.Center,
-            Items =
-            {
-                arrow,
-                swatchFrame,
-                new StackLayoutItem(name, expand: true),
-                thickness,
-                menuButton
-            }
-        };
-
-        return new StackLayout
+        var layout = new StackLayout
         {
             Orientation = Orientation.Vertical,
-            Spacing = 0,
+            Spacing = UiMetrics.StackGap,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            Items = { line, details }
+            Items =
+            {
+                CreateInlineRow(nameRow.Label, nameRow.Help ?? string.Empty, name),
+                CreateInlineRow(thicknessRow.Label, thicknessRow.Help ?? string.Empty, thickness, swatchFrame),
+            }
         };
+        foreach (BuildUpParam detailRow in BuildUpParameterCatalog.DetailRows)
+            layout.Items.Add(BuildSchemaRow(terrain, layer, detailRow, Edit));
+        return layout;
+    }
+
+    /// <summary>The list row a build-up shows selected: the one last selected, else the top layer.</summary>
+    private int SelectedBuildUpLayerIndex(BuildUpDefinition buildUp)
+    {
+        if (_selectedBuildUpLayers.TryGetValue(buildUp.Id, out Guid layerId))
+        {
+            int index = buildUp.Layers.FindIndex(layer => layer.Id == layerId);
+            if (index >= 0)
+                return index;
+        }
+
+        return 0;
     }
 
     /// <summary>
-    /// The zone card's Build-up row: the declared row's drop-down, whose last choice makes a build-up named after
-    /// the zone, assigns it, and opens the library on it (one undo step).
+    /// The zone card's Build-up row, Blender's material slot: a picker of the document's build-ups, + to
+    /// make one for this zone (or Copy, to give this zone its own copy of the one it uses), x to use none;
+    /// and the chosen build-up's layers under it, edited right there.
     /// </summary>
     private Control CreateZoneBuildUpRow(
+        TerrainDefinition terrain,
         CollageZoneDefinition zone,
         ParameterDescriptor<CollageZoneDefinition> parameter,
         Action<Action<CollageZoneDefinition>> commit)
     {
         Guid zoneId = zone.ZoneId;
         string zoneName = zone.Name;
-        return CreateDropDownEditor(
-            parameter.LabelFor?.Invoke(zone) ?? parameter.Label,
-            parameter.ChoiceOptionsFor!(zone),
-            parameter.GetText!(zone) ?? string.Empty,
-            value =>
+        RhinoDoc? doc = RhinoDoc.ActiveDoc;
+        IReadOnlyList<BuildUpDefinition> library = doc == null ? Array.Empty<BuildUpDefinition>() : _controller.GetBuildUps(doc);
+        BuildUpDefinition? current = zone.BuildUpId is Guid id ? library.FirstOrDefault(item => item.Id == id) : null;
+        string help = parameter.Help ?? string.Empty;
+
+        void Assign(BuildUpDefinition buildUp)
+        {
+            if (RhinoDoc.ActiveDoc is { } activeDoc && _controller.GetSelectedTerrain(activeDoc) is { } selected)
+                _controller.AddBuildUpForZone(activeDoc, selected.TerrainId, zoneId, buildUp);
+        }
+
+        IconButton make;
+        if (current == null)
+        {
+            make = MakeIconButton(PanelButtonIcon.Add, (_, _) =>
             {
-                if (value != ZoneParameterCatalog.NewBuildUpKey)
-                {
-                    commit(item => parameter.SetText!(item, value));
-                    return;
-                }
-
-                if (RhinoDoc.ActiveDoc is not { } doc || _controller.GetSelectedTerrain(doc) is not { } selected)
-                    return;
-
-                var buildUp = new BuildUpDefinition { Name = UniqueBuildUpName(_controller.GetBuildUps(doc), string.IsNullOrWhiteSpace(zoneName) ? "Build-up" : zoneName) };
+                var buildUp = new BuildUpDefinition { Name = UniqueBuildUpName(library, string.IsNullOrWhiteSpace(zoneName) ? "Build-up" : zoneName) };
                 buildUp.Layers.Add(new BuildUpLayer { Name = "Surface", Thickness = DefaultLayerThickness() });
-                SectionExpansionPreference.SetExpanded(BuildUpCardKind, BuildUpLibrarySectionKey, true);
-                _controller.AddBuildUpForZone(doc, selected.TerrainId, zoneId, buildUp);
-            },
-            parameter.Help ?? string.Empty);
+                Assign(buildUp);
+            }, "New build-up for this zone, named after it.");
+        }
+        else
+        {
+            make = MakeIconButton(PanelButtonIcon.Duplicate, (_, _) => Assign(CopyBuildUp(current, library)),
+                "Copy this build-up and use the copy here, so this zone's layers can change without changing other zones'.");
+        }
+
+        Control picker = CreatePickerEditor(
+            parameter.Label,
+            parameter.ChoiceOptionsFor!(zone),
+            parameter.GetText!(zone) ?? ZoneParameterCatalog.DefaultKey,
+            value => commit(item => parameter.SetText!(item, value)),
+            help,
+            parameter.Picker,
+            swatchFor: key => Guid.TryParse(key, out Guid buildUpId) && library.FirstOrDefault(item => item.Id == buildUpId) is { } item
+                ? BuildUpStackImage(item)
+                : null,
+            make);
+        if (current == null)
+            return picker;
+
+        return new StackLayout
+        {
+            Orientation = Orientation.Vertical,
+            Spacing = UiMetrics.StackGap,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Items =
+            {
+                picker,
+                new Panel { Padding = new Padding(UiMetrics.SpaceLarge, 0, 0, 0), Content = CreateBuildUpEditor(terrain, current) }
+            }
+        };
+    }
+
+    /// <summary>A build-up as a picker swatch: its layers' colours stacked to their thickness.</summary>
+    private static Image BuildUpStackImage(BuildUpDefinition buildUp)
+    {
+        int size = UiMetrics.IconSize;
+        var bitmap = new Bitmap(size, size, PixelFormat.Format32bppRgba);
+        using var g = new Graphics(bitmap);
+        g.FillRectangle(UiTheme.MutedText, 0, 0, size, size);
+        List<BuildUpLayer> layers = buildUp.Layers.Where(layer => layer.Thickness > 0).ToList();
+        double total = layers.Sum(layer => layer.Thickness);
+        int inner = size - 2;
+        if (layers.Count == 0 || total <= 0)
+        {
+            g.FillRectangle(UiTheme.SwatchPlaceholder, 1, 1, inner, inner);
+            return bitmap;
+        }
+
+        double top = 0;
+        foreach (BuildUpLayer layer in layers)
+        {
+            double band = inner * layer.Thickness / total;
+            g.FillRectangle(ToEtoColor(System.Drawing.Color.FromArgb(layer.SectionColorArgb)), 1, 1 + (float)top, inner, (float)Math.Max(1, band));
+            top += band;
+        }
+
+        return bitmap;
+    }
+
+    /// <summary>A copy of <paramref name="source"/> with new ids, named "name copy" (or "name copy 2"...).</summary>
+    private static BuildUpDefinition CopyBuildUp(BuildUpDefinition source, IReadOnlyList<BuildUpDefinition> library)
+    {
+        BuildUpDefinition copy = BuildUpLibrarySerializer.Clone(source);
+        copy.Id = Guid.NewGuid();
+        copy.Name = UniqueBuildUpName(library, $"{source.Name} copy");
+        foreach (BuildUpLayer layer in copy.Layers)
+            layer.Id = Guid.NewGuid();
+        return copy;
     }
 
     private void AddBuildUp()
@@ -387,12 +478,7 @@ public sealed partial class MoleHillPanel
             if (index < 0)
                 return;
 
-            BuildUpDefinition copy = BuildUpLibrarySerializer.Clone(library[index]);
-            copy.Id = Guid.NewGuid();
-            copy.Name = $"{library[index].Name} copy";
-            foreach (BuildUpLayer layer in copy.Layers)
-                layer.Id = Guid.NewGuid();
-            library.Insert(index + 1, copy);
+            library.Insert(index + 1, CopyBuildUp(library[index], library));
         }, undoDescription: "Duplicate MoleHill Build-up");
     }
 

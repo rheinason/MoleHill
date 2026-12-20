@@ -7,10 +7,10 @@ beta prereleases. Earlier versions are recorded only in the git history.
 
 **Zones**
 - A zone can carry a **Material** (any render material in the document, shown in Rendered views and kept
-  when baked) and send its meshes to a picked **Layer**. Both are under a new **Output** section.
+  when baked) and send its meshes to a picked **Layer**, under a new **Output** section.
 - **Mesh per boundary** now works: turn it off to join a zone's areas on one layer into one mesh.
-- **Plan Drawing**: a zone can draw its **Outline** as curves on the terrain, and a flat **Hatch** in its
-  colour with a chosen pattern, scale and rotation. They go on the terrain's `Zones::Outlines` and
+- A zone can draw its **Outline** as curves on the terrain, and a flat **Hatch** in its colour with a
+  chosen pattern, scale and rotation. They go on the terrain's `Zones::Outlines` and
   `Zones::Hatches` layers, and stay visible when the tab's view switch hides the zone meshes. The tab's
   **Hatches** switch stops every zone hatch being built, for faster rebuilds while you work.
 - New zones no longer draw black. A zone whose layer has no usable colour (none, or a new black layer)
@@ -21,8 +21,14 @@ beta prereleases. Earlier versions are recorded only in the git history.
   `Zones::Formation`, reports each layer's volume, and shows its layers as hatched bands in every section.
   Earthworks gains **Measure to**: **Formation** (default) counts the dig for the build-up as cut;
   **Finished surface** measures to the top as before. Thickness is vertical, and the formation steps
-  vertically where two build-ups meet. Each layer is one line on the card (colour, name, thickness), and
-  a zone's Build-up row offers **New build-up…** to make and assign one in a step.
+  vertically where two build-ups meet.
+- The zone card is shorter and has no drop-downs. Material, Build-up, hatch pattern and output layer are
+  picker fields that show the choice with its colour and open a searchable list, with an **x** back to the
+  default. Checkboxes and the hatch's Scale and Rotation take one line each, and the hatch is switched on
+  in its section's heading. The chosen build-up's layers are edited right under the zone's Build-up, where
+  **+** makes one for the zone and **Copy** gives the zone its own copy.
+- A build-up's layers are a list (colour, name, thickness) with add, remove and move buttons, and the
+  selected layer edited once under it.
 - Card names no longer run under the card's buttons in a narrow panel, and the Zones toolbar's controls
   wrap instead of pushing **Add Zone** out of a 240 px panel.
 

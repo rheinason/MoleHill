@@ -224,11 +224,13 @@ public sealed partial class MoleHillPanel
     {
         var layout = UiLayouts.CardBody();
         Guid terrainId = terrain.TerrainId, zoneId = zone.ZoneId;
+        void Commit(Action<CollageZoneDefinition> apply) => MutateZone(terrainId, zoneId, apply);
         AddSchemaRows(layout, "zone", zone, ZoneParameterCatalog.Rows, parameter =>
             parameter.Key == "buildUp"
-                ? CreateZoneBuildUpRow(zone, parameter, apply => MutateZone(terrainId, zoneId, apply))
-                : BuildSchemaRow(terrain, zone, parameter, apply => MutateZone(terrainId, zoneId, apply)),
-            terrain);
+                ? CreateZoneBuildUpRow(terrain, zone, parameter, Commit)
+                : BuildSchemaRow(terrain, zone, parameter, Commit),
+            terrain,
+            Commit);
         // Inputs first, then what they produced (design review Step 65).
         AddZoneSummaryRows(layout, terrain, zone);
         return layout;

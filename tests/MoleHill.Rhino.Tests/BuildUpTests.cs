@@ -113,25 +113,21 @@ public sealed class BuildUpTests
     }
 
     [Fact]
-    public void BuildUpOptions_ListNoneThenNames_AndKeepADeletedOne_ThenNew()
+    public void BuildUpOptions_ListNoneThenNames_AndKeepADeletedOne()
     {
         var missing = Guid.NewGuid();
         IReadOnlyList<(string Key, string Label)> options = ZoneParameterCatalog.BuildUpOptions(new[] { Paving() }, missing);
 
-        Assert.Equal(new[] { "None", "Paving", "Deleted build-up (missing)", "New build-up…" }, options.Select(option => option.Label));
+        // New and Copy are the picker's buttons, so the list holds only build-ups to pick.
+        Assert.Equal(new[] { "None", "Paving", "Deleted build-up (missing)" }, options.Select(option => option.Label));
         Assert.Equal(ZoneParameterCatalog.DefaultKey, options[0].Key);
-        Assert.Equal(ZoneParameterCatalog.NewBuildUpKey, options[^1].Key);
     }
 
     [Fact]
-    public void BuildUpRow_NewBuildUpChoice_LeavesTheZoneForThePanelToAssign()
+    public void LayerDetails_ArePickers()
     {
-        ParameterDescriptor<CollageZoneDefinition> row = ZoneParameterCatalog.Rows.Single(item => item.Key == "buildUp");
-        var zone = new CollageZoneDefinition { BuildUpId = Paving().Id };
-
-        row.SetText!.Invoke(zone, ZoneParameterCatalog.NewBuildUpKey);
-
-        Assert.Equal(Paving().Id, zone.BuildUpId);
+        Assert.All(BuildUpParameterCatalog.DetailRows, row => Assert.NotEqual(ChoicePicker.None, row.Picker));
+        Assert.Equal(ChoicePicker.MaterialSwatch, BuildUpParameterCatalog.DetailRows.Single(row => row.Key == "material").Picker);
     }
 
     [Fact]

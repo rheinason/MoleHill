@@ -32,7 +32,7 @@ public sealed partial class MoleHillPanel
             })
             .ToList();
 
-        addButton.Click += (_, _) => SearchableAddMenu.Show(addButton, entries);
+        addButton.Click += (_, _) => SearchableMenu.Show(addButton, entries);
 
         return CreateSectionToolbar(
             "TERRAIN OBJECTS",

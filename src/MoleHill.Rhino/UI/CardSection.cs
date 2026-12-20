@@ -13,13 +13,24 @@ namespace MoleHill.Rhino.UI;
 /// stronger weight and disclosure arrows"). An optional summary after the title says what is set inside a
 /// closed section. Open/closed is remembered per user and card type (<see cref="SectionExpansionPreference"/>);
 /// toggling shows or hides the rows in place, so it never rebuilds the card or touches the document.
+///
+/// A section may also switch its feature on and off (<see cref="CardSectionToggle"/>): a checkbox before the
+/// title, as on a Blender panel header, so "Hatch" and the hatch's settings are one line rather than a
+/// checkbox row plus a section. While it is off the rows inside are greyed but still readable.
 /// </summary>
 internal sealed class CardSection : Panel
 {
     private readonly DisclosureArrow _arrow;
     private readonly Control _content;
 
-    public CardSection(string cardKind, string sectionKey, string title, bool expandedByDefault, string? summary, Control content)
+    public CardSection(
+        string cardKind,
+        string sectionKey,
+        string title,
+        bool expandedByDefault,
+        string? summary,
+        Control content,
+        CardSectionToggle? toggle = null)
     {
         bool expanded = SectionExpansionPreference.IsExpanded(cardKind, sectionKey, expandedByDefault);
         _arrow = new DisclosureArrow(expanded);
@@ -35,8 +46,23 @@ internal sealed class CardSection : Panel
             Spacing = UiMetrics.SpaceMedium,
             VerticalContentAlignment = VerticalAlignment.Center,
             Padding = new Padding(0, UiMetrics.SpaceSmall, 0, 0),
-            Items = { _arrow, titleLabel }
+            Items = { _arrow }
         };
+        CheckBox? switchBox = null;
+        if (toggle != null)
+        {
+            switchBox = new CheckBox { Checked = toggle.IsOn, ToolTip = toggle.Help };
+            switchBox.CheckedChanged += (_, _) =>
+            {
+                bool on = switchBox.Checked == true;
+                _content.Enabled = on;
+                toggle.Commit(on);
+            };
+            _content.Enabled = toggle.IsOn;
+            heading.Items.Add(switchBox);
+        }
+
+        heading.Items.Add(titleLabel);
         if (!string.IsNullOrWhiteSpace(summary))
             heading.Items.Add(UiControls.Label(summary, UiLabelRole.Meta));
         heading.Items.Add(new StackLayoutItem(
@@ -56,13 +82,16 @@ internal sealed class CardSection : Panel
 
         hit.MouseDown += (_, e) =>
         {
-            if (e.Buttons != MouseButtons.Primary)
+            if (e.Buttons != MouseButtons.Primary || IsOver(switchBox, hit, e.Location))
                 return;
 
             e.Handled = true;
             Toggle();
         };
         _arrow.Activated += (_, _) => Toggle();
+
+        if (switchBox != null)
+            hit.ToolTip = $"Show or hide the {title} settings.";
 
         Content = new StackLayout
         {
@@ -71,5 +100,17 @@ internal sealed class CardSection : Panel
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Items = { hit, _content }
         };
+    }
+
+    /// <summary>Whether a click on the heading landed on its switch, which toggles itself rather than the section.</summary>
+    private static bool IsOver(Control? control, Control heading, PointF location)
+    {
+        if (control == null || !control.Visible)
+            return false;
+
+        PointF click = heading.PointToScreen(location);
+        PointF origin = control.PointToScreen(PointF.Empty);
+        return click.X >= origin.X && click.X <= origin.X + control.Width &&
+            click.Y >= origin.Y && click.Y <= origin.Y + control.Height;
     }
 }

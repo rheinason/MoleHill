@@ -67,16 +67,9 @@ public sealed class ZoneOutputTests
     // ---- Card rows ----
 
     [Fact]
-    public void Rows_DeclareTheZoneArea_AndHideHatchSettingsUntilHatchIsOn()
-    {
-        var zone = new CollageZoneDefinition();
-        ParameterDescriptor<CollageZoneDefinition> pattern = ZoneParameterCatalog.Rows.Single(row => row.Key == "hatchPattern");
-
+    public void Rows_DeclareTheZoneAreaFirst() =>
+        // The hatch settings' on/off is their section's heading now: ZoneCardRowsTests.
         Assert.Equal(ParameterKind.Sources, ZoneParameterCatalog.Rows[0].Kind);
-        Assert.False(pattern.VisibleWhen!(zone));
-        zone.DrawHatch = true;
-        Assert.True(pattern.VisibleWhen!(zone));
-    }
 
     [Fact]
     public void LayerRow_ClearsToTheDefault_AndKeepsAMissingLayerListed()

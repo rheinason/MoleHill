@@ -7,13 +7,18 @@ using Rhino.UI;
 namespace MoleHill.Rhino.UI;
 
 /// <summary>
-/// The Add Modifier / Analysis / Annotation / Object drop-down, with a search box on top. A context menu
-/// cannot host a text box, so this is a small borderless window under the button: type to filter
-/// (<see cref="AddMenuSearch"/>), Up/Down to move, Enter or click to add, Esc or clicking away to close.
-/// The highlighted entry's description shows under the list.
+/// A list that opens under a control, with a search box on top: the Add Modifier / Analysis / Annotation /
+/// Object menus, and the list behind every picker field (<see cref="PickerField"/>). A context menu cannot
+/// host a text box, so this is a small borderless window under the anchor: type to filter
+/// (<see cref="AddMenuSearch"/>), Up/Down to move, Enter or click to choose, Esc or clicking away to close.
+/// The highlighted entry's description shows under the list when entries have one. A short list (a few
+/// build-ups) drops the search box, since there is nothing to search.
 /// </summary>
-internal sealed class SearchableAddMenu : Form
+internal sealed class SearchableMenu : Form
 {
+    /// <summary>Lists this long or shorter show no search box.</summary>
+    private const int SearchThreshold = 8;
+
     private const int MenuWidth = 240;
     private const int RowHeight = 22;
     private const int MaxVisibleRows = 14;
@@ -23,12 +28,19 @@ internal sealed class SearchableAddMenu : Form
     private readonly TextBox _search;
     private readonly ListBox _list;
     private readonly Label _detail;
+    private readonly Func<AddMenuEntry, Image?>? _imageFor;
+    private readonly string? _selectedLabel;
     private bool _closing;
 
-    private SearchableAddMenu(IReadOnlyList<AddMenuEntry> entries)
+    private SearchableMenu(IReadOnlyList<AddMenuEntry> entries, Func<AddMenuEntry, Image?>? imageFor, string? selectedLabel, int width)
     {
         _entries = entries;
         _visible = entries;
+        _imageFor = imageFor;
+        _selectedLabel = selectedLabel;
+        int menuWidth = Math.Max(MenuWidth, width);
+        bool searchable = entries.Count > SearchThreshold;
+        bool details = entries.Any(entry => !string.IsNullOrEmpty(entry.Detail));
 
         WindowStyle = WindowStyle.None;
         Resizable = false;
@@ -42,7 +54,7 @@ internal sealed class SearchableAddMenu : Form
         this.UseRhinoStyle();
         BackgroundColor = UiTheme.RampPopup;
 
-        _search = new TextBox { PlaceholderText = "Search…", Width = MenuWidth - 8 };
+        _search = new TextBox { PlaceholderText = "Search…", Width = menuWidth - 8, Visible = searchable };
         UiControls.StyleInput(_search);
         _search.TextChanged += (_, _) => ApplyFilter();
         _search.KeyDown += OnSearchKeyDown;
@@ -50,7 +62,7 @@ internal sealed class SearchableAddMenu : Form
         int rows = Math.Clamp(entries.Count, 1, MaxVisibleRows);
         _list = new ListBox
         {
-            Width = MenuWidth - 8,
+            Width = menuWidth - 8,
             Height = rows * RowHeight + 4,
             BackgroundColor = UiTheme.RampPopup,
             TextColor = UiTheme.PrimaryText,
@@ -72,8 +84,9 @@ internal sealed class SearchableAddMenu : Form
         };
 
         _detail = UiControls.Label(string.Empty, UiLabelRole.Meta, WrapMode.Word);
-        _detail.Width = MenuWidth - 2 * UiMetrics.SpaceSmall;
+        _detail.Width = menuWidth - 2 * UiMetrics.SpaceSmall;
         _detail.Height = 30;
+        _detail.Visible = details;
 
         // A borderless dark window over a dark panel has no visible edge, so frame it with a 1 px rule.
         Content = new Panel
@@ -93,7 +106,10 @@ internal sealed class SearchableAddMenu : Form
         Shown += (_, _) =>
         {
             StyleList();
-            _search.Focus();
+            if (searchable)
+                _search.Focus();
+            else
+                _list.Focus();
         };
         LostFocus += (_, _) => Application.Instance.AsyncInvoke(() =>
         {
@@ -104,13 +120,21 @@ internal sealed class SearchableAddMenu : Form
         ApplyFilter();
     }
 
-    /// <summary>Opens the menu just below <paramref name="anchor"/>.</summary>
-    public static void Show(Control anchor, IReadOnlyList<AddMenuEntry> entries)
+    /// <summary>
+    /// Opens the menu just below <paramref name="anchor"/>, at least as wide as it. <paramref name="imageFor"/>
+    /// draws an entry's swatch (a picker's colours) instead of its named icon; <paramref name="selectedLabel"/>
+    /// starts the highlight on the current choice.
+    /// </summary>
+    public static void Show(
+        Control anchor,
+        IReadOnlyList<AddMenuEntry> entries,
+        Func<AddMenuEntry, Image?>? imageFor = null,
+        string? selectedLabel = null)
     {
         if (entries.Count == 0)
             return;
 
-        var menu = new SearchableAddMenu(entries);
+        var menu = new SearchableMenu(entries, imageFor, selectedLabel, anchor.Width);
         PointF below = anchor.PointToScreen(new PointF(0, anchor.Height));
         PointF above = anchor.PointToScreen(new PointF(0, 0));
         menu.Location = new Point((int)below.X, (int)below.Y);
@@ -158,11 +182,14 @@ internal sealed class SearchableAddMenu : Form
         _list.Items.Clear();
         foreach (AddMenuEntry entry in _visible)
         {
-            Image? image = entry.IconName == null ? null : PanelIcons.Load(entry.IconName);
+            Image? image = _imageFor?.Invoke(entry) ?? (entry.IconName == null ? null : PanelIcons.Load(entry.IconName));
             _list.Items.Add(new ImageListItem { Text = entry.Label, Image = image });
         }
 
-        _list.SelectedIndex = _visible.Count > 0 ? 0 : -1;
+        int current = string.IsNullOrEmpty(_search.Text) && _selectedLabel != null
+            ? _visible.ToList().FindIndex(entry => entry.Label == _selectedLabel)
+            : -1;
+        _list.SelectedIndex = _visible.Count == 0 ? -1 : Math.Max(0, current);
         UpdateDetail();
     }
 
@@ -221,7 +248,7 @@ internal sealed class SearchableAddMenu : Form
             }
             catch (Exception ex)
             {
-                RhinoApp.WriteLine($"MoleHill: could not add {entry.Label}: {ex.Message}");
+                RhinoApp.WriteLine($"MoleHill: could not choose {entry.Label}: {ex.Message}");
             }
         });
     }

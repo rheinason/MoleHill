@@ -91,7 +91,8 @@ public sealed partial class MoleHillPanel
                     parameter.Max,
                     liveEdit: parameter.LiveEdit,
                     step: parameter.Step,
-                    unitSuffix: ResolveUnitSuffix(unit));
+                    unitSuffix: ResolveUnitSuffix(unit),
+                    inline: parameter.Inline);
 
             case ParameterKind.OptionalNumber:
                 if (parameter.Unit == ParameterUnit.Slope)
@@ -141,6 +142,15 @@ public sealed partial class MoleHillPanel
                     streamCommits: streamSliderCommits && parameter.LiveScrub && !parameter.RebuildAfterCommit);
 
             case ParameterKind.Bool:
+                if (parameter.Inline)
+                {
+                    return CreateInlineCheckEditor(
+                        label,
+                        parameter.GetBool!(definition),
+                        value => commit(item => parameter.SetBool!(item, value)),
+                        parameter.Help ?? string.Empty);
+                }
+
                 return CreateCheckEditor(
                     label,
                     parameter.GetBool!(definition),
@@ -159,6 +169,8 @@ public sealed partial class MoleHillPanel
                 string selected = parameter.GetText!(definition) ?? string.Empty;
                 Action<string> choose = value => commit(item => parameter.SetText!(item, value));
                 string help = parameter.Help ?? string.Empty;
+                if (parameter.Picker != ChoicePicker.None)
+                    return CreatePickerEditor(label, options, selected, choose, help, parameter.Picker);
 
                 // Two or three fixed modes are segments; a list that depends on the document, or a longer
                 // one, stays a drop-down (design review: segmented controls for 2-3 meaningful modes).
@@ -323,7 +335,9 @@ public sealed partial class MoleHillPanel
     /// family's card body goes through here. A <see cref="ParameterKind.Section"/> entry collects the rows
     /// after it, up to the next section, into a <see cref="CardSection"/>; a section none of whose rows is
     /// visible is not drawn, and a section hidden by its own <c>VisibleWhen</c> hides its rows.
-    /// <paramref name="buildRow"/> returns null for a row the card places elsewhere.
+    /// <paramref name="buildRow"/> returns null for a row the card places elsewhere. A section with a
+    /// heading switch (<see cref="ParameterDescriptor{TDefinition}.HasHeaderToggle"/>) commits it through
+    /// <paramref name="commit"/>; without one, the switch is drawn but does nothing.
     /// </summary>
     private static void AddSchemaRows<TDef>(
         DynamicLayout layout,
@@ -331,7 +345,8 @@ public sealed partial class MoleHillPanel
         TDef definition,
         IEnumerable<ParameterDescriptor<TDef>> parameters,
         Func<ParameterDescriptor<TDef>, Control?> buildRow,
-        TerrainDefinition? terrain = null)
+        TerrainDefinition? terrain = null,
+        Action<Action<TDef>>? commit = null)
         where TDef : class
     {
         ParameterDescriptor<TDef>? section = null;
@@ -343,13 +358,21 @@ public sealed partial class MoleHillPanel
         {
             if (section != null && sectionBody != null && sectionRows > 0)
             {
+                ParameterDescriptor<TDef> owner = section;
+                CardSectionToggle? toggle = owner.HasHeaderToggle
+                    ? new CardSectionToggle(
+                        owner.GetBool!(definition),
+                        value => commit?.Invoke(item => owner.SetBool!(item, value)),
+                        owner.Help ?? string.Empty)
+                    : null;
                 layout.AddRow(new CardSection(
                     cardKind,
-                    section.Key,
-                    section.LabelFor?.Invoke(definition) ?? section.Label,
-                    section.ExpandedByDefault,
-                    section.SummaryFor == null ? null : SummaryText.Invariant(() => section.SummaryFor(definition)),
-                    sectionBody));
+                    owner.Key,
+                    owner.LabelFor?.Invoke(definition) ?? owner.Label,
+                    owner.ExpandedByDefault,
+                    owner.SummaryFor == null ? null : SummaryText.Invariant(() => owner.SummaryFor(definition)),
+                    sectionBody,
+                    toggle));
             }
 
             section = null;

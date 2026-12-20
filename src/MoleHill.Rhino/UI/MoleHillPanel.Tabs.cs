@@ -568,7 +568,7 @@ public sealed partial class MoleHillPanel : Panel
                 })
                 .ToList();
 
-            addButton.Click += (_, _) => SearchableAddMenu.Show(addButton, entries);
+            addButton.Click += (_, _) => SearchableMenu.Show(addButton, entries);
         }
         else
         {
@@ -592,7 +592,7 @@ public sealed partial class MoleHillPanel : Panel
             })
             .ToList();
 
-        addButton.Click += (_, _) => SearchableAddMenu.Show(addButton, entries);
+        addButton.Click += (_, _) => SearchableMenu.Show(addButton, entries);
         return CreateSectionToolbar("ANALYSIS", addButton);
     }
 
@@ -608,7 +608,7 @@ public sealed partial class MoleHillPanel : Panel
             })
             .ToList();
 
-        addButton.Click += (_, _) => SearchableAddMenu.Show(addButton, entries);
+        addButton.Click += (_, _) => SearchableMenu.Show(addButton, entries);
         return CreateSectionToolbar("ANNOTATION", addButton);
     }
 

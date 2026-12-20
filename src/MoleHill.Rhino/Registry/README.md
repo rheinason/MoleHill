@@ -94,6 +94,10 @@ using AnnotationParam = MoleHill.Rhino.Registry.ParameterDescriptor<MoleHill.Rhi
   depend on another field: the Remesh Min Angle / Max Area rows only show when `Mode == "rebuild"`. It
   re-evaluates on every card rebuild, and since any edit (including the gating `Choice` dropdown) rebuilds
   the card via `StateChanged → RefreshUi`, gated rows appear/disappear live.
+- **`Picker` / `Inline` / `Section(toggle:)`** — opt-in presentation, used by the zone and build-up cards:
+  a `Choice` as a library field with a searchable list (`ChoicePicker`, `ChoicePicker.cs`), a `Bool` or
+  `Number` kept on one line, and a section whose heading carries an on/off checkbox
+  (`HasHeaderToggle`, through `GetBool`/`SetBool`). Other cards are unchanged unless they opt in.
 - **`LabelFor` / `ChoiceOptionsFor`** — override the label or option list when either depends on live
   definition state (the slope-unit suffix on range labels; the value-format dropdown's "Custom" entry).
 - **Commit hints** — `LiveScrub`, `LiveEdit`, `RefreshOnly`, `IncrementalCommit`, `RebuildAfterCommit`.
@@ -141,15 +145,17 @@ Other pieces in this folder:
   single declaration of every output destination: stable id, parent, default path, appearance, and whether
   its colour is data or drafting. The shipped layer template is generated from it. See
   `docs/architecture.md` → "Output layer roles".
-- `ZoneParameterCatalog.cs` — the zone card's rows (Zone Area, Priority by elevation, **Output**: Layer,
-  Material, Build-up, Mesh per boundary; **Plan Drawing**: Outline, Hatch and its pattern rows). Zones are one type,
+- `ZoneParameterCatalog.cs` — the zone card's rows (Zone Area, Priority by elevation, Material, Build-up,
+  Outline; a **Hatch** section switched by its heading, with Pattern, Scale, Rotation; **Output**: Layer,
+  Mesh per boundary). Document choices are pickers (`ChoicePicker`), switches and the hatch numbers are
+  one-line (`Inline`). Zones are one type,
   not a family, so they have no descriptor registry, but their card is built from declared rows like every
   other. Its option lists (layers, materials, hatch patterns) each have a pure overload the tests call,
   because the document-reading one needs Rhino's native runtime.
 - `BuildUpParameterCatalog.cs` — a build-up layer's rows, split into `LineRows` (Name, Thickness, Section
-  Colour: the layer's one compact line) and `DetailRows` (Material, Section Pattern: folded under it), and
-  the build-up's one-line description. The zone catalog's Build-up row ends with **New build-up…**
-  (`NewBuildUpKey`), which the panel handles. The build-up cards are document cards, drawn at
+  Colour: shown in the layer list and edited for the selected layer) and `DetailRows` (Material, Pattern:
+  pickers under them), and the build-up's one-line description. The zone's Build-up row is drawn by the
+  panel (picker, + / Copy, and the layer editor). The build-up cards are document cards, drawn at
   the foot of the Zones tab by `UI/MoleHillPanel.BuildUps.cs`.
 - `GeometryInputParameterCatalog.cs` — the boundary-peel rows (`Enabled`, `Max Edge`, `Max Angle`,
   `Slope Limit`) shared by Triangulate and Add Geometry, declared once the way `ObjectParameterCatalog`

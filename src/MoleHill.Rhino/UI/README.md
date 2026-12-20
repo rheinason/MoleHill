@@ -63,7 +63,7 @@ Escape closes the popup from either the search box or the grid.
   counts and redraw-only **Show Issues** binding), `.Editors.cs` (form-control vocabulary -
   `CreateSourceEditor`/`CreateNumericEditor`/`CreateDropDownEditor`/...), `.Schema.cs` (schema to
   card-row builder for registry-driven modifier, analysis and annotation cards), `.Status.cs` (the detailed live/final build log,
-  copy log, copy case, and structured diagnostic formatting), and per-tab card builders `.Modifiers.cs`, `.Zones.cs` (with `.BuildUps.cs`, the document build-up cards in a folding section at the foot of the Zones tab, one line per layer),
+  copy log, copy case, and structured diagnostic formatting), and per-tab card builders `.Modifiers.cs`, `.Zones.cs` (with `.BuildUps.cs`, the document build-up cards in a folding section at the foot of the Zones tab and the layer-list editor a zone's Build-up row also shows, and `.Pickers.cs`, the picker rows),
   `.Analysis.cs`, `.Annotations.cs`, `.Objects.cs`, `.LayerPickers.cs`. The Analysis and
   Annotations tabs are separate top to bottom - separate stacks, toolbars, card maps, card builders and
   definition types - because analyses and annotations are separate content families
@@ -173,8 +173,9 @@ margin on the scrollable, not the content: the pinning stopped the scan dialog's
   and creation/build controls stay disabled while non-destructive inspection remains available.
 - Expanded zone cards show last-final-build quantities for the resolved zone output: plan/surface area,
   elevation, slope, mesh counts, and Earthworks cut/fill when a reference is configured.
-- `SearchableAddMenu.cs` - the Add Modifier / Analysis / Annotation / Object drop-down: a borderless
-  popup with a search box, because an Eto `ContextMenu` cannot host one. Filtering is
+- `SearchableMenu.cs` - the Add Modifier / Analysis / Annotation / Object drop-down and every picker's
+  list: a borderless popup with a search box (dropped for 8 entries or fewer), because an Eto
+  `ContextMenu` cannot host one. A picker passes swatch images and the current choice to highlight. Filtering is
   `Registry/AddMenuSearch` (pure, tested): every typed word must match the label, its initials, the
   descriptor subtitle or a modifier's `SearchKeywords`; an empty query keeps menu order.
 - `BlockSelectorDialog.cs` / `BlockThumbnailRenderer.cs` - the Insert-style block picker for Scatter (multi) and annotation cards (single).
@@ -239,6 +240,15 @@ margin on the scrollable, not the content: the pinning stopped the scan dialog's
   with `ParameterDescriptor.Section` (rows after it belong to it) and `AddSchemaRows` draws them for every
   family; hand-placed cards (Triangulate) construct one directly. Open/closed is a per-user preference per
   card type (`Services/SectionExpansionPreference`, plug-in settings), never document state.
+- `PickerField.cs` - Blender's library field: the chosen document thing (material, build-up, layer,
+  pattern) as swatch + name + chevron in one drawn field, opening a `SearchableMenu`. Rows declare it with
+  `ChoicePicker` on a `Choice`; `MoleHillPanel.Pickers.cs` builds the row (short label, field, x back to the
+  default, extra buttons) and the swatches. Opt-in: the zone and build-up cards use it, other cards keep
+  their drop-downs.
+- `SwatchList.cs` / `SwatchListRow.cs` - Blender's UI list: colour, name and value per row, one row
+  selected, edited once under the list. The build-up layers use it, with add/remove/move buttons beside.
+- `CardSectionToggle.cs` - a `CardSection` heading's on/off checkbox (Blender's panel-header switch),
+  declared with `Section(toggle:)`; the rows inside grey while it is off.
 - `SegmentedControl.cs` - fixed 2-3 mode choices (schema rule; document lists and longer lists stay
   drop-downs, `PreferDropDown` opts out). Segments are sized to their labels, drop one font step before
   ellipsizing, and show per-option help (`ChoiceOptionHelp`). A `FullRow` choice is a card's primary mode:
