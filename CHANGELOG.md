@@ -7,7 +7,9 @@ beta prereleases. Earlier versions are recorded only in the git history.
 
 **Zones**
 - A zone can carry a **Material** (any render material in the document, shown in Rendered views and kept
-  when baked) and send its meshes to a picked **Layer**, under a new **Output** section.
+  when baked) and send its meshes to a picked **Layer**, under a new **Output** section. Baking puts
+  the material on the zone's layer where nothing else on that layer would change, so a baked zone
+  renders by layer; otherwise it stays on each mesh.
 - **Mesh per boundary** now works: turn it off to join a zone's areas on one layer into one mesh.
 - A zone can draw its **Outline** as curves on the terrain, and a flat **Hatch** in its colour with a
   chosen pattern, scale and rotation. They go on the terrain's `Zones::Outlines` and

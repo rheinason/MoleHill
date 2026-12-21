@@ -127,6 +127,11 @@ Material
     their texture mapping and scale are set. A material that has since been deleted is listed as
     "(missing)".
 
+    When baked, the material goes on the zone's layer where it can, so one change in the Layers panel
+    restyles the whole zone: every zone mesh on that layer has the same material, and nothing already on
+    the layer renders by layer. Otherwise it stays on each mesh. A layer you picked under **Output** is
+    never given a material, since it holds your own objects; it is used only if it already has this one.
+
 Build-up
 :   The layers under the zone's finished surface, from the tab's [Build-ups](#build-ups). **None**
     (default) gives the zone none. With one, the zone draws its formation level, Earthworks can measure to

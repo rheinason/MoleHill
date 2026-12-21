@@ -377,6 +377,9 @@ the expected source revision; failed fits/conflicts leave geometry/history intac
   re-points owned source layers. Runs inside the rename's undo transaction (`ApplyTerrainRename`).
 - `TerrainOwnership.cs` - which source layers a terrain owns (under its root, not a role layer) and the
   remap applied to a duplicate's sources. `TerrainController.Duplicate.cs` copies owned layers/objects.
+- `ZoneMaterialBakePlan.cs` - at bake, which zone layers carry their zone's material instead of each mesh:
+  one material per layer, and only a terrain zone layer nothing renders by yet is given one; a picked
+  layer is used only when it already has the material. Applied by `PlanZoneLayerMaterials`.
 - `TerrainLayerCleanup.cs` - on delete, removes the terrain's layers that hold no objects and no live children.
 - `LayerTemplateCommandService.cs` - `mhApplyLayerTemplate` (create-only) and `mhResetLayerStyles`, which
   re-stamps appearance onto existing layers and asks first, since that discards the user's edits.

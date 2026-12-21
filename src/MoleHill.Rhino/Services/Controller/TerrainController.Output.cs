@@ -90,7 +90,12 @@ internal sealed partial class TerrainController
     private static ObjectAttributes CreateBlockDefinitionAttributes() =>
         AnnotationBlockLibrary.CreateMemberAttributes();
 
-    private ObjectAttributes CreateAttributes(RhinoDoc doc, TerrainDefinition terrain, GeneratedRhinoObject generated, bool trackOwnership)
+    private ObjectAttributes CreateAttributes(
+        RhinoDoc doc,
+        TerrainDefinition terrain,
+        GeneratedRhinoObject generated,
+        bool trackOwnership,
+        bool materialFromLayer = false)
     {
         var attributes = new ObjectAttributes
         {
@@ -125,7 +130,8 @@ internal sealed partial class TerrainController
             // Baked output keeps the material it previewed with (a zone's Material row). Found live: the bake
             // dropped it, because only owned output ran through ApplyOutputRenderAttributes. A material the
             // document no longer has is left to the layer rather than replaced by a blank one.
-            if (!string.IsNullOrWhiteSpace(generated.MaterialName))
+            // A zone layer that carries the zone's material (PlanZoneLayerMaterials) leaves it to the layer.
+            if (!materialFromLayer && !string.IsNullOrWhiteSpace(generated.MaterialName))
             {
                 int materialIndex = FindMaterialIndex(doc, generated.MaterialName!);
                 if (materialIndex >= 0)
@@ -380,9 +386,10 @@ internal sealed partial class TerrainController
         RhinoDoc doc,
         TerrainDefinition terrain,
         GeneratedRhinoObject generated,
-        ICollection<Guid>? blockAttributeRefreshIds = null)
+        ICollection<Guid>? blockAttributeRefreshIds = null,
+        bool materialFromLayer = false)
     {
-        var attributes = CreateAttributes(doc, terrain, generated, trackOwnership: false);
+        var attributes = CreateAttributes(doc, terrain, generated, trackOwnership: false, materialFromLayer);
         ApplyInstanceUserStrings(attributes, generated.InstanceUserStrings);
 
         if (!string.IsNullOrWhiteSpace(generated.InstanceDefinitionName))
@@ -492,6 +499,67 @@ internal sealed partial class TerrainController
             attributes.MaterialSource = ObjectMaterialSource.MaterialFromObject;
             attributes.MaterialIndex = materialIndex;
         }
+    }
+
+    /// <summary>
+    /// Puts each zone's material on its layer where that is safe (see <see cref="ZoneMaterialBakePlan"/>),
+    /// so a baked zone renders by layer and one change in the Layers panel restyles it. Returns the layers
+    /// that now carry the material; meshes baked onto them leave theirs to the layer.
+    /// </summary>
+    private IReadOnlyDictionary<string, (string Material, bool Assign)> PlanZoneLayerMaterials(
+        RhinoDoc doc,
+        TerrainDefinition terrain,
+        IReadOnlyList<GeneratedRhinoObject> zoneObjects)
+    {
+        string zonesRoot = LayerRoleService.GetTable(doc, terrain).Path(LayerRole.Zones);
+        IReadOnlyDictionary<string, (string Material, bool Assign)> plan = ZoneMaterialBakePlan.Plan(
+            zoneObjects
+                .Where(item => item.Role == LayerRole.Zones && item.LayerPath != null)
+                .Select(item => (item.LayerPath!, item.MaterialName)),
+            path => ZoneMaterialBakePlan.IsAtOrBelow(path, zonesRoot),
+            (path, material) =>
+            {
+                int layerIndex = doc.Layers.FindByFullPath(path, -1);
+                if (layerIndex < 0)
+                    return false;
+                int materialIndex = FindMaterialIndex(doc, material);
+                return materialIndex >= 0 && doc.Layers[layerIndex].RenderMaterialIndex == materialIndex;
+            },
+            path =>
+            {
+                int layerIndex = doc.Layers.FindByFullPath(path, -1);
+                return layerIndex >= 0 && doc.Objects.FindByLayer(doc.Layers[layerIndex])?.Any(item =>
+                    item.Attributes.MaterialSource == ObjectMaterialSource.MaterialFromLayer) == true;
+            });
+
+        var applied = new Dictionary<string, (string Material, bool Assign)>(StringComparer.OrdinalIgnoreCase);
+        foreach ((string path, (string material, bool assign)) in plan)
+        {
+            if (!assign)
+            {
+                applied[path] = (material, false);
+                continue;
+            }
+
+            // A material the document no longer has stays off the layer, and its meshes off the plan, so
+            // they bake as before rather than by a layer with no material.
+            int materialIndex = FindMaterialIndex(doc, material);
+            if (materialIndex < 0)
+                continue;
+
+            GeneratedRhinoObject? first = zoneObjects.FirstOrDefault(item =>
+                string.Equals(item.LayerPath, path, StringComparison.OrdinalIgnoreCase));
+            int layerIndex = EnsureLayer(doc, path, first?.SourceLayerPath, terrain);
+            if (layerIndex < 0)
+                continue;
+
+            var layer = doc.Layers[layerIndex];
+            layer.RenderMaterialIndex = materialIndex;
+            if (doc.Layers.Modify(layer, layerIndex, quiet: true))
+                applied[path] = (material, true);
+        }
+
+        return applied;
     }
 
     private int EnsureLayer(
@@ -720,9 +788,21 @@ internal sealed partial class TerrainController
 
         if (!scatterId.HasValue)
         {
-            foreach (var zoneObject in displayState.ZoneObjects.Where(item => TerrainDisplayState.IsZoneOutputShown(terrain, item)))
+            List<GeneratedRhinoObject> zoneObjects = displayState.ZoneObjects
+                .Where(item => TerrainDisplayState.IsZoneOutputShown(terrain, item))
+                .ToList();
+            IReadOnlyDictionary<string, (string Material, bool Assign)> layerMaterials = PlanZoneLayerMaterials(doc, terrain, zoneObjects);
+            foreach (var zoneObject in zoneObjects)
             {
-                Guid id = AddBakedObject(doc, terrain, TerrainRuntimeCacheCloner.CloneGeneratedObject(zoneObject), blockAttributeRefreshIds);
+                bool materialFromLayer = zoneObject.Role == LayerRole.Zones &&
+                                         zoneObject.LayerPath != null &&
+                                         layerMaterials.ContainsKey(zoneObject.LayerPath);
+                Guid id = AddBakedObject(
+                    doc,
+                    terrain,
+                    TerrainRuntimeCacheCloner.CloneGeneratedObject(zoneObject),
+                    blockAttributeRefreshIds,
+                    materialFromLayer);
                 if (id != Guid.Empty)
                     bakedIds.Add(id);
             }
