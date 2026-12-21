@@ -36,7 +36,7 @@ If you know the projected coordinate system of the exported metre coordinates, s
 
 ## Tips and limitations
 
-- Export needs a completed final build. Otherwise the command reports `export requires a completed final terrain build.`
+- Export needs a completed final build. While the terrain is rebuilding, the command asks you to export again when the build has finished.
 - Unassigned drawing curves, hatches, objects and analysis displays stay in Rhino.
 - Reimporting this file keeps the finished triangles and adds the outlines and breaklines as curves. Zone cards and the modifier stack are not recreated.
 

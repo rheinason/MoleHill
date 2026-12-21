@@ -3,6 +3,25 @@
 Released through Rhino's Package Manager (Yak) as `MoleHill`. Versions before 1.0.0 were
 beta prereleases. Earlier versions are recorded only in the git history.
 
+## 1.9.0-beta — 2026-12-21
+
+**LandXML export** (`mhExportLandXml`)
+- The file now carries the terrain's **breaklines** in 3D, its **borders, holes and islands**, and each enabled
+  **zone outline** as a named 2D plan feature with its material and layer. Zone outlines never trim the
+  surface or change its heights. Some programs show only the surface.
+- The surface lists its plan area, surface area and lowest and highest elevation.
+- Set the document user text key `MoleHill.LandXml.EPSG` to label the coordinates with an EPSG code. It is a
+  label: nothing is reprojected.
+- Vertices are written at full precision, and a failed export no longer damages the file it was replacing.
+- Export stops with a message when the saved project base is invalid. Before, it silently wrote local
+  coordinates.
+
+**LandXML import** (`mhImportLandXml`)
+- A file exported by MoleHill comes back as the exact finished surface, with its breaklines, borders and zone
+  outlines as curves on their own layers. The modifier stack and zone cards are not recreated. MoleHill
+  1.8.1 and earlier rebuild the surface from the breaklines in such a file instead, which loses grading and
+  smoothing.
+
 ## 1.8.1 — 2026-12-21
 
 A safety release. **Update every computer that shares MoleHill files.**

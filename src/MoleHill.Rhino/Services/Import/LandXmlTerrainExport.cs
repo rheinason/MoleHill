@@ -12,6 +12,8 @@ internal static class LandXmlTerrainExport
         var surface = new TinSurfaceData
         {
             Name = snapshot.Name,
+            // Core carries no version of its own; the plug-in does.
+            ApplicationVersion = typeof(LandXmlTerrainExport).Assembly.GetName().Version?.ToString(3),
             CoordinateDescription = snapshot.HasProjectBaseTransform
                 ? "Project base applied. Northing, easting, elevation in metres."
                 : "Model coordinates. Northing, easting, elevation in metres."

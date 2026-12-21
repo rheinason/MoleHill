@@ -299,7 +299,11 @@ internal static class DocumentCommandService
             doc, terrain.TerrainId.ToString("D"), out string? reason);
         if (snapshot == null)
         {
-            RhinoApp.WriteLine($"MoleHill: export requires a completed final terrain build. {reason}");
+            // The reason can be the terrain's whole build log, so only its first line is worth showing.
+            string status = TerrainController.Instance.GetGrasshopperSnapshotStatus(doc, terrain.TerrainId.ToString("D"), out _);
+            RhinoApp.WriteLine(status == "Rebuilding"
+                ? $"MoleHill: '{terrain.Name}' is still rebuilding. Export it again when the build has finished."
+                : $"MoleHill: export requires a completed final terrain build. {reason?.Split('\n')[0].Trim()}");
             return Result.Nothing;
         }
 

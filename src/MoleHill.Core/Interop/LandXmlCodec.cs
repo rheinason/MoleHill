@@ -151,7 +151,7 @@ public static class LandXmlCodec
         }
         Start("Application");
         Attr("name", "MoleHill");
-        Attr("version", typeof(LandXmlCodec).Assembly.GetName().Version?.ToString());
+        Attr("version", surface.ApplicationVersion);
         Attr("timeStamp", XmlConvert.ToString(now, XmlDateTimeSerializationMode.Utc));
         End();
         Start("Surfaces");

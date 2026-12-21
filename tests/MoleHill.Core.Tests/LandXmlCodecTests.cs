@@ -8,7 +8,7 @@ public sealed class LandXmlCodecTests
     [Fact]
     public void Write_SurveySurface_SeparatesPlanFeaturesAndMeasuresVisibleFaces()
     {
-        var surface = new TinSurfaceData { EpsgCode = 25832, Name = "Græs & road" };
+        var surface = new TinSurfaceData { EpsgCode = 25832, Name = "Græs & road", ApplicationVersion = "1.9.0" };
         surface.Points.AddRange(new TinSurfacePoint[]
         {
             new(10, 200000, 900000, 2), new(20, 200003, 900000, 6),
@@ -23,6 +23,7 @@ public sealed class LandXmlCodecTests
         surface.Zones.Add(new("Soft", "Grass", null, false, new[] { a, b, c, a }));
 
         string xml = LandXmlCodec.Write(surface);
+        Assert.Contains("<Application name=\"MoleHill\" version=\"1.9.0\"", xml);
         Assert.Contains("<PntList3D>900000 200000 2 900000 200003 6</PntList3D>", xml);
         Assert.Contains("<Start>900000 200000</Start>", xml);
         Assert.Contains("area2DSurf=\"3\"", xml);
