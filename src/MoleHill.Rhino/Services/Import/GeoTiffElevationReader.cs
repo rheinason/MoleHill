@@ -13,8 +13,6 @@ internal sealed class GeoTiffElevationSamples
 
     public required int Height { get; init; }
 
-    public required int Stride { get; init; }
-
     public required IReadOnlyList<GeoTiffElevationSample> Samples { get; init; }
 }
 
@@ -74,19 +72,19 @@ internal static class GeoTiffElevationReader
 
         int bytesPerSample = bitsPerSample / 8;
         int scanlineSize = image.ScanlineSize();
-        if (scanlineSize < width * bytesPerSample)
+        if (scanlineSize < (long)width * bytesPerSample)
         {
             error = "The TIFF scanline is smaller than its declared sample layout.";
             return false;
         }
 
         int targetCount = Math.Max(1, maximumSampleCount);
-        int stride = Math.Max(1, (int)Math.Ceiling(Math.Sqrt((width * (double)height) / targetCount)));
+        (int[] columns, int[] rows) = PlanSampleGrid(width, height, targetCount);
         double? noData = TryReadAsciiDoubleTag(path, GdalNoDataTag);
         ReadScaleOffset(path, out double scale, out double offset);
-        var samples = new List<GeoTiffElevationSample>(Math.Min(targetCount, width * height));
+        var samples = new List<GeoTiffElevationSample>((int)Math.Min(targetCount, (long)columns.Length * rows.Length));
         var scanline = new byte[scanlineSize];
-        for (int y = 0; y < height; y += stride)
+        foreach (int y in rows)
         {
             if (!image.ReadScanline(scanline, y, 0))
             {
@@ -94,7 +92,7 @@ internal static class GeoTiffElevationReader
                 return false;
             }
 
-            for (int x = 0; x < width; x += stride)
+            foreach (int x in columns)
             {
                 double raw = ReadSample(scanline, x * bytesPerSample, sampleFormat, bitsPerSample);
                 if (!double.IsFinite(raw) || IsNoData(raw, noData))
@@ -115,10 +113,44 @@ internal static class GeoTiffElevationReader
         {
             Width = width,
             Height = height,
-            Stride = stride,
             Samples = samples
         };
         return true;
+    }
+
+    /// <summary>
+    /// The pixel columns and rows to sample. One stride serves both directions, except on a raster so narrow
+    /// that it would leave a single row or column (collinear points, no terrain): there the two edges of the
+    /// narrow direction are kept and the rest of the budget is spread evenly along the long one.
+    /// </summary>
+    internal static (int[] Columns, int[] Rows) PlanSampleGrid(int width, int height, int targetCount)
+    {
+        targetCount = Math.Max(1, targetCount);
+        long stride = Math.Max(1L, (long)Math.Ceiling(Math.Sqrt((width * (double)height) / targetCount)));
+        if (Math.Min(width, height) < 2 || (stride < width && stride < height))
+            return (Strided(width, stride), Strided(height, stride));
+
+        int longCount = Math.Max(2, targetCount / 2);
+        return width >= height
+            ? (Spread(width, longCount), Spread(height, 2))
+            : (Spread(width, 2), Spread(height, longCount));
+    }
+
+    private static int[] Strided(int length, long stride)
+    {
+        var indices = new int[(int)((length + stride - 1) / stride)];
+        for (int i = 0; i < indices.Length; i++)
+            indices[i] = (int)(i * stride);
+        return indices;
+    }
+
+    private static int[] Spread(int length, int count)
+    {
+        count = Math.Min(length, count);
+        var indices = new int[count];
+        for (int i = 0; i < count; i++)
+            indices[i] = (int)((long)i * (length - 1) / (count - 1));
+        return indices;
     }
 
     private static bool IsSupportedFormat(int sampleFormat, int bitsPerSample)

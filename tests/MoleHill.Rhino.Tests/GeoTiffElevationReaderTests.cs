@@ -67,6 +67,47 @@ public sealed class GeoTiffElevationReaderTests
         }
     }
 
+    [Theory]
+    [InlineData(50_000, 50_000)] // 2.5 billion cells: more than an int holds
+    [InlineData(100_000, 2)]
+    [InlineData(2, 100_000)]
+    [InlineData(int.MaxValue, 3)]
+    [InlineData(400, 300)]
+    [InlineData(20, 10)]
+    public void PlanSampleGrid_AnyShape_StaysNearBudgetInsideTheRasterAndSpansBothDirections(int width, int height)
+    {
+        const int budget = 20_000;
+
+        (int[] columns, int[] rows) = GeoTiffElevationReader.PlanSampleGrid(width, height, budget);
+
+        Assert.InRange((long)columns.Length * rows.Length, 4, (long)(budget * 1.1));
+        Assert.True(columns.Length >= 2 && rows.Length >= 2);
+        Assert.Equal(columns.Distinct().Order(), columns);
+        Assert.Equal(rows.Distinct().Order(), rows);
+        Assert.True(columns[^1] < width && rows[^1] < height);
+    }
+
+    [Fact]
+    public void TryReadSamples_NarrowStripOverBudget_KeepsBothRowsAndEnds()
+    {
+        string path = NewTemporaryTiffPath();
+        try
+        {
+            WriteSingleBand(path, 200, 2, 16, SampleFormat.UINT, Enumerable.Range(1, 400).Select(value => (double)value).ToArray());
+
+            bool read = GeoTiffElevationReader.TryReadSamples(path, 40, out GeoTiffElevationSamples? result, out string? error);
+
+            Assert.True(read, error);
+            Assert.Equal(40, result!.Samples.Count);
+            Assert.Contains(result.Samples, sample => sample is { PixelX: 199, PixelY: 1, Elevation: 400.0 });
+            Assert.Contains(result.Samples, sample => sample is { PixelX: 0, PixelY: 0, Elevation: 1.0 });
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     [Fact]
     public void TryReadSamples_RgbImage_IsRejectedAsNonDem()
     {
