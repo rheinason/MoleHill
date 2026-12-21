@@ -6673,7 +6673,7 @@
 
 
 <h1 id="add-geometry">Add Geometry<a class="headerlink" href="#add-geometry" title="Permanent link">¶</a></h1>
-<p>Adds extra points and breaklines to an existing terrain mesh and rebuilds one constrained triangulation, without baking anything.</p>
+<p>Adds extra points and breaklines to an existing terrain, without baking anything.</p>
 <div class="admonition reference">
 <p class="admonition-title">Reference</p>
 <dl>
@@ -6688,14 +6688,19 @@
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../images/grasshopper/add-geometry-canvas.webp" data-desc-position="bottom"><img alt="Add Geometry with a terrain mesh, a point list and one breakline curve; the Added Vertices count is shown in a Panel." class="screenshot" src="../../images/grasshopper/add-geometry-canvas.webp"></a></p>
 <h2 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">¶</a></h2>
 <ol>
-<li>Wire the existing <strong>Mesh</strong>. A triangle mesh with one height per point in plan.</li>
+<li>Wire the existing <strong>Terrain</strong>, or a <strong>Mesh</strong>: a triangle mesh with one height per point in plan.</li>
 <li>Wire <strong>Points</strong> and/or <strong>Breaklines</strong>: the survey points and hard edges to add.</li>
-<li>Optionally wire a closed <strong>Boundary</strong> to set the footprint of the rebuilt terrain.</li>
+<li>Optionally wire a closed <strong>Boundary</strong> to rebuild the mesh to a new footprint.</li>
 </ol>
-<p>The mesh's own vertices, the added points and the stations along the breaklines are merged and
-triangulated again as one constrained mesh. The breaklines stay as edges. Without a <strong>Boundary</strong> the
-result fills the convex outline of everything. With one, the closed boundary curves define the
-footprint.</p>
+<p>What happens to the existing terrain depends on what you wire:</p>
+<ul>
+<li><strong>Terrain, no Boundary</strong>: only the triangles the new geometry touches change. The Terrain's breaklines,
+  outline and holes stay as they are, and points outside it are ignored with a warning.</li>
+<li><strong>Boundary</strong>: everything is triangulated again inside the closed boundary curves. Use it to extend a
+  terrain. A Terrain's own breaklines stay as edges.</li>
+<li><strong>Mesh only</strong>: everything is triangulated again and the result fills the convex outline of everything,
+  including holes. Wire a <strong>Terrain</strong> or a <strong>Boundary</strong> to avoid that.</li>
+</ul>
 <p>Heights come from the geometry: a point keeps its own Z and a breakline keeps the Z along the curve.</p>
 <p>If you wire a <strong>Terrain</strong>, the breaklines you add join the Terrain's own on the <strong>Terrain</strong> output.</p>
 <h2 id="inputs">Inputs<a class="headerlink" href="#inputs" title="Permanent link">¶</a></h2>
@@ -6717,7 +6722,7 @@ footprint.</p>
 <td>Mesh</td>
 <td>Item</td>
 <td></td>
-<td>Existing 2.5D triangle mesh.</td>
+<td>Existing 2.5D triangle mesh. Optional when a Terrain is wired; when both are, this mesh is used.</td>
 </tr>
 <tr>
 <td>Points</td>
@@ -6749,7 +6754,7 @@ footprint.</p>
 <td>Terrain</td>
 <td>Item</td>
 <td></td>
-<td>Optional typed Terrain input. Its metadata is carried to the <strong>Terrain</strong> output.</td>
+<td>Optional typed Terrain. Its breaklines, outline and holes are kept, and its metadata is carried to the <strong>Terrain</strong> output.</td>
 </tr>
 <tr>
 <td>Boundary</td>
@@ -6757,15 +6762,10 @@ footprint.</p>
 <td>Curve</td>
 <td>List</td>
 <td></td>
-<td>Optional closed boundary curves defining the footprint of the rebuilt mesh.</td>
+<td>Optional closed boundary curves. The mesh is rebuilt to this footprint.</td>
 </tr>
 </tbody>
 </table>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p><strong>Mesh</strong> is not marked optional on this component. Wire the mesh even when you also wire a
-<strong>Terrain</strong>. Take it from <a href="../deconstruct-terrain/">Deconstruct Terrain</a> if you only have a Terrain.</p>
-</div>
 <h2 id="outputs">Outputs<a class="headerlink" href="#outputs" title="Permanent link">¶</a></h2>
 <table>
 <thead>
@@ -6783,14 +6783,14 @@ footprint.</p>
 <td><code>M</code></td>
 <td>Mesh</td>
 <td>Item</td>
-<td>Rebuilt mesh including the added geometry.</td>
+<td>Mesh including the added geometry.</td>
 </tr>
 <tr>
 <td>Added Vertices</td>
 <td><code>V</code></td>
 <td>Integer</td>
 <td>Item</td>
-<td>Number of unique added points and breakline stations.</td>
+<td>Number of vertices added.</td>
 </tr>
 <tr>
 <td>Terrain</td>
@@ -6817,6 +6817,21 @@ footprint.</p>
 <td>Set the Rhino document units to a real length unit.</td>
 </tr>
 <tr>
+<td>Supply a Mesh or a Terrain.</td>
+<td>Warning</td>
+<td>Neither input is wired.</td>
+</tr>
+<tr>
+<td>... added point(s) lie outside the Terrain and were ignored.</td>
+<td>Warning</td>
+<td>Wire a <strong>Boundary</strong> to extend the terrain over them.</td>
+</tr>
+<tr>
+<td>Could not add the geometry to this Terrain: ...</td>
+<td>Error</td>
+<td>The new geometry could not be fitted into the existing triangles. Clean up overlapping or crossing breaklines, or wire a <strong>Boundary</strong> to rebuild.</td>
+</tr>
+<tr>
 <td>Could not tessellate a breakline; skipped.</td>
 <td>Warning</td>
 <td>A curve could not be turned into a polyline. It is left out.</td>
@@ -6835,11 +6850,11 @@ footprint.</p>
 </table>
 <h2 id="tips">Tips<a class="headerlink" href="#tips" title="Permanent link">¶</a></h2>
 <ul>
-<li>This component never changes the heights of existing vertices. It only adds.</li>
-<li>The panel's Add Geometry card works on terrain that is already graded and carries extra rules for
-  walls and held points. This component retriangulates the whole mesh from its vertices plus the new
-  geometry: the heights survive, but edges an earlier step made (a pad's crisp rim, a batter's toe) are
-  not kept as edges. Add geometry <em>before</em> grading components in a graph.</li>
+<li>With a <strong>Terrain</strong> wired, the component works like the panel's Add Geometry card. A new breakline sets the
+  height of existing vertices it passes through, except on walls and on the Terrain's own breaklines.</li>
+<li>With a bare <strong>Mesh</strong> or a <strong>Boundary</strong>, the whole mesh is triangulated again: the heights survive, but edges
+  an earlier step made (a pad's crisp rim, a batter's toe) are not kept unless they are breaklines of the
+  <strong>Terrain</strong>. Then add geometry <em>before</em> grading components in a graph.</li>
 </ul>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">¶</a></h2>
 <ul>

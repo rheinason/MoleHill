@@ -6735,11 +6735,11 @@
 <h3 id="on-the-card">On the card<a class="headerlink" href="#on-the-card" title="Permanent link">¶</a></h3>
 <dl>
 <dt>Path</dt>
-<dd>Curves the terrain is sampled along. Elevation is read at every <strong>Sample Interval</strong>.</dd>
+<dd>Curves the terrain is sampled along. Elevation is read at every triangle edge the curve crosses and at every <strong>Sample Interval</strong>.</dd>
 <dt>Insertion Point</dt>
 <dd>Where the laid-out section is drawn. <strong>Pick Point</strong> to choose; clear it to place the drawing beside the terrain.</dd>
 <dt>Sample Interval</dt>
-<dd>Distance between elevation samples along the curve. Blank follows the terrain's Detail Size, shown greyed, so the profile is as fine as the terrain. Type a distance to fix it.</dd>
+<dd>Largest distance between elevation points along the curve. Every triangle edge the curve crosses is always read too, so a sharp crest or ditch between two samples is never cut off. The interval therefore only sets how closely a curved path is followed. Blank uses the terrain's Detail Size, shown greyed.</dd>
 <dt>Vertical Scale</dt>
 <dd>Vertical scale relative to horizontal. 1 is true to shape; 5 or 10 stretches elevations. Affects the drawing only. Default 1; minimum 0.1.</dd>
 <dt>Section Marks</dt>
@@ -6774,7 +6774,8 @@
 </dl>
 <h2 id="tips-and-limitations">Tips and limitations<a class="headerlink" href="#tips-and-limitations" title="Permanent link">¶</a></h2>
 <ul>
-<li>A long path with a small <strong>Sample Interval</strong> gives a heavy drawing. The default follows the terrain's own detail, which is usually enough.</li>
+<li>A long path with a small <strong>Sample Interval</strong>, or over a very dense mesh, gives a heavy drawing.</li>
+<li>Where the path crosses a hole in the terrain, the profile has a gap.</li>
 <li>To compare a design against survey, set <strong>Compare To</strong> to <strong>Rhino Geometry</strong> and pick the survey mesh.</li>
 <li>The drawing is placed on the Sections layers like the other section types.</li>
 </ul>
