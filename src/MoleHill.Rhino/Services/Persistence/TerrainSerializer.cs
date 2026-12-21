@@ -55,12 +55,16 @@ internal static class TerrainSerializer
 
         var envelope = JsonSerializer.Deserialize<TerrainDocumentEnvelope>(TerrainSchemaMigrations.ApplyJsonMigrations(json), JsonOptions);
         if (envelope == null)
-            return new List<TerrainDefinition>();
+            throw new JsonException("the stored terrain data is null");
 
         GuardSupportedSchema(envelope);
 
+        // Damaged content must not read as "no terrains": the next save would then overwrite it.
         if (envelope.Terrains == null)
-            return new List<TerrainDefinition>();
+            throw new JsonException("the stored terrain data has no terrain list ($.terrains)");
+        int missing = envelope.Terrains.FindIndex(terrain => terrain == null);
+        if (missing >= 0)
+            throw new JsonException($"the stored terrain data has an empty entry ($.terrains[{missing}])");
 
         foreach (var terrain in envelope.Terrains)
         {
@@ -122,7 +126,8 @@ internal static class TerrainSerializer
     {
         public int SchemaVersion { get; set; }
 
-        public List<TerrainDefinition> Terrains { get; set; } = new();
+        /// <summary>Null when the document has no list, which is damage rather than an empty document.</summary>
+        public List<TerrainDefinition>? Terrains { get; set; }
     }
 
     private static void NormalizeObjects(TerrainDefinition terrain)

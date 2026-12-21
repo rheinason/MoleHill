@@ -14,6 +14,27 @@ internal sealed partial class TerrainController
     /// </summary>
     public bool IsTerrainDataUnreadable(RhinoDoc doc) => GetState(doc).LoadFailed;
 
+    /// <summary>The terrain JSON for a full document save (see <see cref="TerrainDocumentStore.PreparePayload"/>).</summary>
+    internal string PrepareDocumentPayload(RhinoDoc doc)
+    {
+        DocumentState state = GetState(doc);
+        return _documentStore.PreparePayload(doc, state.Terrains, state.LoadFailed);
+    }
+
+    /// <summary>
+    /// False, with a message, while the document's terrain data is unreadable. A terrain added then could
+    /// never be saved, so commands check this before they create or import anything.
+    /// </summary>
+    internal bool EnsureTerrainDataWritable(RhinoDoc doc)
+    {
+        if (!GetState(doc).LoadFailed)
+            return true;
+
+        RhinoApp.WriteLine("[MoleHill] This document's terrain data could not be read, so no terrain can be added. " +
+            "If a newer MoleHill saved it, update MoleHill. The stored data is kept as it is.");
+        return false;
+    }
+
     public void ReloadDocumentState(RhinoDoc doc)
     {
         ClearDocumentState(doc.RuntimeSerialNumber);

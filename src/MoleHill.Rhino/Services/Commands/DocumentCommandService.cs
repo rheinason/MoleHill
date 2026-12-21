@@ -276,6 +276,8 @@ internal static class DocumentCommandService
 
     public static Result RunImportLandXml(RhinoDoc doc)
     {
+        if (!TerrainController.Instance.EnsureTerrainDataWritable(doc))
+            return Result.Failure;
         var dialog = new OpenFileDialog { Title = "Import LandXML Surface" };
         dialog.Filters.Add(new FileFilter("LandXML", ".xml", ".landxml"));
         if (dialog.ShowDialog(RhinoEtoApp.MainWindowForDocument(doc)) != DialogResult.Ok || string.IsNullOrWhiteSpace(dialog.FileName))
@@ -414,6 +416,8 @@ internal static class DocumentCommandService
         Guid modifierId = default)
     {
         if (!ModelUnitGuard.TryGet(doc, out ModelUnitContext documentUnits))
+            return Result.Failure;
+        if (createTerrain && !TerrainController.Instance.EnsureTerrainDataWritable(doc))
             return Result.Failure;
 
         bool assignDemSurface = terrainId != Guid.Empty && modifierId != Guid.Empty;

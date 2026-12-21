@@ -76,6 +76,25 @@ public class TerrainSchemaVersionGuardTests
         Assert.Throws<NotSupportedException>(() => TerrainSerializer.Deserialize(json));
     }
 
+    [Theory]
+    [InlineData("null")]
+    [InlineData("{}")]
+    [InlineData("{\"schemaVersion\": 34, \"terrains\": null}")]
+    [InlineData("{\"schemaVersion\": 34, \"terrains\": [null]}")]
+    public void Deserialize_DamagedEnvelope_ThrowsInsteadOfReadingAsEmpty(string json)
+    {
+        Assert.Throws<System.Text.Json.JsonException>(() => TerrainSerializer.Deserialize(json));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("{\"schemaVersion\": 34, \"terrains\": []}")]
+    public void Deserialize_AbsentOrEmptyStore_IsNoTerrains(string? json)
+    {
+        Assert.Empty(TerrainSerializer.Deserialize(json));
+    }
+
     [Fact]
     public void Deserialize_MissingSchemaVersions_TreatedAsLegacyAndAccepted()
     {

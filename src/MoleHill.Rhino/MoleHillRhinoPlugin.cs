@@ -87,9 +87,7 @@ public sealed class MoleHillRhinoPlugin : PlugIn
         if (!ShouldPersistTerrainDataOnWrite(options))
             return;
 
-        string json = TerrainSerializer.Serialize(TerrainController.Instance.GetTerrains(doc));
-        _documentStore.SaveJson(doc, json);
-        archive.WriteString(json);
+        archive.WriteString(TerrainController.Instance.PrepareDocumentPayload(doc));
     }
 
     protected override void ReadDocument(RhinoDoc doc, BinaryArchiveReader archive, FileReadOptions options)
