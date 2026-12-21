@@ -5,11 +5,16 @@
     "aliases": []
   },
   {
-    "version": "1.9.0-beta",
-    "title": "1.9.0-beta",
+    "version": "1.9.1-beta",
+    "title": "1.9.1-beta",
     "aliases": [
       "beta"
     ]
+  },
+  {
+    "version": "1.9.0-beta",
+    "title": "1.9.0-beta",
+    "aliases": []
   },
   {
     "version": "1.8.1",
