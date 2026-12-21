@@ -3,7 +3,6 @@ nav:
   - Terrain and panel:
       - mhpanel.md
       - mhcreateterrain.md
-      - mhconverttorhino.md
       - mhresetterrainbuild.md
   - Input preparation:
       - mhvalidateterraininputs.md

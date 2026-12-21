@@ -504,12 +504,15 @@ internal sealed partial class TerrainController
     /// <summary>
     /// Puts each zone's material on its layer where that is safe (see <see cref="ZoneMaterialBakePlan"/>),
     /// so a baked zone renders by layer and one change in the Layers panel restyles it. Returns the layers
-    /// that now carry the material; meshes baked onto them leave theirs to the layer.
+    /// that now carry the material; meshes baked onto them leave theirs to the layer. Objects in
+    /// <paramref name="replacedIds"/> are about to be deleted, so they do not hold a layer to its material.
     /// </summary>
     private IReadOnlyDictionary<string, (string Material, bool Assign)> PlanZoneLayerMaterials(
         RhinoDoc doc,
         TerrainDefinition terrain,
-        IReadOnlyList<GeneratedRhinoObject> zoneObjects)
+        IReadOnlyList<GeneratedRhinoObject> zoneObjects,
+        IReadOnlySet<Guid> replacedIds,
+        ICollection<(int LayerIndex, int PreviousMaterialIndex)> restyledLayers)
     {
         string zonesRoot = LayerRoleService.GetTable(doc, terrain).Path(LayerRole.Zones);
         IReadOnlyDictionary<string, (string Material, bool Assign)> plan = ZoneMaterialBakePlan.Plan(
@@ -529,6 +532,7 @@ internal sealed partial class TerrainController
             {
                 int layerIndex = doc.Layers.FindByFullPath(path, -1);
                 return layerIndex >= 0 && doc.Objects.FindByLayer(doc.Layers[layerIndex])?.Any(item =>
+                    !replacedIds.Contains(item.Id) &&
                     item.Attributes.MaterialSource == ObjectMaterialSource.MaterialFromLayer) == true;
             });
 
@@ -554,9 +558,13 @@ internal sealed partial class TerrainController
                 continue;
 
             var layer = doc.Layers[layerIndex];
+            int previousMaterialIndex = layer.RenderMaterialIndex;
             layer.RenderMaterialIndex = materialIndex;
             if (doc.Layers.Modify(layer, layerIndex, quiet: true))
+            {
+                restyledLayers.Add((layerIndex, previousMaterialIndex));
                 applied[path] = (material, true);
+            }
         }
 
         return applied;
@@ -683,11 +691,12 @@ internal sealed partial class TerrainController
         }
     }
 
-    private static void DeleteObjects(RhinoDoc doc, IEnumerable<Guid> objectIds)
+    /// <summary>Deletes the objects and returns the ids still in the document afterwards.</summary>
+    private static List<Guid> DeleteObjects(RhinoDoc doc, IEnumerable<Guid> objectIds)
     {
         var ids = objectIds.Where(id => id != Guid.Empty).Distinct().ToList();
         if (ids.Count == 0)
-            return;
+            return ids;
 
         foreach (var id in ids)
         {
@@ -696,6 +705,7 @@ internal sealed partial class TerrainController
         }
 
         doc.Objects.Delete(ids, quiet: true);
+        return ids.Where(id => doc.Objects.FindId(id) is { IsDeleted: false }).ToList();
     }
 
     public void BakeTerrain(RhinoDoc doc, Guid terrainId) => BakeTerrainCore(doc, terrainId, null);
@@ -742,17 +752,25 @@ internal sealed partial class TerrainController
         // Preview instances are conduit-only. Clean up any managed live objects left by an older
         // output-sync path before materializing the current display state for bake.
         PurgeOrphanedOwnedObjects(doc, terrain);
-        if (terrain.ReplacePreviouslyBaked && terrain.BakedObjectIds.Count > 0)
-        {
-            var replacedIds = terrain.BakedObjectIds.Where(id => !scatterId.HasValue ||
-                doc.Objects.FindId(id)?.Attributes.GetUserString("MoleHill.ScatterDefinitionId") == scatterId.Value.ToString()).ToList();
-            DeleteObjects(doc, replacedIds);
-            var replacedSet = replacedIds.ToHashSet();
-            terrain.BakedObjectIds.RemoveAll(replacedSet.Contains);
-        }
+        // The earlier bake is deleted only once its replacement is complete (see the end of this method).
+        List<Guid> replacedIds = terrain.ReplacePreviouslyBaked
+            ? terrain.BakedObjectIds.Where(id => !scatterId.HasValue ||
+                doc.Objects.FindId(id)?.Attributes.GetUserString("MoleHill.ScatterDefinitionId") == scatterId.Value.ToString()).ToList()
+            : new List<Guid>();
 
         var blockAttributeRefreshIds = new List<Guid>();
         var bakedIds = new List<Guid>();
+        int failedCount = 0;
+        var restyledLayers = new List<(int LayerIndex, int PreviousMaterialIndex)>();
+        var missingBlocks = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        void Track(Guid id)
+        {
+            if (id == Guid.Empty)
+                failedCount++;
+            else
+                bakedIds.Add(id);
+        }
+
         if (!scatterId.HasValue && terrain.ShowTerrainMesh)
         {
             Mesh? terrainMesh = displayState.ActiveAnalysisId.HasValue
@@ -777,12 +795,9 @@ internal sealed partial class TerrainController
                     LayerPath = LayerRoleService.GetTable(doc, terrain).Path(LayerRole.Terrain),
                     ColorArgb = terrain.TerrainColorArgb
                 }, blockAttributeRefreshIds);
-                if (id != Guid.Empty)
-                {
-                    if (surfaceImage != null)
-                        ApplySurfaceImageMaterial(doc, terrain, id, surfaceImage);
-                    bakedIds.Add(id);
-                }
+                Track(id);
+                if (id != Guid.Empty && surfaceImage != null)
+                    ApplySurfaceImageMaterial(doc, terrain, id, surfaceImage);
             }
         }
 
@@ -791,20 +806,19 @@ internal sealed partial class TerrainController
             List<GeneratedRhinoObject> zoneObjects = displayState.ZoneObjects
                 .Where(item => TerrainDisplayState.IsZoneOutputShown(terrain, item))
                 .ToList();
-            IReadOnlyDictionary<string, (string Material, bool Assign)> layerMaterials = PlanZoneLayerMaterials(doc, terrain, zoneObjects);
+            IReadOnlyDictionary<string, (string Material, bool Assign)> layerMaterials =
+                PlanZoneLayerMaterials(doc, terrain, zoneObjects, replacedIds.ToHashSet(), restyledLayers);
             foreach (var zoneObject in zoneObjects)
             {
                 bool materialFromLayer = zoneObject.Role == LayerRole.Zones &&
                                          zoneObject.LayerPath != null &&
                                          layerMaterials.ContainsKey(zoneObject.LayerPath);
-                Guid id = AddBakedObject(
+                Track(AddBakedObject(
                     doc,
                     terrain,
                     TerrainRuntimeCacheCloner.CloneGeneratedObject(zoneObject),
                     blockAttributeRefreshIds,
-                    materialFromLayer);
-                if (id != Guid.Empty)
-                    bakedIds.Add(id);
+                    materialFromLayer));
             }
         }
 
@@ -813,16 +827,12 @@ internal sealed partial class TerrainController
             if (!TerrainAnalysisPreviewBuilder.ShouldDisplayGeneratedOutput(terrain, auxiliary))
                 continue;
 
-            Guid id = AddBakedObject(doc, terrain, TerrainRuntimeCacheCloner.CloneGeneratedObject(auxiliary), blockAttributeRefreshIds);
-            if (id != Guid.Empty)
-                bakedIds.Add(id);
+            Track(AddBakedObject(doc, terrain, TerrainRuntimeCacheCloner.CloneGeneratedObject(auxiliary), blockAttributeRefreshIds));
         }
 
         foreach (var marker in displayState.MarkerObjects.Where(_ => !scatterId.HasValue))
         {
-            Guid id = AddBakedObject(doc, terrain, TerrainRuntimeCacheCloner.CloneGeneratedObject(marker), blockAttributeRefreshIds);
-            if (id != Guid.Empty)
-                bakedIds.Add(id);
+            Track(AddBakedObject(doc, terrain, TerrainRuntimeCacheCloner.CloneGeneratedObject(marker), blockAttributeRefreshIds));
         }
 
         // Scatter carries only instance transforms. Resolve its layer/definition/attribute fields
@@ -837,7 +847,11 @@ internal sealed partial class TerrainController
                 GeneratedRhinoObject first = group.First();
                 InstanceDefinition? block = doc.InstanceDefinitions.Find(first.InstanceDefinitionName);
                 if (block == null)
+                {
+                    failedCount += group.Count();
+                    missingBlocks.Add(first.InstanceDefinitionName ?? string.Empty);
                     continue;
+                }
                 using ObjectAttributes attributes = CreateAttributes(doc, terrain, first, trackOwnership: false);
                 ApplyScatterAssetAttributes(attributes, block);
                 if (first.ScatterDefinitionId.HasValue)
@@ -848,9 +862,9 @@ internal sealed partial class TerrainController
                 foreach (GeneratedRhinoObject scatter in group)
                 {
                     Guid id = doc.Objects.AddInstanceObject(block.Index, scatter.InstanceTransform, attributes);
+                    Track(id);
                     if (id == Guid.Empty)
                         continue;
-                    bakedIds.Add(id);
                     if (hasAttributeFields && !EnsureBlockInstanceAttributeKeys(doc, id, block, scatter.InstanceUserStrings))
                         blockAttributeRefreshIds.Add(id);
                 }
@@ -861,6 +875,34 @@ internal sealed partial class TerrainController
             doc.Views.RedrawEnabled = redrawEnabled;
         }
 
+        string failure = failedCount == 0
+            ? string.Empty
+            : $"{failedCount} object(s) could not be added" +
+                (missingBlocks.Count > 0 ? $" (missing block: {string.Join(", ", missingBlocks)})" : string.Empty);
+        if (failedCount > 0 && replacedIds.Any(id => doc.Objects.FindId(id) != null))
+        {
+            DeleteObjects(doc, bakedIds);
+            // The kept bake may render by these layers, so they get their earlier material back.
+            foreach ((int layerIndex, int previousMaterialIndex) in restyledLayers)
+            {
+                var layer = doc.Layers[layerIndex];
+                layer.RenderMaterialIndex = previousMaterialIndex;
+                doc.Layers.Modify(layer, layerIndex, quiet: true);
+            }
+            RhinoApp.WriteLine($"MoleHill: '{terrain.Name}' was not baked again: {failure}. The previous bake was kept. " +
+                "To bake without it, use Untrack All in Terrain Settings and bake again.");
+            doc.Views.Redraw();
+            return;
+        }
+        if (failedCount > 0)
+            RhinoApp.WriteLine($"MoleHill: '{terrain.Name}' was baked incompletely: {failure}.");
+
+        // An object Rhino refused to delete stays tracked, so the next bake tries again.
+        HashSet<Guid> undeleted = DeleteObjects(doc, replacedIds).ToHashSet();
+        if (undeleted.Count > 0)
+            RhinoApp.WriteLine($"MoleHill: {undeleted.Count} object(s) from the previous bake of '{terrain.Name}' could not be deleted.");
+        HashSet<Guid> retired = replacedIds.Where(id => !undeleted.Contains(id)).ToHashSet();
+        terrain.BakedObjectIds.RemoveAll(retired.Contains);
         terrain.BakedObjectIds.AddRange(bakedIds);
         QueuePendingBlockAttributeKeyRepair(doc, blockAttributeRefreshIds);
         // The panel shows what is tracked (Untrack Selected / Untrack All enable on it), so a bake refreshes

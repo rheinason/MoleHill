@@ -278,7 +278,7 @@ The terrain is split along the rectangle, and the zone gets its own colour swatc
 The **Add Zone** menu also offers **From Layers...**, which creates one zone per layer you pick. See
 [Zones](../zones/index.md).
 
-## Part 9: Bake and detach
+## Part 9: Bake
 
 Everything so far is live preview: the viewport shows MoleHill's output, but the objects are not in your
 Rhino document. To get ordinary geometry:
@@ -300,13 +300,6 @@ card's blocks and leaves the rest of the terrain alone. The other cards bake wit
 !!! note
     Bake takes what is visible. If you hid the terrain with the eye button, show it again before baking.
 
-### Detach with mhConvertToRhino
-
-[`mhConvertToRhino`](../commands/mhconverttorhino.md) bakes the selected terrain and then **removes** it
-from MoleHill, leaving plain Rhino geometry and no live connection. Use it to hand a finished design on.
-Do not run it now if you want to keep the tutorial terrain; if you do, ++ctrl+z++ undoes it in one step
-(named *Detach MoleHill Terrain*).
-
 ## Part 10: Save
 
 Save the file with ++ctrl+s++. The whole terrain definition, with its cards, settings and choices, is
@@ -317,8 +310,7 @@ Two things are not in the file:
 
 - your **Slope Units** preference, which is personal;
 - the plug-in itself. Someone who opens the file without MoleHill keeps the data but sees none of the live
-  terrain. **Bake** first, or use `mhConvertToRhino`, when you share a file with someone who does not use
-  MoleHill.
+  terrain. **Bake** first when you share a file with someone who does not use MoleHill.
 
 To move a terrain's setup between files, use the **more** button beside the delete button and choose
 **Export Terrain Definition...** or **Import Terrain Definition...**.

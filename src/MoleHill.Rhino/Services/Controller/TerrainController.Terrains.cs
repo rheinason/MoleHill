@@ -3,8 +3,7 @@ using Rhino;
 
 namespace MoleHill.Rhino.Services;
 
-// Terrain lifecycle: create (from sources, points or a TIN mesh), duplicate, delete, and convert to
-// plain Rhino geometry.
+// Terrain lifecycle: create (from sources, points or a TIN mesh), duplicate and delete.
 internal sealed partial class TerrainController
 {
     public TerrainDefinition? CreateTerrain(RhinoDoc doc, bool seedFromSelection)
@@ -15,7 +14,7 @@ internal sealed partial class TerrainController
 
     private TerrainDefinition? CreateTerrainCore(RhinoDoc doc, bool seedFromSelection)
     {
-        if (!ModelUnitGuard.TryGet(doc, out var unitContext))
+        if (!ModelUnitGuard.TryGet(doc, out var unitContext) || !EnsureTerrainDataWritable(doc))
             return null;
 
         var state = GetState(doc);
@@ -132,34 +131,6 @@ internal sealed partial class TerrainController
         doc.Views.Redraw();
     }
 
-    public void ConvertToRhino(RhinoDoc doc, Guid terrainId)
-    {
-        if (!ModelUnitGuard.TryGet(doc, out MoleHill.Shared.ModelUnitContext unitContext))
-            return;
-
-        var state = GetState(doc);
-        var terrain = state.Terrains.FirstOrDefault(item => item.TerrainId == terrainId);
-        if (terrain == null)
-            return;
-
-        using TerrainUndoTransaction? undo = BeginTerrainUndoTransaction(doc, "Detach MoleHill Terrain");
-
-        BakeTerrain(doc, terrainId);
-        // Detach releases placed source objects in their current pose.
-        foreach (var definition in terrain.Objects)
-            definition.PlacementStates.Clear();
-        RemoveRuntimeCache(doc.RuntimeSerialNumber, terrainId);
-        RemoveRebuildState(doc.RuntimeSerialNumber, terrainId);
-        state.Terrains.Remove(terrain);
-        RemoveTerrainReferences(doc, state, terrainId);
-        if (state.SelectedTerrainId == terrainId)
-            state.SelectedTerrainId = state.Terrains.FirstOrDefault()?.TerrainId;
-
-        Save(doc, state);
-        NotifyRenderMeshesChanged(doc);
-        doc.Views.Redraw();
-    }
-
     public TerrainDefinition? DuplicateTerrain(RhinoDoc doc, Guid terrainId)
     {
         if (!ModelUnitGuard.TryGet(doc, out _))
@@ -223,7 +194,7 @@ internal sealed partial class TerrainController
     /// <summary>Adds a previewed import as a new terrain, selected and built like a new one.</summary>
     public TerrainDefinition? ImportTerrain(RhinoDoc doc, TerrainImportPreview preview)
     {
-        if (!ModelUnitGuard.TryGet(doc, out _))
+        if (!ModelUnitGuard.TryGet(doc, out _) || !EnsureTerrainDataWritable(doc))
             return null;
 
         using TerrainUndoTransaction? undo = BeginTerrainUndoTransaction(doc, "Import MoleHill Terrain");

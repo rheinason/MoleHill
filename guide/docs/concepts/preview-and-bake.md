@@ -24,6 +24,9 @@ can be edited, exported or sent to a render.
 - **Replace Previously Baked** (Terrain Settings, on by default) deletes the objects this terrain baked
   last time before adding the new set. Use **Untrack Selected** or **Untrack All** to keep particular
   baked objects safe from that.
+- The earlier bake is deleted only after the new set is complete. If something cannot be added (for example
+  because a scatter block was deleted from the file), the earlier bake stays and the command line says why.
+  To bake anyway, use **Untrack All** first.
 - The **Scatter** card can bake on its own with **Bake this scatter**.
 - Baked geometry keeps the print width and colour of its layer. **Preview Line Weight** affects the screen
   only.
@@ -35,15 +38,6 @@ baked result ever differs from what you saw, that is a bug worth reporting. The 
 is **Preview Line Weight** other than 1.0x.
 
 Text follows your Rhino annotation style in both; see [Layers](layers.md).
-
-## Detaching: mhConvertToRhino
-
-[`mhConvertToRhino`](../commands/mhconverttorhino.md) bakes the selected terrain and then *removes the
-terrain definition*. What remains is plain Rhino geometry. Objects placed by Plant or Orient cards stay in
-their current pose and are released. It is one undo step. Use it to hand a finished terrain on without the
-MoleHill definition.
-
-Delete removes a terrain and its generated output; Convert keeps the output as baked objects.
 
 ## See also
 

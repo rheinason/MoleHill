@@ -15,7 +15,6 @@ public sealed class DemSurfaceSamplerTests
         {
             Width = 100,
             Height = 50,
-            Stride = 1,
             Samples =
             [
                 new GeoTiffElevationSample(0, 0, 60.0),
@@ -38,7 +37,6 @@ public sealed class DemSurfaceSamplerTests
         {
             Width = 1,
             Height = 3,
-            Stride = 1,
             Samples =
             [
                 new GeoTiffElevationSample(0, 0, 1.0),

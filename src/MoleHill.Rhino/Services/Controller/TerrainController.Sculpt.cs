@@ -139,8 +139,8 @@ internal sealed partial class TerrainController
         return BuildTerrainSynchronously(doc, state, terrain, TerrainBuildMode.Final);
     }
 
-    /// <summary>Opens a document undo record that restores the whole terrain state (the
-    /// <see cref="ConvertToRhino"/> precedent). Caller ends it with <c>doc.EndUndoRecord</c>.</summary>
+    /// <summary>Opens a document undo record that restores the whole terrain state.
+    /// Caller ends it with <c>doc.EndUndoRecord</c>.</summary>
     internal uint BeginTerrainStateUndoRecord(RhinoDoc doc, string description)
     {
         uint undoRecord = doc.BeginUndoRecord(description);

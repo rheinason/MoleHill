@@ -105,4 +105,32 @@ public class TerrainDocumentStoreTests
             doc.Dispose();
         }
     }
+
+    [RhinoNativeFact]
+    public void PreparePayload_FailedLoad_ReturnsTheStoredJsonUnchanged()
+    {
+        AssertPayloadUnchanged("{ this is not valid json");
+        AssertPayloadUnchanged("{\"schemaVersion\": 9999, \"terrains\": []}");
+        AssertPayloadUnchanged("{\"schemaVersion\": 34, \"terrains\": [null]}");
+    }
+
+    private static void AssertPayloadUnchanged(string stored)
+    {
+        RhinoDoc doc = RhinoDoc.CreateHeadless(null);
+        try
+        {
+            doc.Strings.SetString(Section, Entry, stored);
+            var store = new TerrainDocumentStore();
+            Assert.Null(store.Load(doc, out _));
+
+            string payload = store.PreparePayload(doc, new List<TerrainDefinition>(), loadFailed: true);
+
+            Assert.Equal(stored, payload);
+            Assert.Equal(stored, doc.Strings.GetValue(Section, Entry));
+        }
+        finally
+        {
+            doc.Dispose();
+        }
+    }
 }

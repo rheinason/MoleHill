@@ -84,11 +84,10 @@ Block utilities. See each command page for what it does to the blocks.
 ## Commands without a button
 
 Terrain *definition* work belongs to the panel and has no toolbar button: creating a terrain, editing its
-cards, and baking or detaching it. These are still available at the command line:
+cards, and baking it. These are still available at the command line:
 
 - [`mhPanel`](../commands/mhpanel.md) opens the panel.
 - [`mhCreateTerrain`](../commands/mhcreateterrain.md) creates a terrain.
-- [`mhConvertToRhino`](../commands/mhconverttorhino.md) bakes the selected terrain and detaches it.
 
 Diagnostic commands for support (for example `mhBenchmarkLargeTin`) are command-line only and are not
 documented here.

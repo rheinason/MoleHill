@@ -190,7 +190,7 @@ layer table, dimension styles, and layouts can act on. See `docs/architecture.md
 
 Plant/Orient modify source objects and stay live through Bake. `TerrainController.Objects.cs` owns
 base inspection/correction and explicit Release; released objects remain excluded from watched layers.
-Detach leaves them placed. `ObjectPlacementReference` persists the known base independently of card
+`ObjectPlacementReference` persists the known base independently of card
 identity, tracks external transforms and reconciles history before snapshots. Solver results carry
 the expected source revision; failed fits/conflicts leave geometry/history intact. See architecture
 → Plant and Orient for the frame/transform contract.

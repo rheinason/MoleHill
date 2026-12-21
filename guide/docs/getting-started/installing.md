@@ -87,8 +87,7 @@ the version note above.
 
 Run `_PackageManager`, select MoleHill on the **Installed** tab, click **Uninstall**, then restart Rhino.
 Terrains in your files are kept as data, but they are not shown or rebuilt without the plug-in. To keep
-the geometry, run [`mhConvertToRhino`](../commands/mhconverttorhino.md) on each terrain before you
-uninstall.
+the geometry, [bake](../concepts/preview-and-bake.md) each terrain before you uninstall.
 
 ## Installing from source
 

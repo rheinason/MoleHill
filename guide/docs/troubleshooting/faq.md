@@ -24,7 +24,7 @@ A **preview** is a fast approximate update while you edit. The **final build** f
 
 ## How do I get terrain out of MoleHill as ordinary Rhino objects?
 
-Use **Bake** on the toolbar to copy the output to the document, or run `mhConvertToRhino` to detach a terrain from its sources entirely.
+Use **Bake** on the toolbar to copy the output to the document. The terrain stays live, and you can bake it again after a change.
 
 ## Which slope unit should I type?
 

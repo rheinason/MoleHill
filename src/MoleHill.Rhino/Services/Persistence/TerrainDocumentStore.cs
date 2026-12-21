@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Rhino;
 using MoleHill.Rhino.Model;
 using MoleHill.Shared;
@@ -34,8 +33,11 @@ internal sealed class TerrainDocumentStore
             MigrateLayerRouting(doc, terrains);
             return terrains;
         }
-        catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException)
+        catch (Exception ex)
         {
+            // Any failure means the stored data was not understood, whatever the exception type: a damaged
+            // document can fail anywhere in normalization or migration. Letting one through would leave the
+            // caller without the "unreadable" state that protects the stored JSON.
             failureMessage = ex.Message;
             return null;
         }
@@ -77,6 +79,20 @@ internal sealed class TerrainDocumentStore
         LayerRoutingMigration.ClearLegacyValues(terrains);
     }
 
+    /// <summary>
+    /// The terrain JSON a full document save writes. Data that could not be read is written back exactly
+    /// as it was stored: serializing the empty in-memory stand-in would replace the user's terrains.
+    /// </summary>
+    public string PreparePayload(RhinoDoc doc, IReadOnlyList<TerrainDefinition> terrains, bool loadFailed)
+    {
+        if (loadFailed)
+            return LoadJson(doc) ?? string.Empty;
+
+        string json = TerrainSerializer.Serialize(terrains);
+        SaveJson(doc, json);
+        return json;
+    }
+
     public void SaveJson(RhinoDoc doc, string json)
     {
         TerrainDocumentIdentity.Ensure(doc);
@@ -94,7 +110,7 @@ internal sealed class TerrainDocumentStore
         {
             return BuildUpLibrarySerializer.Deserialize(LoadBuildUpsJson(doc));
         }
-        catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException)
+        catch (Exception ex) // whatever the failure, the stored library must not be overwritten
         {
             failureMessage = ex.Message;
             return null;

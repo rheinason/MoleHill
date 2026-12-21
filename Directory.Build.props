@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <MoleHillVersion>1.8.0</MoleHillVersion>
+    <MoleHillVersion>1.8.1</MoleHillVersion>
     <BuildInParallel>false</BuildInParallel>
 
     <!--
