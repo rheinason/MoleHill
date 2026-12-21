@@ -836,7 +836,8 @@ once per cycle.
 
 ### B33 — Exact long-section profiles
 
-**Measured 2026-11-23, not scheduled.** Section Along Curve samples at a fixed spacing (Auto = Detail
+**Built 2026-12-21** (unreleased): the sampler adds a point at every mesh edge crossed and breaks at holes.
+Truly vertical faces are still drawn over one sample interval. Original finding: Section Along Curve samples at a fixed spacing (Auto = Detail
 Size), so a knife-edge crest between two samples is cut off. Measured on a 0.1 m survey mesh with a sharp
 1.5 m ridge: the old 1 m default missed the crest by 1.36 m, Auto at 0.25 m by 0.38 m. Sampling also at
 every point where the curve crosses a mesh edge makes the profile exact for a piecewise-linear surface

@@ -3,6 +3,18 @@
 Released through Rhino's Package Manager (Yak) as `MoleHill`. Versions before 1.0.0 were
 beta prereleases. Earlier versions are recorded only in the git history.
 
+## Unreleased
+
+**Fixed**
+- **Section Along Curve** cut off a sharp crest or ditch between two samples. The profile now has a point at
+  every triangle edge the path crosses, so it is exact on straight paths at any **Sample Interval**. A hole in
+  the terrain shows as a gap.
+- **Grasshopper Add Geometry** could flip a Terrain's ridges and fill its courtyards or concave outline. With a
+  **Terrain** wired and no **Boundary**, it now changes only the triangles the new geometry touches. Points
+  outside the Terrain are ignored with a warning; wire a **Boundary** to extend it. With a **Boundary**, the
+  Terrain's own breaklines are kept as edges. A bare **Mesh** works as before.
+- Grasshopper Add Geometry accepts a **Terrain** without a **Mesh**.
+
 ## 1.9.0-beta — 2026-12-21
 
 **LandXML export** (`mhExportLandXml`)

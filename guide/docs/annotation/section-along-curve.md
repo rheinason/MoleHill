@@ -24,13 +24,13 @@ Unlike [Section Cut](section-cut.md), which cuts along a straight line and draws
 ### On the card
 
 Path
-:   Curves the terrain is sampled along. Elevation is read at every **Sample Interval**.
+:   Curves the terrain is sampled along. Elevation is read at every triangle edge the curve crosses and at every **Sample Interval**.
 
 Insertion Point
 :   Where the laid-out section is drawn. **Pick Point** to choose; clear it to place the drawing beside the terrain.
 
 Sample Interval
-:   Distance between elevation samples along the curve. Blank follows the terrain's Detail Size, shown greyed, so the profile is as fine as the terrain. Type a distance to fix it.
+:   Largest distance between elevation points along the curve. Every triangle edge the curve crosses is always read too, so a sharp crest or ditch between two samples is never cut off. The interval therefore only sets how closely a curved path is followed. Blank uses the terrain's Detail Size, shown greyed.
 
 Vertical Scale
 :   Vertical scale relative to horizontal. 1 is true to shape; 5 or 10 stretches elevations. Affects the drawing only. Default 1; minimum 0.1.
@@ -77,7 +77,8 @@ Curves / Terrains / C-F
 
 ## Tips and limitations
 
-- A long path with a small **Sample Interval** gives a heavy drawing. The default follows the terrain's own detail, which is usually enough.
+- A long path with a small **Sample Interval**, or over a very dense mesh, gives a heavy drawing.
+- Where the path crosses a hole in the terrain, the profile has a gap.
 - To compare a design against survey, set **Compare To** to **Rhino Geometry** and pick the survey mesh.
 - The drawing is placed on the Sections layers like the other section types.
 

@@ -217,4 +217,59 @@ public class TerrainSectionSlicerTests
         Assert.Equal(0.0, result.MinimumElevation, 6);
         Assert.Equal(0.0, result.MaximumElevation, 6);
     }
+
+    [RhinoNativeFact]
+    public void SampleAlongCurve_SharpCrestBetweenSamples_KeepsTheCrest()
+    {
+        // A 1.5 m knife edge at x = 5.3, which no 2 m sample lands on.
+        Mesh mesh = Strip(new[] { 0.0, 5.0, 5.3, 5.6, 12.0 }, new[] { 0.0, 0.0, 1.5, 0.0, 0.0 });
+
+        TerrainSectionResult result = TerrainSectionSlicer.SampleAlongCurve(
+            mesh, new LineCurve(new Point3d(1.0, 0.7, 0.0), new Point3d(11.0, 1.9, 0.0)), 2.0, 0.001);
+
+        TerrainSectionSegment segment = Assert.Single(result.Segments);
+        Assert.Equal(1.5, result.MaximumElevation, 9);
+        Assert.Equal(0.0, result.MinimumElevation, 9);
+        Assert.Contains(segment.Vertices, vertex => Math.Abs(vertex.World.X - 5.3) < 1e-9 && Math.Abs(vertex.World.Z - 1.5) < 1e-9);
+        for (int i = 1; i < segment.Vertices.Count; i++)
+        {
+            TerrainSectionVertex a = segment.Vertices[i - 1], b = segment.Vertices[i];
+            Assert.True(b.Station > a.Station);
+            Assert.Equal(a.World.DistanceTo(new Point3d(b.World.X, b.World.Y, a.World.Z)), b.Station - a.Station, 9);
+        }
+    }
+
+    [RhinoNativeFact]
+    public void SampleAlongCurve_HoleBetweenSamples_LeavesAGapAtItsEdges()
+    {
+        Mesh mesh = Strip(new[] { 0.0, 4.5, 5.5, 12.0 }, new[] { 1.0, 1.0, 1.0, 1.0 });
+        mesh.Faces.DeleteFaces(new[] { 2, 3 });
+
+        TerrainSectionResult result = TerrainSectionSlicer.SampleAlongCurve(
+            mesh, new LineCurve(new Point3d(0.0, 1.0, 0.0), new Point3d(12.0, 1.0, 0.0)), 4.0, 0.001);
+
+        Assert.Equal(2, result.Segments.Count);
+        Assert.Equal(4.5, result.Segments[0].Vertices[^1].Station, 9);
+        Assert.Equal(5.5, result.Segments[1].Vertices[0].Station, 9);
+        Assert.Equal(12.0, result.TotalStationLength, 9);
+    }
+
+    /// <summary>A 3 m wide strip along X with the given heights.</summary>
+    private static Mesh Strip(double[] x, double[] z)
+    {
+        var mesh = new Mesh();
+        for (int i = 0; i < x.Length; i++)
+        {
+            mesh.Vertices.Add(new Point3d(x[i], 0.0, z[i]));
+            mesh.Vertices.Add(new Point3d(x[i], 3.0, z[i]));
+        }
+
+        for (int i = 0; i + 1 < x.Length; i++)
+        {
+            mesh.Faces.AddFace(i * 2, (i * 2) + 2, (i * 2) + 3);
+            mesh.Faces.AddFace(i * 2, (i * 2) + 3, (i * 2) + 1);
+        }
+
+        return mesh;
+    }
 }

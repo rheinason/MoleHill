@@ -897,15 +897,16 @@ internal sealed class LongitudinalSectionAnnotationDescriptor : AnnotationTypeDe
             "Sources", "Path",
             a => ((TerrainSectionAnnotationDefinitionBase)a).Sources,
             RhinoObjectType.Curve,
-            "Curves the terrain is sampled along. Elevation is read at every Sample Interval."),
+            "Curves the terrain is sampled along. Elevation is read at every triangle edge crossed and every Sample Interval."),
         AnnotationParameterCatalog.SectionInsertionPoint(),
         AnnotationParam.OptionalNumber(
             "SampleInterval", "Sample Interval",
             a => ((LongitudinalSectionAnnotationDefinition)a).SampleInterval,
             (a, v) => ((LongitudinalSectionAnnotationDefinition)a).SampleInterval = Math.Max(0.0, v),
             _ => 0.0,
-            "Distance between elevation samples along the curve. Leave blank to follow the terrain's " +
-            "Detail Size (shown greyed), so the profile is as fine as the terrain; type a distance to fix it.",
+            "Largest distance between elevation points along the curve. Every triangle edge the curve crosses is " +
+            "always read too, so crests are never cut off. Leave blank to follow the terrain's Detail Size " +
+            "(shown greyed); type a larger distance for a lighter drawing on curved paths.",
             inheritedValueFromTerrain: (terrain, _) => AutoSampleInterval(terrain)),
         AnnotationParameterCatalog.VerticalExaggeration(),
         AnnotationParam.Bool(
