@@ -1291,17 +1291,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#detaching-mhconverttorhino" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Detaching: mhConvertToRhino
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#see-also" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3291,8 +3280,6 @@
       
         
       
-        
-      
     
     
     
@@ -3381,34 +3368,6 @@
     
   
     mhCreateTerrain
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../commands/mhconverttorhino/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    mhConvertToRhino
   
 
     
@@ -6617,17 +6576,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#detaching-mhconverttorhino" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Detaching: mhConvertToRhino
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#see-also" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6684,6 +6632,9 @@ can be edited, exported or sent to a render.</p>
 <li><strong>Replace Previously Baked</strong> (Terrain Settings, on by default) deletes the objects this terrain baked
   last time before adding the new set. Use <strong>Untrack Selected</strong> or <strong>Untrack All</strong> to keep particular
   baked objects safe from that.</li>
+<li>The earlier bake is deleted only after the new set is complete. If something cannot be added (for example
+  because a scatter block was deleted from the file), the earlier bake stays and the command line says why.
+  To bake anyway, use <strong>Untrack All</strong> first.</li>
 <li>The <strong>Scatter</strong> card can bake on its own with <strong>Bake this scatter</strong>.</li>
 <li>Baked geometry keeps the print width and colour of its layer. <strong>Preview Line Weight</strong> affects the screen
   only.</li>
@@ -6693,12 +6644,6 @@ can be edited, exported or sent to a render.</p>
 baked result ever differs from what you saw, that is a bug worth reporting. The only deliberate difference
 is <strong>Preview Line Weight</strong> other than 1.0x.</p>
 <p>Text follows your Rhino annotation style in both; see <a href="../layers/">Layers</a>.</p>
-<h2 id="detaching-mhconverttorhino">Detaching: mhConvertToRhino<a class="headerlink" href="#detaching-mhconverttorhino" title="Permanent link">¶</a></h2>
-<p><a href="../../commands/mhconverttorhino/"><code>mhConvertToRhino</code></a> bakes the selected terrain and then <em>removes the
-terrain definition</em>. What remains is plain Rhino geometry. Objects placed by Plant or Orient cards stay in
-their current pose and are released. It is one undo step. Use it to hand a finished terrain on without the
-MoleHill definition.</p>
-<p>Delete removes a terrain and its generated output; Convert keeps the output as baked objects.</p>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">¶</a></h2>
 <ul>
 <li><a href="../../interface/settings/">Terrain Settings</a></li>

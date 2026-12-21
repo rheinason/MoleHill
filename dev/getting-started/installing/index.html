@@ -3352,8 +3352,6 @@
       
         
       
-        
-      
     
     
     
@@ -3442,34 +3440,6 @@
     
   
     mhCreateTerrain
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../commands/mhconverttorhino/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    mhConvertToRhino
   
 
     
@@ -6880,8 +6850,7 @@ the version note above.</p>
 <h2 id="uninstalling">Uninstalling<a class="headerlink" href="#uninstalling" title="Permanent link">¶</a></h2>
 <p>Run <code>_PackageManager</code>, select MoleHill on the <strong>Installed</strong> tab, click <strong>Uninstall</strong>, then restart Rhino.
 Terrains in your files are kept as data, but they are not shown or rebuilt without the plug-in. To keep
-the geometry, run <a href="../../commands/mhconverttorhino/"><code>mhConvertToRhino</code></a> on each terrain before you
-uninstall.</p>
+the geometry, <a href="../../concepts/preview-and-bake/">bake</a> each terrain before you uninstall.</p>
 <h2 id="installing-from-source">Installing from source<a class="headerlink" href="#installing-from-source" title="Permanent link">¶</a></h2>
 <p>If you build MoleHill yourself, load <code>MoleHill.Rhino.rhp</code> with <code>_PlugInManager</code> and copy <code>MoleHill.gha</code>
 into <code>%AppData%\Grasshopper\Libraries\</code>. The repository's README has the build commands. Most users

@@ -1031,15 +1031,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#part-9-bake-and-detach" class="md-nav__link">
+  <a href="#part-9-bake" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Part 9: Bake and detach
+        Part 9: Bake
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Part 9: Bake and detach">
+    <nav class="md-nav" aria-label="Part 9: Bake">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1047,17 +1047,6 @@
     <span class="md-ellipsis">
       
         Bake
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#detach-with-mhconverttorhino" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Detach with mhConvertToRhino
       
     </span>
   </a>
@@ -3586,8 +3575,6 @@
       
         
       
-        
-      
     
     
     
@@ -3676,34 +3663,6 @@
     
   
     mhCreateTerrain
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../commands/mhconverttorhino/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    mhConvertToRhino
   
 
     
@@ -7168,15 +7127,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#part-9-bake-and-detach" class="md-nav__link">
+  <a href="#part-9-bake" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Part 9: Bake and detach
+        Part 9: Bake
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Part 9: Bake and detach">
+    <nav class="md-nav" aria-label="Part 9: Bake">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -7184,17 +7143,6 @@
     <span class="md-ellipsis">
       
         Bake
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#detach-with-mhconverttorhino" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Detach with mhConvertToRhino
       
     </span>
   </a>
@@ -7522,7 +7470,7 @@ scale. See <a href="../../annotation/">Annotation</a>.</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../images/getting-started/qs-zones.webp" data-desc-position="bottom"><img alt="The Garden zone shown in the Zones view beside the Zones tab with the Garden card expanded and its Plan area and Surface area results." class="screenshot" src="../../images/getting-started/qs-zones.webp"></a></p>
 <p>The <strong>Add Zone</strong> menu also offers <strong>From Layers...</strong>, which creates one zone per layer you pick. See
 <a href="../../zones/">Zones</a>.</p>
-<h2 id="part-9-bake-and-detach">Part 9: Bake and detach<a class="headerlink" href="#part-9-bake-and-detach" title="Permanent link">¶</a></h2>
+<h2 id="part-9-bake">Part 9: Bake<a class="headerlink" href="#part-9-bake" title="Permanent link">¶</a></h2>
 <p>Everything so far is live preview: the viewport shows MoleHill's output, but the objects are not in your
 Rhino document. To get ordinary geometry:</p>
 <h3 id="bake">Bake<a class="headerlink" href="#bake" title="Permanent link">¶</a></h3>
@@ -7539,11 +7487,6 @@ card's blocks and leaves the rest of the terrain alone. The other cards bake wit
 <p class="admonition-title">Note</p>
 <p>Bake takes what is visible. If you hid the terrain with the eye button, show it again before baking.</p>
 </div>
-<h3 id="detach-with-mhconverttorhino">Detach with mhConvertToRhino<a class="headerlink" href="#detach-with-mhconverttorhino" title="Permanent link">¶</a></h3>
-<p><a href="../../commands/mhconverttorhino/"><code>mhConvertToRhino</code></a> bakes the selected terrain and then <strong>removes</strong> it
-from MoleHill, leaving plain Rhino geometry and no live connection. Use it to hand a finished design on.
-Do not run it now if you want to keep the tutorial terrain; if you do, <span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-z">Z</kbd></span> undoes it in one step
-(named <em>Detach MoleHill Terrain</em>).</p>
 <h2 id="part-10-save">Part 10: Save<a class="headerlink" href="#part-10-save" title="Permanent link">¶</a></h2>
 <p>Save the file with <span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-s">S</kbd></span>. The whole terrain definition, with its cards, settings and choices, is
 saved <strong>inside the <code>.3dm</code></strong>. There is no sidecar file. Open the file later with MoleHill installed and the
@@ -7552,8 +7495,7 @@ terrain is there, ready to rebuild.</p>
 <ul>
 <li>your <strong>Slope Units</strong> preference, which is personal;</li>
 <li>the plug-in itself. Someone who opens the file without MoleHill keeps the data but sees none of the live
-  terrain. <strong>Bake</strong> first, or use <code>mhConvertToRhino</code>, when you share a file with someone who does not use
-  MoleHill.</li>
+  terrain. <strong>Bake</strong> first when you share a file with someone who does not use MoleHill.</li>
 </ul>
 <p>To move a terrain's setup between files, use the <strong>more</strong> button beside the delete button and choose
 <strong>Export Terrain Definition...</strong> or <strong>Import Terrain Definition...</strong>.</p>
