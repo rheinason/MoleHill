@@ -18,9 +18,9 @@ namespace MoleHill.Core.Grading;
 /// <c>wallFaceMinSlopeDeg</c> steep, keeps its elevation even when new data passes over it; edges on any
 /// constraint, on the terrain boundary, or on a steep face are never flipped.
 /// </summary>
-internal static class TerrainDetailInserter
+public static class TerrainDetailInserter
 {
-    internal sealed record Result(
+    public sealed record Result(
         double[] Vertices,
         int VertexCount,
         int[] Faces,
@@ -32,7 +32,7 @@ internal static class TerrainDetailInserter
         int VerticesHeldByWalls,
         int Flips);
 
-    internal static bool TryInsert(
+    public static bool TryInsert(
         double[] vertices,
         int vertexCount,
         int[] faces,
