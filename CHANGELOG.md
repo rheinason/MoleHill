@@ -3,6 +3,28 @@
 Released through Rhino's Package Manager (Yak) as `MoleHill`. Versions before 1.0.0 were
 beta prereleases. Earlier versions are recorded only in the git history.
 
+## 1.8.1 — 2026-12-21
+
+A safety release. **Update every computer that shares MoleHill files.**
+
+**Fixed**
+- **Saving a file whose terrain data MoleHill could not read replaced that data with an empty list.** The
+  usual cause is opening a file from a newer MoleHill in an older one: any normal Rhino save then erased the
+  terrains. The stored data is now written back unchanged, and no terrain can be created or imported in that
+  document until it can be read. Versions 1.8.0 and earlier still have the fault, so do not save a file from
+  a newer version in one of them. 1.6.0 and earlier cannot read files saved since 1.7.0.
+- Damaged terrain data is reported as unreadable instead of being taken for a file without terrains.
+- **Replace Previously Baked** deletes the earlier bake only once the new one is complete. If something could
+  not be added, for example because a scatter block had been deleted, the earlier bake was already gone. Now
+  it stays, and the command line says what failed.
+- Very large GeoTIFF elevation models (more than about 2.1 billion cells) could fail to import, and very
+  narrow ones could be reduced to a single row of points that makes no terrain.
+
+**Removed**
+- `mhConvertToRhino`. It baked the terrain and then deleted its definition without asking, even when nothing
+  had been baked. **Bake** gives the same Rhino geometry and keeps the terrain; delete the terrain afterwards
+  if you no longer want it.
+
 ## 1.8.0 — 2026-12-18
 
 The first stable release since 1.6.0. It contains everything from the 1.7.0–1.7.4 betas below; their
