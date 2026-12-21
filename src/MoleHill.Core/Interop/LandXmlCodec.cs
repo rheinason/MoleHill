@@ -6,7 +6,7 @@ namespace MoleHill.Core.Interop;
 
 /// <summary>
 /// Reads and writes LandXML TIN surfaces. Reading keeps only visible faces and also reads each surface's SourceData
-/// (breaklines, boundaries, contours); writing emits points and faces.
+/// (breaklines, boundaries, contours); writing includes source geometry, measurements and plan features.
 /// </summary>
 public static class LandXmlCodec
 {
@@ -41,6 +41,8 @@ public static class LandXmlCodec
             IgnoreWhitespace = true
         };
         var surfaces = new List<TinSurfaceData>();
+        bool moleHill = false;
+        int? epsg = null;
         LandXmlLinearUnit linearUnit = LandXmlLinearUnit.Meter;
         using XmlReader reader = XmlReader.Create(textReader, settings);
         while (reader.Read())
@@ -54,12 +56,26 @@ public static class LandXmlCodec
                 continue;
             }
 
+            if (reader.Depth == 1 && reader.LocalName == "Application")
+                moleHill = reader.GetAttribute("name") == "MoleHill";
+            if (reader.Depth == 1 && reader.LocalName == "CoordinateSystem" &&
+                int.TryParse(reader.GetAttribute("epsgCode"), out int code))
+                epsg = code;
+            if (moleHill && surfaces.Count == 1 && reader.LocalName == "PlanFeature")
+            {
+                using var feature = reader.ReadSubtree();
+                ReadZone(XElement.Load(feature), surfaces[0]);
+                continue;
+            }
             if (reader.LocalName != "Surface")
                 continue;
 
             using XmlReader subtree = reader.ReadSubtree();
             XElement surfaceElement = XElement.Load(subtree, LoadOptions.None);
-            surfaces.Add(ParseSurface(surfaceElement, linearUnit));
+            var surface = ParseSurface(surfaceElement, linearUnit);
+            surface.IsMoleHillExport = moleHill;
+            surface.EpsgCode = epsg;
+            surfaces.Add(surface);
         }
 
         if (surfaces.Count == 0)
@@ -67,30 +83,209 @@ public static class LandXmlCodec
         return surfaces;
     }
 
+    private static void ReadZone(XElement feature, TinSurfaceData surface)
+    {
+        XNamespace ns = feature.Name.Namespace;
+        var vertices = new List<TinSurfaceVertex>();
+        foreach (var line in feature.Elements(ns + "CoordGeom").Elements(ns + "Line"))
+        {
+            foreach (string tag in new[] { "Start", "End" })
+            {
+                var values = line.Element(ns + tag)?.Value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                if (values?.Length != 2 || !TryParse(values[0], out double y) || !TryParse(values[1], out double x)
+                    || !double.IsFinite(x) || !double.IsFinite(y))
+                    return;
+                var vertex = new TinSurfaceVertex(x, y, 0);
+                if (tag == "Start" && vertices.Count > 0)
+                {
+                    if (vertices[^1] != vertex)
+                        return;
+                }
+                else
+                    vertices.Add(vertex);
+            }
+        }
+        if (vertices.Count >= 4 && vertices[0] == vertices[^1])
+            surface.Zones.Add(new((string?)feature.Attribute("name"), (string?)feature.Attribute("desc"),
+                null, false, vertices));
+    }
+
     public static string Write(TinSurfaceData surface)
+    {
+        using var stream = new MemoryStream();
+        Write(surface, stream);
+        return System.Text.Encoding.UTF8.GetString(stream.GetBuffer(), 0, (int)stream.Length);
+    }
+
+    public static void Write(TinSurfaceData surface, Stream output)
     {
         ArgumentNullException.ThrowIfNull(surface);
         ValidateSurface(surface);
+        if (surface.EpsgCode is <= 0 or > 32767)
+            throw new FormatException("Expected a LandXML EPSG code between 1 and 32767.");
 
-        XNamespace ns = "http://www.landxml.org/schema/LandXML-1.2";
-        var root = new XElement(ns + "LandXML",
-            new XAttribute("version", "1.2"),
-            new XAttribute("date", DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-            CreateUnitsElement(ns, surface.LinearUnit),
-            new XElement(ns + "Surfaces",
-                new XElement(ns + "Surface",
-                    new XAttribute("name", string.IsNullOrWhiteSpace(surface.Name) ? "Surface" : surface.Name),
-                    new XElement(ns + "Definition", new XAttribute("surfType", "TIN"),
-                        new XElement(ns + "Pnts", surface.Points.Select(p =>
-                            new XElement(ns + "P", new XAttribute("id", p.Id.ToString(CultureInfo.InvariantCulture)),
-                                // LandXML coordinate locations are Northing, Easting, Elevation (Y, X, Z).
-                                Format(p.Y), " ", Format(p.X), " ", Format(p.Z)))),
-                        new XElement(ns + "Faces", surface.Triangles.Select(f =>
-                            new XElement(ns + "F", f.A.ToString(CultureInfo.InvariantCulture), " ",
-                                f.B.ToString(CultureInfo.InvariantCulture), " ", f.C.ToString(CultureInfo.InvariantCulture))))))));
-        return new XDocument(new XDeclaration("1.0", "utf-8", "yes"), root).ToString();
+        const string ns = "http://www.landxml.org/schema/LandXML-1.2";
+        var now = DateTime.UtcNow;
+        using var xml = XmlWriter.Create(output, new XmlWriterSettings
+        {
+            Encoding = new System.Text.UTF8Encoding(false), Indent = true
+        });
+        void Start(string tag) => xml.WriteStartElement(tag, ns);
+        void Attr(string key, string? value)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+                xml.WriteAttributeString(key, value);
+        }
+        void End() => xml.WriteEndElement();
+        Start("LandXML");
+        Attr("version", "1.2");
+        Attr("date", now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        Attr("time", now.ToString("HH:mm:ss'Z'", CultureInfo.InvariantCulture));
+        CreateUnitsElement(ns, surface.LinearUnit).WriteTo(xml);
+        if (surface.EpsgCode is int code)
+        {
+            Start("CoordinateSystem");
+            Attr("name", "EPSG:" + XmlConvert.ToString(code));
+            Attr("epsgCode", XmlConvert.ToString(code));
+            End();
+        }
+        Start("Application");
+        Attr("name", "MoleHill");
+        Attr("version", typeof(LandXmlCodec).Assembly.GetName().Version?.ToString());
+        Attr("timeStamp", XmlConvert.ToString(now, XmlDateTimeSerializationMode.Utc));
+        End();
+        Start("Surfaces");
+        Start("Surface");
+        Attr("name", string.IsNullOrWhiteSpace(surface.Name) ? "Surface" : surface.Name);
+        Attr("desc", surface.CoordinateDescription);
+        var boundaries = surface.Boundaries;
+        if (boundaries.Count == 0 && surface.Triangles.Count > 0)
+            boundaries = TinSurfaceBorder.Loops(surface).OrderBy(loop => loop.Depth)
+                .Select(loop => new TinSurfaceSourceLine(null, null,
+                    loop.IsHole ? "void" : loop.Depth == 0 ? "outer" : "island", true, loop.Vertices)).ToList();
+
+        void Sources(string tag, IReadOnlyList<TinSurfaceSourceLine> lines)
+        {
+            if (lines.Count == 0)
+                return;
+            Start(tag == "Boundary" ? "Boundaries" : tag + "s");
+            foreach (var line in lines)
+            {
+                if (line.Vertices.Count < 2)
+                    throw new FormatException($"LandXML {tag} requires at least two vertices.");
+                Start(tag);
+                Attr("name", line.Name);
+                Attr("desc", line.Description);
+                if (tag == "Boundary")
+                {
+                    Attr("bndType", line.Kind ?? "outer");
+                    Attr("edgeTrim", "true");
+                }
+                else if (tag == "Breakline")
+                    Attr("brkType", line.Kind ?? "standard");
+                else if (line.HasElevation)
+                    Attr("elev", Format(line.Vertices[0].Z));
+                bool includeZ = line.HasElevation && tag != "Contour";
+                Start(includeZ ? "PntList3D" : "PntList2D");
+                for (int i = 0; i < line.Vertices.Count; i++)
+                {
+                    var v = line.Vertices[i];
+                    if (tag == "Contour" && line.HasElevation && v.Z != line.Vertices[0].Z)
+                        throw new FormatException("LandXML contours require a constant elevation.");
+                    if (i > 0)
+                        xml.WriteString(" ");
+                    xml.WriteString(Coordinates(v, includeZ));
+                }
+                End();
+                End();
+            }
+            End();
+        }
+
+        Start("SourceData");
+        Sources("Boundary", boundaries);
+        Sources("Breakline", surface.Breaklines);
+        Sources("Contour", surface.Contours);
+        End();
+        Start("Definition");
+        Attr("surfType", "TIN");
+        WriteStatistics(xml, surface);
+        Start("Pnts");
+        foreach (var p in surface.Points)
+        {
+            Start("P");
+            Attr("id", XmlConvert.ToString(p.Id));
+            xml.WriteString(Coordinates(new(p.X, p.Y, p.Z), true));
+            End();
+        }
+        End();
+        Start("Faces");
+        foreach (var f in surface.Triangles)
+            xml.WriteElementString("F", ns, FormattableString.Invariant($"{f.A} {f.B} {f.C}"));
+        End();
+        End();
+        End();
+        End();
+
+        // Zones describe land cover, never a void or an elevation input.
+        if (surface.Zones.Count > 0)
+        {
+            Start("PlanFeatures");
+            foreach (var zone in surface.Zones)
+            {
+                if (zone.Vertices.Count < 4 || zone.Vertices[0] != zone.Vertices[^1])
+                    throw new FormatException("LandXML zone outlines must be closed.");
+                Start("PlanFeature");
+                Attr("name", zone.Name ?? "Zone");
+                Attr("desc", zone.Description);
+                Start("CoordGeom");
+                for (int i = 1; i < zone.Vertices.Count; i++)
+                {
+                    Start("Line");
+                    xml.WriteElementString("Start", ns, Coordinates(zone.Vertices[i - 1], false));
+                    xml.WriteElementString("End", ns, Coordinates(zone.Vertices[i], false));
+                    End();
+                }
+                End();
+                End();
+            }
+            End();
+        }
+        End();
     }
 
+    private static string Coordinates(TinSurfaceVertex v, bool includeZ) =>
+        Format(v.Y) + " " + Format(v.X) + (includeZ ? " " + Format(v.Z) : "");
+
+    private static void WriteStatistics(XmlWriter xml, TinSurfaceData surface)
+    {
+        if (surface.Triangles.Count == 0)
+            return;
+        var points = surface.Points.ToDictionary(p => p.Id);
+        double plan = 0, area = 0, min = double.PositiveInfinity, max = double.NegativeInfinity;
+        foreach (var f in surface.Triangles)
+        {
+            var a = points[f.A];
+            var b = points[f.B];
+            var c = points[f.C];
+            min = Math.Min(min, Math.Min(a.Z, Math.Min(b.Z, c.Z)));
+            max = Math.Max(max, Math.Max(a.Z, Math.Max(b.Z, c.Z)));
+            double ux = b.X - a.X, uy = b.Y - a.Y, uz = b.Z - a.Z;
+            double vx = c.X - a.X, vy = c.Y - a.Y, vz = c.Z - a.Z;
+            double x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+            plan += Math.Abs(z) / 2;
+            area += Math.Sqrt(x * x + y * y + z * z) / 2;
+        }
+        // The units block declares square metres or square feet regardless of linear unit.
+        double scale = LandXmlLinearUnits.MetersPerUnit(surface.LinearUnit);
+        if (surface.LinearUnit is LandXmlLinearUnit.Foot or LandXmlLinearUnit.UsSurveyFoot
+            or LandXmlLinearUnit.Inch or LandXmlLinearUnit.Mile)
+            scale /= 0.3048;
+        xml.WriteAttributeString("area2DSurf", Format(plan * scale * scale));
+        xml.WriteAttributeString("area3DSurf", Format(area * scale * scale));
+        xml.WriteAttributeString("elevMin", Format(min));
+        xml.WriteAttributeString("elevMax", Format(max));
+    }
     private static TinSurfaceData ParseSurface(XElement surface, LandXmlLinearUnit linearUnit)
     {
         var result = new TinSurfaceData
@@ -302,5 +497,7 @@ public static class LandXmlCodec
 
     private static double Parse(string value) => double.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture);
     private static int ParseInt(string value) => int.Parse(value, NumberStyles.Integer, CultureInfo.InvariantCulture);
-    private static XText Format(double value) => new(value.ToString("G17", CultureInfo.InvariantCulture));
+    private static string Format(double value) => double.IsFinite(value)
+        ? value.ToString("R", CultureInfo.InvariantCulture)
+        : throw new FormatException("LandXML requires finite coordinates and measurements.");
 }

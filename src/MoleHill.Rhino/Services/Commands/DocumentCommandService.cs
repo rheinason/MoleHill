@@ -1,6 +1,5 @@
 using System.Text;
 using MoleHill.Core.IO;
-using MoleHill.Core.Interop;
 using MoleHill.Core.Reporting;
 using MoleHill.Rhino.Model;
 using MoleHill.Shared;
@@ -14,7 +13,6 @@ using Rhino.UI;
 using DialogResult = Eto.Forms.DialogResult;
 using FileFilter = Eto.Forms.FileFilter;
 using OpenFileDialog = Eto.Forms.OpenFileDialog;
-using RhinoMesh = Rhino.Geometry.Mesh;
 using SaveFileDialog = Eto.Forms.SaveFileDialog;
 
 namespace MoleHill.Rhino.Services;
@@ -287,53 +285,45 @@ internal static class DocumentCommandService
 
     public static Result RunExportLandXml(RhinoDoc doc)
     {
-        if (!ModelUnitGuard.TryGet(doc, out ModelUnitContext documentUnits))
+        if (!ModelUnitGuard.TryGet(doc, out _))
             return Result.Failure;
         TerrainDefinition? terrain = TerrainController.Instance.GetSelectedTerrain(doc);
         if (terrain == null)
             return Result.Nothing;
-        RhinoMesh? mesh = TerrainController.Instance.DuplicateFinalTerrainMesh(doc, terrain.TerrainId);
-        if (mesh == null)
+        if (!ProjectBaseCPlaneService.TryGetTransform(false, doc, out _, out string? baseError) && baseError != null)
         {
-            RhinoApp.WriteLine("MoleHill: export requires a completed final terrain build.");
+            RhinoApp.WriteLine($"MoleHill: {baseError}");
+            return Result.Failure;
+        }
+        using var snapshot = TerrainController.Instance.TryCreateGrasshopperSnapshot(
+            doc, terrain.TerrainId.ToString("D"), out string? reason);
+        if (snapshot == null)
+        {
+            RhinoApp.WriteLine($"MoleHill: export requires a completed final terrain build. {reason}");
             return Result.Nothing;
         }
 
-        var surface = new TinSurfaceData { Name = terrain.Name, LinearUnit = LandXmlLinearUnit.Meter };
-        Transform exportTransform = Transform.Identity;
-        if (ProjectBaseCPlaneService.TryGetTransform(false, doc, out Transform georef, out _))
-            exportTransform = georef;
-        for (int i = 0; i < mesh.Vertices.Count; i++)
+        string? epsg = doc.Strings.GetValue("MoleHill.LandXml.EPSG");
+        if (!string.IsNullOrWhiteSpace(epsg) && (!int.TryParse(epsg, out int code) || code is <= 0 or > 32767))
         {
-            Point3d point = mesh.Vertices[i];
-            point.Transform(exportTransform);
-            surface.Points.Add(new TinSurfacePoint(
-                i + 1,
-                point.X * documentUnits.MetersPerModelUnit,
-                point.Y * documentUnits.MetersPerModelUnit,
-                point.Z * documentUnits.MetersPerModelUnit));
+            RhinoApp.WriteLine("MoleHill: set MoleHill.LandXml.EPSG to a numeric code from 1 to 32767 or clear it.");
+            return Result.Failure;
         }
-        for (int i = 0; i < mesh.Faces.Count; i++)
-        {
-            MeshFace face = mesh.Faces[i];
-            if (face.IsTriangle)
-                surface.Triangles.Add(new TinSurfaceTriangle(face.A + 1, face.B + 1, face.C + 1));
-            else
-            {
-                surface.Triangles.Add(new TinSurfaceTriangle(face.A + 1, face.B + 1, face.C + 1));
-                surface.Triangles.Add(new TinSurfaceTriangle(face.A + 1, face.C + 1, face.D + 1));
-            }
-        }
-
         var dialog = new SaveFileDialog { Title = "Export LandXML Surface", FileName = $"{terrain.Name}.xml" };
         dialog.Filters.Add(new FileFilter("LandXML", ".xml"));
         if (dialog.ShowDialog(RhinoEtoApp.MainWindowForDocument(doc)) != DialogResult.Ok || string.IsNullOrWhiteSpace(dialog.FileName))
             return Result.Cancel;
+        var surface = LandXmlTerrainExport.Create(snapshot);
+        if (int.TryParse(epsg, out int declaredCode))
+            surface.EpsgCode = declaredCode;
         if (!LandXmlSurfaceService.TryExport(surface, dialog.FileName, out string? error))
         {
             RhinoApp.WriteLine($"MoleHill: could not export LandXML: {error}");
             return Result.Failure;
         }
+        RhinoApp.WriteLine($"MoleHill: {surface.Triangles.Count:N0} faces, {surface.Breaklines.Count:N0} breaklines, " +
+            $"{surface.Zones.Count:N0} zone outlines. {surface.CoordinateDescription} " +
+            (surface.EpsgCode.HasValue ? $"EPSG:{surface.EpsgCode}" : "No EPSG code declared."));
         RhinoApp.WriteLine($"MoleHill: exported LandXML surface '{terrain.Name}'.");
         return Result.Success;
     }

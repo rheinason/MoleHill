@@ -379,9 +379,18 @@ topology through a hidden exact-TIN mesh input, and `LandXmlSourceRecovery` adds
 reveals (contours, breaklines, corridor feature lines) as curves beside it, not as inputs: measured on Civil 3D
 files, re-triangulating recovered lines missed the TIN by up to 3 m. Placement goes through
 `SurveyPlacement.Resolve`, as survey import does. Triangulate's Outer boundaries trim to the union of every
-outer loop (previously only the largest), so a surface in separate pieces keeps them all. Export converts the completed
-final mesh to metres, writes complete metric unit metadata, and applies the saved project-base transform
-when present. The pinned **Triangulate** card accepts a planar Rhino surface carrying a GeoTIFF bitmap
+outer loop (previously only the largest), so a surface in separate pieces keeps them all.
+
+LandXML export uses the same current final snapshot as the Grasshopper bridge. `LandXmlTerrainExport`
+applies the local-to-world transform before conversion to metres for the mesh, breaklines and zone outlines.
+The document text key `MoleHill.LandXml.EPSG` optionally labels those coordinates. It performs no reprojection.
+The codec streams the TIN with measured areas and elevations, derives 3D trim loops from visible faces
+and writes enabled zone outlines as 2D plan features. Their priority Z is never a terrain height.
+For files identified by the MoleHill application header the finished faces are authoritative on import.
+Source lines and zones become drawing curves alongside the exact TIN, since the lines alone cannot
+reproduce a finished modifier stack.
+
+The pinned **Triangulate** card accepts a planar Rhino surface carrying a GeoTIFF bitmap
 texture as a DEM source. Its import action places a georeferenced picture-frame surface and assigns it to
 the card; users can then move that ordinary Rhino surface to control geographic-versus-project placement.
 Snapshot capture reads a capped regular grid from the numeric single-band texture and maps pixel centres

@@ -109,7 +109,17 @@ internal static class LandXmlSurfaceService
         error = null;
         try
         {
-            File.WriteAllText(path, LandXmlCodec.Write(surface));
+            string temporary = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, Path.GetRandomFileName());
+            try
+            {
+                using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write))
+                    LandXmlCodec.Write(surface, stream);
+                File.Move(temporary, path, overwrite: true);
+            }
+            finally
+            {
+                File.Delete(temporary);
+            }
             return true;
         }
         catch (Exception ex)
@@ -142,6 +152,20 @@ internal static class LandXmlSurfaceService
         if (flatLines > 0)
             RhinoApp.WriteLine(
                 $"MoleHill: '{surface.Name}' lists {flatLines:N0} breakline(s) or contour(s) without elevations; they are left out.");
+        // Exported constraints describe only part of a finished modifier stack. Rebuilding
+        // from them would discard edits such as grading, sculpting and smoothing.
+        if (surface.IsMoleHillExport)
+        {
+            string layerRoot = SurfaceLayerRoot(path, surface);
+            bool Draw(List<TinSurfaceSourceLine> lines, string leaf, FieldCodeRole role) =>
+                AddLines(doc, lines, layerRoot, leaf, role, coordinateScale, toProject, createdObjectIds) != null;
+            if (!Draw(listedBreaklines, "Breaklines", FieldCodeRole.Breakline) ||
+                !Draw(listedContours, "Contours", FieldCodeRole.Contour) ||
+                !Draw(surface.Boundaries, "Boundary", FieldCodeRole.Boundary) ||
+                !Draw(surface.Zones, "Zones", FieldCodeRole.Boundary))
+                return null;
+            return ImportExactTin(doc, surface, coordinateScale, toProject, createdObjectIds);
+        }
         if (listedBreaklines.Count > 0 || listedContours.Count > 0)
             return ImportFromSources(doc, path, surface, listedBreaklines, listedContours,
                 coordinateScale, toProject, createdObjectIds);
@@ -202,7 +226,8 @@ internal static class LandXmlSurfaceService
         int skipped = 0;
         foreach (TinSurfaceSourceLine line in lines)
         {
-            Guid id = AddPolyline(doc, line.Vertices, coordinateScale, toProject, layer, line.Description);
+            Guid id = AddPolyline(doc, line.Vertices, coordinateScale, toProject, layer,
+                line.Description ?? line.Name, planOnly: !line.HasElevation);
             if (id == Guid.Empty)
             {
                 skipped++;
@@ -341,7 +366,8 @@ internal static class LandXmlSurfaceService
         double scale,
         Transform transform,
         int layerIndex,
-        string? name)
+        string? name,
+        bool planOnly = false)
     {
         // Repeated vertices (a source contour may list one twice) are dropped: Rhino refuses a zero-length segment.
         var polyline = new Polyline(vertices.Count);
@@ -349,6 +375,8 @@ internal static class LandXmlSurfaceService
         {
             var point = new Point3d(v.X * scale, v.Y * scale, v.Z * scale);
             point.Transform(transform);
+            if (planOnly)
+                point.Z = 0;
             if (polyline.Count == 0 || polyline[^1].DistanceTo(point) > RhinoMath.ZeroTolerance)
                 polyline.Add(point);
         }
@@ -368,6 +396,7 @@ internal static class LandXmlSurfaceService
     {
         var pointIndexes = new Dictionary<int, int>(surface.Points.Count);
         mesh = new Mesh();
+        mesh.Vertices.UseDoublePrecisionVertices = true;
         foreach (TinSurfacePoint point in surface.Points)
         {
             pointIndexes.Add(point.Id, mesh.Vertices.Count);

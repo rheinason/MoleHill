@@ -605,8 +605,9 @@ the expected source revision; failed fits/conflicts leave geometry/history intac
   surface carrying that GeoTIFF as its bitmap texture; snapshot capture maps pixel centres through the
   surface, so ordinary Rhino transforms control project placement without persistent sampled points.
 - `LandXmlSurfaceService.cs` - transactionally imports every LandXML TIN surface, converts units and
-  project-base coordinates, and preserves face topology with exact managed mesh sources; export converts
-  completed Rhino meshes to metre-based LandXML through the Core codec.
+  project-base coordinates, and keeps MoleHill exports as exact TINs with separate drawing curves.
+- `LandXmlTerrainExport.cs` converts the current interop snapshot to metres, applying one project-base
+  transform to double-precision vertices, breaklines and enabled plan outlines before the Core writer runs.
 - `CommandScriptRunner.cs` - replacement-aware batch transforms with locked-layer preflight and inverse
   rollback if an unexpected object transformation fails.
 - `TerrainCoreCaseRecorder.cs` / `TerrainCoreCaseTestExporter.cs` / `TerrainCaseBundleExporter.cs` -

@@ -5,6 +5,59 @@ namespace MoleHill.Core.Tests;
 
 public sealed class LandXmlCodecTests
 {
+    [Fact]
+    public void Write_SurveySurface_SeparatesPlanFeaturesAndMeasuresVisibleFaces()
+    {
+        var surface = new TinSurfaceData { EpsgCode = 25832, Name = "Græs & road" };
+        surface.Points.AddRange(new TinSurfacePoint[]
+        {
+            new(10, 200000, 900000, 2), new(20, 200003, 900000, 6),
+            new(30, 200000, 900002, 2), new(40, 200000, 900003, 99)
+        });
+        surface.Triangles.Add(new(10, 20, 30));
+        var a = new TinSurfaceVertex(200000, 900000, 2);
+        var b = new TinSurfaceVertex(200003, 900000, 6);
+        var c = new TinSurfaceVertex(200000, 900002, 2);
+        surface.Breaklines.Add(new(null, "Kerb", "standard", true, new[] { a, b }));
+        surface.Contours.Add(new(null, null, null, true, new[] { a, c }));
+        surface.Zones.Add(new("Soft", "Grass", null, false, new[] { a, b, c, a }));
+
+        string xml = LandXmlCodec.Write(surface);
+        Assert.Contains("<PntList3D>900000 200000 2 900000 200003 6</PntList3D>", xml);
+        Assert.Contains("<Start>900000 200000</Start>", xml);
+        Assert.Contains("area2DSurf=\"3\"", xml);
+        Assert.Contains("area3DSurf=\"5\"", xml);
+        Assert.Contains("elevMax=\"6\"", xml);
+        var result = LandXmlCodec.Read(xml);
+        Assert.True(result.IsMoleHillExport);
+        Assert.Equal(25832, result.EpsgCode);
+        Assert.Equal(surface.Name, result.Name);
+        Assert.Equal("outer", Assert.Single(result.Boundaries).Kind);
+        Assert.Equal(new[] { a, b }, Assert.Single(result.Breaklines).Vertices);
+        Assert.Equal(new[] { a, c }, Assert.Single(result.Contours).Vertices);
+        Assert.False(Assert.Single(result.Zones).HasElevation);
+    }
+
+    [Fact]
+    public void Write_Ring_ExportsClosedOuterAndVoid()
+    {
+        var surface = new TinSurfaceData();
+        foreach (var (x, y) in new[] { (0,0), (4,0), (4,4), (0,4), (1,1), (3,1), (3,3), (1,3) })
+            surface.Points.Add(new(surface.Points.Count + 1, x, y, 0));
+        for (int i = 1; i <= 4; i++)
+        {
+            int j = i % 4 + 1;
+            surface.Triangles.Add(new(i, j, j + 4));
+            surface.Triangles.Add(new(i, j + 4, i + 4));
+        }
+        string xml = LandXmlCodec.Write(surface);
+        Assert.DoesNotContain("CoordinateSystem", xml);
+        var result = LandXmlCodec.Read(xml);
+        Assert.Equal(new[] { "outer", "void" }, result.Boundaries.Select(line => line.Kind));
+        Assert.All(result.Boundaries, line => Assert.Equal(line.Vertices[0], line.Vertices[^1]));
+        Assert.Equal(surface.Triangles, result.Triangles);
+    }
+
     [Theory]
     [InlineData(LandXmlLinearUnit.Millimeter, 0.001)]
     [InlineData(LandXmlLinearUnit.Meter, 1.0)]

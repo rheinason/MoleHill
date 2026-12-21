@@ -22,12 +22,23 @@ The command has no prompts and no options.
 
 ## Results
 
-A LandXML file with one surface named after the terrain. Coordinates are written in metres. If the document has a saved project base, vertices are written at real-world coordinates. Quads are written as two triangles. The command line reports `exported LandXML surface '<name>'.`
+The LandXML 1.2 file contains one surface named after the terrain. The command reports face, breakline and zone outline counts, the coordinate placement and any declared EPSG code.
+
+- The finished TIN includes triangles, plan area, surface area and minimum and maximum elevations. Each quad becomes two triangles.
+- The surface source data includes 3D breaklines from the build and closed borders, holes and islands traced from the finished triangles.
+- Each enabled zone outline becomes a named 2D plan feature with its stack position and any material and layer names. This includes soft and paved areas assigned to zones. These are the input outlines, so overlaps remain visible. They do not cut holes or change heights. Some readers only display the TIN.
+
+## Coordinates
+
+The file uses metres in northing, easting, elevation order. With a saved project base, MoleHill applies its rotation and offset to the model before converting to metres. Without one, it uses the model coordinates. An invalid saved base stops export.
+
+If you know the projected coordinate system of the exported metre coordinates, set the Rhino document user text key `MoleHill.LandXml.EPSG` to its numeric code (1–32767). Leave it blank if unknown. This labels the coordinates without reprojecting them. A project base alone does not identify the coordinate system.
 
 ## Tips and limitations
 
 - Export needs a completed final build. Otherwise the command reports `export requires a completed final terrain build.`
-- Only the terrain surface is exported, not curves, zones or objects.
+- Unassigned drawing curves, hatches, objects and analysis displays stay in Rhino.
+- Reimporting this file keeps the finished triangles and adds the outlines and breaklines as curves. Zone cards and the modifier stack are not recreated.
 
 ## See also
 
