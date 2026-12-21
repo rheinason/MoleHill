@@ -3,7 +3,7 @@
 Released through Rhino's Package Manager (Yak) as `MoleHill`. Versions before 1.0.0 were
 beta prereleases. Earlier versions are recorded only in the git history.
 
-## Unreleased
+## 1.9.1-beta — 2026-12-21
 
 **Fixed**
 - **Section Along Curve** cut off a sharp crest or ditch between two samples. The profile now has a point at
