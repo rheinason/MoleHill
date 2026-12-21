@@ -25,7 +25,6 @@ The Rhino plugin provides the panel-driven workflow for creating, editing, analy
 |---------|-------------|
 | `mhPanel` | Open the MoleHill panel |
 | `mhCreateTerrain` | Create a terrain from the current selection and open the panel |
-| `mhConvertToRhino` | Convert the selected managed terrain into standard Rhino objects |
 | `mhValidateTerrainInputs` | Clean selected terrain points and curves, including duplicate joined segments |
 | `mhSplitAtIntersections` | Split selected curves at their pairwise intersections |
 | `mhDrapeCurve` | Sample selected curves onto a selected mesh or surface along World Z |

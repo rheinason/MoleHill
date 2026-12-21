@@ -10,7 +10,6 @@ A toolbar button that has a right-click variant is named on both pages. Options 
 |---|---|
 | [mhPanel](mhpanel.md) | Open the MoleHill panel. |
 | [mhCreateTerrain](mhcreateterrain.md) | Create a terrain from the selected points and curves and open the panel. |
-| [mhConvertToRhino](mhconverttorhino.md) | Bake the selected terrain to Rhino objects and detach it from MoleHill. |
 | [mhResetTerrainBuild](mhresetterrainbuild.md) | Force-stop a stuck build of the selected terrain. |
 
 ## Input preparation

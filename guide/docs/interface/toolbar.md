@@ -32,8 +32,7 @@ the terrain picker. It has two rows.
     where they were. If some cannot be restored (for example because they are locked), the terrain is
     kept and the command line says why. Delete is one undo step. Objects you baked earlier are not
     deleted; they are plain Rhino objects by then, and the layers holding them stay.
-    To keep a terrain's geometry and drop the terrain, use [`mhConvertToRhino`](../commands/mhconverttorhino.md)
-    instead.
+    To keep a terrain's geometry, bake it before you delete it.
 
 **More**
 :   A menu with **Import Terrain Definition...** and **Export Terrain Definition...**. A terrain

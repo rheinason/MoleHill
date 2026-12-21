@@ -1910,7 +1910,7 @@ layers. Nothing in the pipeline hardcodes or plumbs a layer path.
   stays shared by reference. Objects-card objects are always copied, from their un-placed pose (the
   inverse of the last applied placement transform). *Delete* (`TerrainLayerCleanup`) removes the terrain's
   layers that hold no objects and have no live children — geometry the user drew or baked keeps its layer.
-  *Convert to Rhino* leaves layers alone. Documents from before per-terrain roots move their output to the
+  Documents from before per-terrain roots move their output to the
   per-terrain layers on the next rebuild; the old `MoleHill::…` layers linger for the user to delete and
   legacy inputs stay shared by path.
 - **A layer can receive several roles; a role lands on exactly one layer.** `LayerTemplateEntry.Roles`
@@ -1956,8 +1956,7 @@ different layers cannot both keep theirs: the first wins and the rest are report
 
 Plant and Orient act on existing Rhino objects, independently of generated output. Bake leaves their
 live relationship intact. **Release Selected/All** keeps their current pose and removes the card's
-control; released IDs also exclude watched-layer matches until explicitly picked again. Detach releases
-placements in place. Disabling/removing a card restores its neutral pose.
+control; released IDs also exclude watched-layer matches until explicitly picked again. Disabling/removing a card restores its neutral pose.
 
 An object's base belongs to its geometry (`ObjectPlacementReference`, serializable custom Rhino user
 data), not to a terrain or card. It travels through transforms, copies and `.3dm` saves. Existing bases
@@ -2181,7 +2180,7 @@ publication, source-object editing, and bake. It is the largest service and a de
 User-authored terrain changes participate in Rhino's native Undo/Redo stack through controller-owned
 serialized state snapshots. Modeless panel mutations open short custom undo records; live sliders,
 numeric fields, and colour-ramp drags retain the state from the start of the gesture and register one
-record when the gesture ends. Compound operations such as bake, delete, work-area creation, detach,
+record when the gesture ends. Compound operations such as bake, delete, work-area creation,
 Sculpt, and import keep Rhino object changes and terrain JSON in the same outer record. Restoring a
 snapshot cancels stale builds and deferred saves, clears runtime caches, refreshes render consumers, and
 reschedules live terrains so an old worker result cannot overwrite the restored state. Selection-only

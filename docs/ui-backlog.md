@@ -1003,7 +1003,7 @@ markers in `guide/docs/` name the page to update when an item is fixed.
   `mhScanToTerrain` and `mhTerrainToCurves` share a panel layout but default the contour interval to 0.5 m
   and 0.25 m.
 - **H15 — `mhCreateTerrain` has a toolbar macro that no button uses**, and the core commands (`mhPanel`,
-  `mhCreateTerrain`, `mhConvertToRhino`) have no toolbar button.
+  `mhCreateTerrain`) have no toolbar button.
 - **H16 — Scatter labels.** Two rows are both labelled **Source** (the mode and the boundary/curve
   picker), and **Per Area** is both a density mode and a value row; the CHANGELOG calls "Show rejected
   samples" "Show Issues".
