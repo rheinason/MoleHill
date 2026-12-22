@@ -60,6 +60,24 @@ internal static class TerrainDisplayColors
     }
 
     /// <summary>
+    /// <see cref="Resolve"/> for a shaded or rendered mesh, whose callers carry a layer path but no role: the
+    /// template's appearance for that path stands in until the layer exists. Without it a terrain nobody had
+    /// baked yet drew its retaining walls black.
+    /// </summary>
+    public static Color ResolveMesh(
+        global::Rhino.RhinoDoc doc,
+        TerrainDefinition terrain,
+        string? layerPath,
+        string? sourceLayerPath,
+        int? colorArgb)
+    {
+        LayerAppearance? appearance = colorArgb.HasValue
+            ? null
+            : LayerRoleService.GetTable(doc, terrain).FindByLayerPath(layerPath)?.Appearance;
+        return Resolve(doc, layerPath, sourceLayerPath, colorArgb, appearance);
+    }
+
+    /// <summary>
     /// An explicit object colour carries its own alpha; otherwise the terrain's output transparency
     /// applies. Returned as Rhino transparency (0 = opaque, 1 = fully transparent).
     /// </summary>

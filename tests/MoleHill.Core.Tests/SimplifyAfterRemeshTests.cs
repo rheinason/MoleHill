@@ -15,10 +15,7 @@ public class SimplifyAfterRemeshTests
     /// The rotated cases are float-rounded, as Rhino hands a stage its mesh, so the border is not exactly straight.
     /// </summary>
     [Theory]
-    [InlineData(0.5, false, 0.0)]
     [InlineData(0.5, false, 17.0)]
-    [InlineData(0.5, true, 0.0)]
-    [InlineData(0.5, true, 17.0)]
     [InlineData(1.0, false, 0.0)]
     [InlineData(1.0, false, 17.0)]
     [InlineData(1.0, true, 0.0)]

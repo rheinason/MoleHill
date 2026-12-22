@@ -940,7 +940,7 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
         double transparency = TerrainDisplayColors.ResolveTransparency(terrain, terrain.TerrainColorArgb);
         e.Display.DrawMeshShaded(mesh, SurfaceImageService.GetDisplayMaterial(texture, transparency));
         if (terrain.ShowMeshWires)
-            e.Display.DrawMeshWires(mesh, ResolveWireColor(doc, layerPath, null, terrain.TerrainColorArgb));
+            e.Display.DrawMeshWires(mesh, ResolveWireColor(doc, terrain, layerPath, null, terrain.TerrainColorArgb));
         return true;
     }
 
@@ -958,19 +958,19 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
         {
             e.Display.DrawMeshFalseColors(mesh);
             if (terrain.ShowMeshWires && drawWires)
-                e.Display.DrawMeshWires(mesh, ResolveWireColor(doc, layerPath, sourceLayerPath, colorArgb));
+                e.Display.DrawMeshWires(mesh, ResolveWireColor(doc, terrain, layerPath, sourceLayerPath, colorArgb));
             return;
         }
 
         var material = CreateDisplayMaterial(doc, terrain, layerPath, sourceLayerPath, colorArgb);
         e.Display.DrawMeshShaded(mesh, material);
         if (terrain.ShowMeshWires && drawWires)
-            e.Display.DrawMeshWires(mesh, ResolveWireColor(doc, layerPath, sourceLayerPath, colorArgb));
+            e.Display.DrawMeshWires(mesh, ResolveWireColor(doc, terrain, layerPath, sourceLayerPath, colorArgb));
     }
 
     private static DisplayMaterial CreateDisplayMaterial(global::Rhino.RhinoDoc doc, TerrainDefinition terrain, string? layerPath, string? sourceLayerPath, int? colorArgb)
     {
-        var color = TerrainDisplayColors.GetOpaqueColor(TerrainDisplayColors.Resolve(doc, layerPath, sourceLayerPath, colorArgb));
+        var color = TerrainDisplayColors.GetOpaqueColor(TerrainDisplayColors.ResolveMesh(doc, terrain, layerPath, sourceLayerPath, colorArgb));
         double transparency = TerrainDisplayColors.ResolveTransparency(terrain, colorArgb);
         var key = (color.ToArgb(), transparency);
         lock (DisplayMaterialCacheGate)
@@ -987,9 +987,9 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
         }
     }
 
-    private static Color ResolveWireColor(global::Rhino.RhinoDoc doc, string? layerPath, string? sourceLayerPath, int? colorArgb)
+    private static Color ResolveWireColor(global::Rhino.RhinoDoc doc, TerrainDefinition terrain, string? layerPath, string? sourceLayerPath, int? colorArgb)
     {
-        var baseColor = TerrainDisplayColors.GetOpaqueColor(TerrainDisplayColors.Resolve(doc, layerPath, sourceLayerPath, colorArgb));
+        var baseColor = TerrainDisplayColors.GetOpaqueColor(TerrainDisplayColors.ResolveMesh(doc, terrain, layerPath, sourceLayerPath, colorArgb));
         return Color.FromArgb(
             Math.Max(0, (int)Math.Round(baseColor.R * 0.45)),
             Math.Max(0, (int)Math.Round(baseColor.G * 0.45)),

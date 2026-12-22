@@ -407,7 +407,7 @@ public sealed class TerrainRenderMeshProvider : RenderMeshProvider
         string? materialName)
     {
         Color color = TerrainDisplayColors.GetOpaqueColor(
-            TerrainDisplayColors.Resolve(doc, layerPath, sourceLayerPath, colorArgb));
+            TerrainDisplayColors.ResolveMesh(doc, terrain, layerPath, sourceLayerPath, colorArgb));
         double transparency = TerrainDisplayColors.ResolveTransparency(terrain, colorArgb);
 
         RenderMaterial? sourceMaterial = FindNamedRenderMaterial(doc, materialName) ??

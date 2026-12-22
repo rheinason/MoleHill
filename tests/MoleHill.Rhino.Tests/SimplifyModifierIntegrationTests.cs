@@ -66,6 +66,67 @@ public sealed class SimplifyModifierIntegrationTests
     }
 
     [RhinoNativeFact]
+    public void Build_RemeshThenSimplify_ReducesInEveryMode()
+    {
+        foreach (string mode in new[]
+                 {
+                     SimplifyModifierDefinition.MaximumDeviationMode,
+                     SimplifyModifierDefinition.TargetVertexCountMode,
+                     SimplifyModifierDefinition.RetainPercentageMode
+                 })
+            AssertHillsideSimplifies(new RemeshModifierDefinition { EdgeLength = 1.0 }, mode);
+    }
+
+    [RhinoNativeFact]
+    public void Build_DisabledRemeshThenSimplify_Reduces() =>
+        AssertHillsideSimplifies(
+            new RemeshModifierDefinition { EdgeLength = 0.5, IsEnabled = false },
+            SimplifyModifierDefinition.MaximumDeviationMode);
+
+    /// <summary>The 100 m hillside whose remesh Simplify refused in every mode (2026-11-29).</summary>
+    private static void AssertHillsideSimplifies(RemeshModifierDefinition remesh, string mode)
+    {
+        var hillside = new Mesh();
+        for (int y = 0; y <= 40; y++)
+        for (int x = 0; x <= 40; x++)
+            hillside.Vertices.Add(x * 2.5, y * 2.5, (0.375 * x) + (0.25 * y) + (1.5 * Math.Sin(x * 2.5 / 12.0)));
+        for (int y = 0; y < 40; y++)
+        for (int x = 0; x < 40; x++)
+        {
+            int a = (y * 41) + x;
+            hillside.Faces.AddFace(a, a + 1, a + 42);
+            hillside.Faces.AddFace(a, a + 42, a + 41);
+        }
+
+        var triangulate = new TriangulateModifierDefinition { PeelBoundaryTriangles = false };
+        var simplify = new SimplifyModifierDefinition
+        {
+            Mode = mode,
+            MaximumDeviation = 0.05,
+            TargetVertexCount = 6000,
+            RetainPercentage = 50.0
+        };
+        var snapshot = new TerrainBuildSnapshot
+        {
+            Terrain = new TerrainDefinition { GlobalTolerance = 0.001, Modifiers = [triangulate, remesh, simplify] },
+            ModelAbsoluteTolerance = 0.001,
+            ModelUnitSystem = UnitSystem.Meters
+        };
+        Guid meshId = Guid.NewGuid();
+        triangulate.TinMesh.ObjectIds.Add(meshId);
+        AddSource(snapshot, triangulate.TinMesh, meshId, hillside, 24);
+
+        TerrainBuildResult result = new TerrainBuildService().Build(snapshot, new TerrainRuntimeCache(), TerrainBuildMode.Final);
+
+        Assert.Contains(result.Diagnostics, line =>
+            line.Contains("termination ToleranceSatisfied", StringComparison.Ordinal) ||
+            line.Contains("termination TargetCountSatisfied", StringComparison.Ordinal));
+        Assert.Contains(result.Diagnostics, line => line.Contains("Reduced ", StringComparison.Ordinal));
+        if (remesh.IsEnabled)
+            Assert.Contains(result.Diagnostics, line => line.StartsWith("Remesh tiled", StringComparison.Ordinal));
+    }
+
+    [RhinoNativeFact]
     public void Build_GradePadThenSimplify_DoesNotPersistTemporaryPadTopologyAsElevationConstraints()
     {
         var triangulate = new TriangulateModifierDefinition { PeelBoundaryTriangles = false };

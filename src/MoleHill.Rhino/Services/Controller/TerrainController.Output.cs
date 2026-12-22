@@ -633,6 +633,14 @@ internal sealed partial class TerrainController
         if (terrain == null || (scatterId.HasValue && !terrain.Objects.OfType<ScatterObjectDefinition>().Any(item => item.Id == scatterId && item.IsEnabled)))
             return;
 
+        if (!terrain.IsVisible)
+        {
+            terrain.LastBuildMessage = "Not baked: the terrain is hidden. Show it with the eye button, then bake again.";
+            RhinoApp.WriteLine($"MoleHill: '{terrain.Name}' was not baked because it is hidden. Show it with the eye button, then bake again.");
+            RaiseStateChanged();
+            return;
+        }
+
         using TerrainUndoTransaction? undo = BeginTerrainUndoTransaction(doc, scatterId.HasValue ? "Bake MoleHill Scatter" : "Bake MoleHill Terrain");
         var runtimeCache = GetRuntimeCache(doc.RuntimeSerialNumber, terrain.TerrainId);
         bool requiresCurrentFinalBuild = runtimeCache.DisplayState?.TerrainMesh == null ||
@@ -656,7 +664,7 @@ internal sealed partial class TerrainController
         }
 
         var displayState = runtimeCache.DisplayState;
-        if (displayState == null || !terrain.IsVisible)
+        if (displayState == null)
             return;
 
         using var _ = new EventSuppression(this);

@@ -3,6 +3,14 @@
 Released through Rhino's Package Manager (Yak) as `MoleHill`. Versions before 1.0.0 were
 beta prereleases. Earlier versions are recorded only in the git history.
 
+## Unreleased
+
+**Fixed**
+- **Simplify** after **Remesh** refused to simplify ("changed the terrain boundary or introduced a crack", "did
+  not preserve every required segment", "XY domains differ") and left the terrain as it was, in all three modes.
+- Retaining walls were drawn black until the terrain had been baked once. They now use their layer's colour.
+- **Bake** on a hidden terrain did nothing without saying so. It now tells you to show the terrain first.
+
 ## 1.9.1-beta — 2026-12-21
 
 **Fixed**
