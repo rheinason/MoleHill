@@ -15,6 +15,8 @@ public static class SurfaceConstraintEdgeResolver
     {
         public readonly double Tolerance = tolerance;
         public readonly List<IndexedSegment> Segments = new();
+        /// <summary>The segment each one runs on into, or -1 at the end of its line.</summary>
+        public readonly List<int> Next = new();
         public readonly List<int> Required = new();
         public double[] CoveredLength = Array.Empty<double>();
         public bool HasHeightConflict;
@@ -114,6 +116,7 @@ public static class SurfaceConstraintEdgeResolver
         for (int constraintIndex = 0; constraintIndex < constraints.Count; constraintIndex++)
         {
             ConstraintPolyline constraint = constraints[constraintIndex];
+            int firstSegment = segments.Count;
             int pointCount = Math.Min(constraint.PointCount, constraint.Points.Length / 3);
             for (int point = 1; point < pointCount; point++)
                 AddSegment(constraintIndex, constraint, point - 1, point);
@@ -121,6 +124,8 @@ public static class SurfaceConstraintEdgeResolver
                 (constraint.Points[0] != constraint.Points[(pointCount - 1) * 3] ||
                  constraint.Points[1] != constraint.Points[(pointCount - 1) * 3 + 1]))
                 AddSegment(constraintIndex, constraint, pointCount - 1, 0);
+            for (int i = firstSegment; i < segments.Count; i++)
+                match.Next.Add(i + 1 < segments.Count ? i + 1 : constraint.IsClosed ? firstSegment : -1);
         }
 
         if (segments.Count == 0)
@@ -204,12 +209,69 @@ public static class SurfaceConstraintEdgeResolver
                 onConstraint = true;
             }
 
+            foreach (int candidate in candidates)
+                onConstraint |= CoverAcrossSegments(vertices, result, a, b, candidate) || CoverAcrossSegments(vertices, result, b, a, candidate);
+
             if (onConstraint)
             {
                 required.Add(a);
                 required.Add(b);
             }
         }
+    }
+
+    /// <summary>
+    /// Matches a mesh edge that runs from <paramref name="first"/> on through later segments of the same line, as
+    /// Simplify leaves where it dropped the points along a straight stretch.
+    /// </summary>
+    private static bool CoverAcrossSegments(
+        double[] v, Match match, int a, int b, int first)
+    {
+        List<IndexedSegment> segments = match.Segments;
+        double tolerance = match.Tolerance;
+        IndexedSegment segment = segments[first];
+        if (!PointOnSegment(v[a * 3], v[(a * 3) + 1], segment, tolerance, out double from) ||
+            (1.0 - from) * PlanLength(segment) <= tolerance ||
+            !HeightFits(segment, a, from))
+            return false;
+
+        double dx = v[b * 3] - v[a * 3], dy = v[(b * 3) + 1] - v[(a * 3) + 1], dz = v[(b * 3) + 2] - v[(a * 3) + 2];
+        double lengthSquared = (dx * dx) + (dy * dy);
+        double reached = 0.0;
+        int current = first;
+        while (true)
+        {
+            // The line's next point must lie on the edge, further along it than the last.
+            double px = segments[current].Bx - v[a * 3], py = segments[current].By - v[(a * 3) + 1];
+            double t = ((px * dx) + (py * dy)) / lengthSquared;
+            double ox = px - (dx * t), oy = py - (dy * t);
+            if (!(t > reached && t < 1.0) || (ox * ox) + (oy * oy) > tolerance * tolerance)
+                return false;
+            if (segments[current].CheckElevation &&
+                Math.Abs(v[(a * 3) + 2] + (dz * t) - segments[current].Bz) > tolerance * 4.0)
+                return false;
+            reached = t;
+            current = match.Next[current];
+            if (current < 0 || current == first)
+                return false;
+            if (PointOnSegment(v[b * 3], v[(b * 3) + 1], segments[current], tolerance, out double to) &&
+                to * PlanLength(segments[current]) > tolerance)
+            {
+                if (!HeightFits(segments[current], b, to))
+                    return false;
+                match.CoveredLength[first] += (1.0 - from) * PlanLength(segment);
+                for (int i = match.Next[first]; i != current; i = match.Next[i])
+                    match.CoveredLength[i] += PlanLength(segments[i]);
+                match.CoveredLength[current] += to * PlanLength(segments[current]);
+                return true;
+            }
+        }
+
+        bool HeightFits(IndexedSegment on, int vertex, double at) =>
+            !on.CheckElevation || Math.Abs(v[(vertex * 3) + 2] - (on.Az + ((on.Bz - on.Az) * at))) <= tolerance * 4.0;
+
+        static double PlanLength(IndexedSegment s) =>
+            Math.Sqrt(((s.Bx - s.Ax) * (s.Bx - s.Ax)) + ((s.By - s.Ay) * (s.By - s.Ay)));
     }
 
     private static bool PointOnSegment(

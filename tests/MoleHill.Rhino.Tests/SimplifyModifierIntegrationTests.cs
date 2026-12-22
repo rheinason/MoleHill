@@ -246,6 +246,11 @@ public sealed class SimplifyModifierIntegrationTests
         string log = string.Join(" | ", result.Diagnostics);
         Assert.True(log.Contains("termination ToleranceSatisfied", StringComparison.Ordinal), log);
         Assert.False(log.Contains("no longer lie fully", StringComparison.Ordinal), log);
+        Assert.InRange(result.PrimaryMesh!.Vertices.Count, 100, result.BaseMesh!.Vertices.Count);
+        // A triangle with no area reads as a wall to the cards below and to the shading.
+        double wall = Math.Cos(RhinoMath.ToRadians(70.0));
+        result.PrimaryMesh.FaceNormals.ComputeFaceNormals();
+        Assert.DoesNotContain(result.PrimaryMesh.FaceNormals, normal => Math.Abs(normal.Z) <= wall);
     }
 
     private static void CreateFixture(

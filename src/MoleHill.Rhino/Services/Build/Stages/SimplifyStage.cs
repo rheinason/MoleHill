@@ -15,7 +15,7 @@ internal static class SimplifyStage
         var simplify = (SimplifyModifierDefinition)c.Modifier;
         RhinoMesh? input = c.CurrentMesh;
         List<MoleHill.Core.Engine.ConstraintPolyline> effectiveConstraints =
-            TerrainBuildService.CombineConstraints(c.Build.PersistentHardConstraints, c.Build.PersistentElevationConstraints);
+            KeptLines(c.Build);
         c.CurrentMesh = TerrainBuildService.ExecuteCachedMeshStage(
             c.Build,
             c.RuntimeCache,
@@ -28,6 +28,12 @@ internal static class SimplifyStage
             c.ShouldCancel);
         c.CurrentMeshFingerprint = fingerprint;
     }
+
+    /// <summary>Breaklines, graded edges and contours; not the working lines Grade Path plans with.</summary>
+    private static List<ConstraintPolyline> KeptLines(TerrainBuildResult build) =>
+        TerrainBuildService.CombineConstraints(
+            build.PersistentHardConstraints,
+            build.PersistentElevationConstraints.Where(static line => !line.IsPlanningLine).ToArray());
 
     private static RhinoMesh ApplySimplify(
         TerrainBuildSnapshot snapshot,
@@ -46,11 +52,11 @@ internal static class SimplifyStage
         TerrainTolerancePolicy.Profile profile = TerrainBuildService.GetToleranceProfile(snapshot, terrain);
         double numericalTolerance = profile.RemeshConstraintTolerance;
         List<ConstraintPolyline> effectiveConstraints =
-            TerrainBuildService.CombineConstraints(build.PersistentHardConstraints, build.PersistentElevationConstraints);
+            KeptLines(build);
+        double lineTolerance = Math.Min(numericalTolerance, snapshot.ModelAbsoluteTolerance) * 0.5;
         int[] requiredSegments = SurfaceConstraintEdgeResolver.ResolveEach(
             vertices, faces, effectiveConstraints, numericalTolerance, out bool[] resolved);
-        // The hard ones come first: drawn breaklines and graded edges. The rest are contours and the working
-        // lines Grade Path plans with, many of which never were mesh edges, so they are not worth a message.
+        // The hard ones come first: drawn breaklines and graded edges. The rest are contours, not worth a message.
         int breaklineCount = TerrainBuildService.CombineConstraints(build.PersistentHardConstraints, Array.Empty<ConstraintPolyline>()).Count;
         int partlyGone = resolved.Take(breaklineCount).Count(kept => !kept);
         if (partlyGone > 0)
@@ -69,6 +75,7 @@ internal static class SimplifyStage
                     Mode = SurfaceSimplifier.SimplificationMode.MaximumDeviation,
                     MaximumDeviation = modifier.MaximumDeviation,
                     NumericalTolerance = numericalTolerance,
+                    LineTolerance = lineTolerance,
                     ShouldCancel = shouldCancel
                 };
                 break;
@@ -78,6 +85,7 @@ internal static class SimplifyStage
                     Mode = SurfaceSimplifier.SimplificationMode.TargetVertexCount,
                     TargetVertexCount = modifier.TargetVertexCount,
                     NumericalTolerance = numericalTolerance,
+                    LineTolerance = lineTolerance,
                     ShouldCancel = shouldCancel
                 };
                 break;
@@ -95,6 +103,7 @@ internal static class SimplifyStage
                     Mode = SurfaceSimplifier.SimplificationMode.TargetVertexCount,
                     TargetVertexCount = percentageTarget,
                     NumericalTolerance = numericalTolerance,
+                    LineTolerance = lineTolerance,
                     ShouldCancel = shouldCancel
                 };
                 break;
@@ -160,7 +169,7 @@ internal static class SimplifyStage
         IReadOnlyList<ConstraintPolyline> effectiveConstraints)
     {
         var builder = new FingerprintBuilder();
-        builder.Add("SurfaceSimplifierV2");
+        builder.Add("SurfaceSimplifierV3");
         builder.Add(TerrainBuildService.ComputeModifierStageFingerprint(snapshot, terrain, modifier, upstreamFingerprint));
         builder.Add(TerrainBuildService.ComputeConstraintsFingerprint(effectiveConstraints));
         return builder.ToUInt64();

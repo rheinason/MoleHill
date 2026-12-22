@@ -6,6 +6,23 @@ namespace MoleHill.Core.Tests;
 
 public sealed class SurfaceConstraintEdgeResolverTests
 {
+    /// <summary>The mesh's one long edge runs along a line drawn with more points, straight or bent off it.</summary>
+    [Theory]
+    [InlineData(0.0, true)]
+    [InlineData(0.1, false)]
+    public void ResolveEach_EdgeSpanningSeveralSegments_MatchesOnlyAStraightLine(double bend, bool expected)
+    {
+        double[] vertices = { 0, 0, 0, 10, 0, 0, 5, 5, 0, 5, -5, 0 };
+        int[] faces = { 0, 1, 2, 1, 0, 3 };
+        ConstraintPolyline[] line =
+            [new ConstraintPolyline([10, 0, 0, 7, 0, 0, 4, bend, 0, 0, 0, 0], 4, IsClosed: false, PreserveInputElevation: true)];
+
+        int[] required = SurfaceConstraintEdgeResolver.ResolveEach(vertices, faces, line, 0.001, out bool[] resolved);
+
+        Assert.Equal(expected, resolved[0]);
+        Assert.Equal(expected ? 2 : 0, required.Length);
+    }
+
     [Fact]
     public void TryResolve_LongConstraint_MapsEveryCoincidentMeshEdge()
     {

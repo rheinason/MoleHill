@@ -812,13 +812,20 @@ floor-rounds the incoming used-vertex share to the same count contract; 100% lea
 Count modes include every output vertex, fail explicitly when mandatory geometry exceeds the cap, and
 report achieved maximum deviation without implying an error tolerance. The surface reference is exactly
 the mesh entering that modifier, not
-the original survey or the triangulation baseline. Boundary edges and every effective persistent
-hard/elevation-constraint edge still on the mesh are mandatory; their vertices and connectivity survive
-unchanged. A constraint that a later stage moved or cut (Smooth does) keeps only the stretches still on mesh edges
-(`SurfaceConstraintEdgeResolver.ResolveEach`), with a diagnostic. The Core loop starts from the mandatory set
+the original survey or the triangulation baseline. Borders and every persistent hard/elevation constraint
+still on the mesh are mandatory as lines, not vertex by vertex: `ProtectedLineChains` splits them into chains
+between junctions and starts each from the vertices that give it its shape. A breakline is held in 3D
+(`Options.LineTolerance`, half the document tolerance, so `DesignLineIndex` and a later resolver still find it);
+a border only in plan, within what the domain check accepts, because its heights are governed by the deviation
+like any ground. Refinement can select a dropped vertex again and the line then runs through it. If the thinned lines fail
+verification, the run is repeated with every line vertex kept. Constraints marked
+`ConstraintPolyline.IsPlanningLine` (Grade Path's cross-sections, kept for Remesh) are ignored. A constraint that a later stage moved or cut (Smooth does) keeps only the stretches still on mesh edges
+(`SurfaceConstraintEdgeResolver.ResolveEach`), with a diagnostic; the resolver also matches a mesh edge that spans several
+segments of a straight line. The Core loop starts from the mandatory set
 and rebuilds deterministic constrained candidates. Each round corrects every output triangle once, where it is
 furthest off: it adds the nearest unused corner of the incoming face there or, when all three are in use, locks
-the incoming edge (a crease). Incoming edges never cross, so this always works towards the incoming mesh.
+the nearest incoming edge not locked yet (a crease). It adds a point of its own only when locks from an earlier
+round did not help: beside an edge locked in the same round, one left zero-area triangles that read as walls. Incoming edges never cross, so this always works towards the incoming mesh.
 Count modes correct only triangles within half of the worst error each round. Every candidate's complete
 piecewise-linear surface is certified with `SurfaceDeviationEvaluator`, in parallel and independent of thread
 order. That evaluator streams indexed triangle-overlay pairs and

@@ -135,7 +135,8 @@ public sealed class MeshSimplifyComponent : RegistryTerrainComponent
             Mode = countMode ? SurfaceSimplifier.SimplificationMode.TargetVertexCount : SurfaceSimplifier.SimplificationMode.MaximumDeviation,
             MaximumDeviation = deviation,
             TargetVertexCount = target,
-            NumericalTolerance = Math.Max(ctx.Tolerance * 1e-3, 1e-8)
+            NumericalTolerance = Math.Max(ctx.Tolerance * 1e-3, 1e-8),
+            LineTolerance = ctx.Tolerance * 0.5
         };
         SurfaceSimplifier.Result result = SurfaceSimplifier.Simplify(vertices, faces, required.ToArray(), options);
         Mesh output = GhSolveContext.BuildMesh(result.Vertices, result.Faces);
