@@ -10,7 +10,7 @@ public static class SurfaceDeviationEvaluator
 {
     public sealed class Options
     {
-        /// <summary>XY tolerance used for clipping and domain comparison.</summary>
+        /// <summary>XY tolerance used for candidate search and domain comparison; clipping is exact.</summary>
         public double NumericalTolerance { get; init; } = 1e-8;
 
         public Func<bool>? ShouldCancel { get; init; }
@@ -102,7 +102,7 @@ public static class SurfaceDeviationEvaluator
 
                 pairsTested++;
                 GetFacePoints(candidateVertices, candidateFaces, candidateFace, out Point2 c0, out Point2 c1, out Point2 c2);
-                int count = ClipTriangle(r0, r1, r2, c0, c1, c2, lengthTolerance, polygon);
+                int count = ClipTriangle(r0, r1, r2, c0, c1, c2, polygon);
                 if (count < 3)
                     continue;
 
@@ -237,7 +237,7 @@ public static class SurfaceDeviationEvaluator
                 if (!_bounds[face].Intersects(candidateBounds))
                     continue;
                 GetFacePoints(_vertices, _faces, face, out Point2 q0, out Point2 q1, out Point2 q2);
-                int count = ClipTriangle(p0, p1, p2, q0, q1, q2, _lengthTolerance, polygon);
+                int count = ClipTriangle(p0, p1, p2, q0, q1, q2, polygon);
                 if (count >= 3)
                     overlap.Add(PolygonArea(polygon, count));
             }
@@ -334,39 +334,42 @@ public static class SurfaceDeviationEvaluator
         Math.Min(a.Y, Math.Min(b.Y, c.Y)) - padding,
         Math.Max(a.Y, Math.Max(b.Y, c.Y)) + padding);
 
-    private static int ClipTriangle(Point2 a, Point2 b, Point2 c, Point2 q0, Point2 q1, Point2 q2, double tolerance, Span<Point2> output)
+    /// <summary>
+    /// Clips exactly, with no tolerance: the pieces of a triangle over a mesh then add up to its area. Taking
+    /// points a tolerance outside an edge as inside counted a strip along every edge twice, and where both ends
+    /// of a side lay just outside it, one either side of the limit, the crossing was extrapolated far off the
+    /// side. Dense meshes read as covering different areas, and faces well inside the terrain as outside it.
+    /// </summary>
+    private static int ClipTriangle(Point2 a, Point2 b, Point2 c, Point2 q0, Point2 q1, Point2 q2, Span<Point2> output)
     {
         Span<Point2> first = stackalloc Point2[8];
         Span<Point2> second = stackalloc Point2[8];
         first[0] = a; first[1] = b; first[2] = c;
         int count = 3;
         double orientation = Math.Sign(Cross(q0, q1, q2));
-        count = ClipAgainstEdge(first, count, second, q0, q1, orientation, tolerance);
-        count = ClipAgainstEdge(second, count, first, q1, q2, orientation, tolerance);
-        count = ClipAgainstEdge(first, count, second, q2, q0, orientation, tolerance);
+        count = ClipAgainstEdge(first, count, second, q0, q1, orientation);
+        count = ClipAgainstEdge(second, count, first, q1, q2, orientation);
+        count = ClipAgainstEdge(first, count, second, q2, q0, orientation);
         second[..count].CopyTo(output);
         return count;
     }
 
-    private static int ClipAgainstEdge(ReadOnlySpan<Point2> input, int count, Span<Point2> output, Point2 edgeA, Point2 edgeB, double orientation, double tolerance)
+    private static int ClipAgainstEdge(ReadOnlySpan<Point2> input, int count, Span<Point2> output, Point2 edgeA, Point2 edgeB, double orientation)
     {
         if (count == 0)
             return 0;
-        double edgeLength = Math.Max(Distance(edgeA, edgeB), tolerance);
-        double crossTolerance = tolerance * edgeLength;
         int written = 0;
         Point2 previous = input[count - 1];
         double previousSide = orientation * Cross(edgeA, edgeB, previous);
-        bool previousInside = previousSide >= -crossTolerance;
+        bool previousInside = previousSide >= 0.0;
         for (int i = 0; i < count; i++)
         {
             Point2 current = input[i];
             double currentSide = orientation * Cross(edgeA, edgeB, current);
-            bool currentInside = currentSide >= -crossTolerance;
+            bool currentInside = currentSide >= 0.0;
             if (currentInside != previousInside)
             {
-                double denominator = previousSide - currentSide;
-                double t = Math.Abs(denominator) <= double.Epsilon ? 0.5 : previousSide / denominator;
+                double t = previousSide / (previousSide - currentSide); // opposite signs, so within 0..1
                 output[written++] = new Point2(
                     previous.X + ((current.X - previous.X) * t),
                     previous.Y + ((current.Y - previous.Y) * t));
@@ -403,12 +406,6 @@ public static class SurfaceDeviationEvaluator
 
     private static double Cross(Point2 a, Point2 b, Point2 c) =>
         Geometry2D.Orient(a.X, a.Y, b.X, b.Y, c.X, c.Y);
-
-    private static double Distance(Point2 a, Point2 b)
-    {
-        double dx = b.X - a.X, dy = b.Y - a.Y;
-        return Math.Sqrt((dx * dx) + (dy * dy));
-    }
 
     private struct CompensatedSum
     {

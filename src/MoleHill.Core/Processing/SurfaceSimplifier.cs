@@ -203,7 +203,7 @@ public static class SurfaceSimplifier
         bool protectedGeometryValid = TryBuildProtectedGeometry(
             faces, inputFaceCount, inputVertexCount, requiredSegments,
             out bool[] used, out bool[] protectedVertices, out List<(int A, int B)> protectedEdges,
-            out int inputBoundaryEdgeCount,
+            out HashSet<long> inputBoundaryEdges,
             out string? topologyFailure);
         options.RecordPhase?.Invoke(Phase.ConstraintPreparation, Stopwatch.GetElapsedTime(phaseStarted));
         if (!protectedGeometryValid)
@@ -242,12 +242,16 @@ public static class SurfaceSimplifier
         AddSpatialExtrema(vertices, used, seedTarget, selected, sourceToSelected);
         FillDeterministically(vertices, used, seedTarget, selected, sourceToSelected);
 
+        int inputBoundaryEdgeCount = inputBoundaryEdges.Count;
+        var selectedBoundary = new HashSet<long>(inputBoundaryEdgeCount, IndexedMeshTools.EdgeKeyComparer.Instance);
         int[] selectedSegments = new int[protectedEdges.Count * 2];
         for (int edge = 0; edge < protectedEdges.Count; edge++)
         {
             (int a, int b) = protectedEdges[edge];
             selectedSegments[edge * 2] = sourceToSelected[a];
             selectedSegments[edge * 2 + 1] = sourceToSelected[b];
+            if (inputBoundaryEdges.Contains(IndexedMeshTools.GetEdgeKey(a, b)))
+                selectedBoundary.Add(IndexedMeshTools.GetEdgeKey(sourceToSelected[a], sourceToSelected[b]));
         }
 
         var referenceProjector = new MeshHeightProjector(vertices, inputVertexCount, faces, inputFaceCount);
@@ -263,7 +267,7 @@ public static class SurfaceSimplifier
             cancellation.ThrowIfCancelled();
             phaseStarted = Stopwatch.GetTimestamp();
             bool candidateBuilt = TryBuildCandidate(
-                selected, selectedSegments, referenceDomain,
+                selected, selectedSegments, selectedBoundary, referenceDomain,
                 options.ShouldCancel,
                 out double[] candidateVertices, out int[] candidateFaces, out string? buildFailure);
             options.RecordPhase?.Invoke(Phase.Triangulation, Stopwatch.GetElapsedTime(phaseStarted));
@@ -426,13 +430,13 @@ public static class SurfaceSimplifier
         out bool[] used,
         out bool[] protectedVertices,
         out List<(int A, int B)> protectedEdges,
-        out int boundaryEdgeCount,
+        out HashSet<long> boundaryEdges,
         out string? failure)
     {
         used = new bool[vertexCount];
         protectedVertices = new bool[vertexCount];
         protectedEdges = new List<(int A, int B)>();
-        boundaryEdgeCount = 0;
+        boundaryEdges = new HashSet<long>(IndexedMeshTools.EdgeKeyComparer.Instance);
         failure = null;
         var incidence = new Dictionary<long, int>(Math.Max(8, faceCount * 2), IndexedMeshTools.EdgeKeyComparer.Instance);
         for (int face = 0; face < faceCount; face++)
@@ -453,7 +457,7 @@ public static class SurfaceSimplifier
             if (count == 1)
             {
                 protectedKeys.Add(key);
-                boundaryEdgeCount++;
+                boundaryEdges.Add(key);
             }
         }
 
@@ -562,6 +566,7 @@ public static class SurfaceSimplifier
     private static bool TryBuildCandidate(
         SelectedPoints selected,
         int[] segments,
+        HashSet<long> boundaryEdges,
         SurfaceDeviationEvaluator.DomainCoverageIndex referenceDomain,
         Func<bool>? shouldCancel,
         out double[] vertices,
@@ -584,12 +589,15 @@ public static class SurfaceSimplifier
             return false;
         }
 
+        bool[]? inside = TryMapEdges(boundaryEdges, selectedVertices, tin.Vertices, out HashSet<long> tinBoundary)
+            ? ClassifyByBoundary(tin.Faces, tin.FaceCount, tinBoundary)
+            : null;
         var keptFaces = new List<int>(tin.Faces.Length);
         for (int face = 0; face < tin.FaceCount; face++)
         {
             if ((face & 255) == 0 && shouldCancel?.Invoke() == true) throw new OperationCanceledException("Simplification cancelled.");
             int a = tin.Faces[face * 3], b = tin.Faces[face * 3 + 1], c = tin.Faces[face * 3 + 2];
-            if (referenceDomain.CoversTriangle(tin.Vertices, a, b, c))
+            if (inside?[face] ?? referenceDomain.CoversTriangle(tin.Vertices, a, b, c))
             {
                 keptFaces.Add(a); keptFaces.Add(b); keptFaces.Add(c);
             }
@@ -602,6 +610,87 @@ public static class SurfaceSimplifier
         Compact(tin.Vertices, keptFaces, out vertices, out faces);
         failure = null;
         return true;
+    }
+
+    /// <summary>The edges under the triangulation's own vertex numbers, which need not follow the input's.</summary>
+    private static bool TryMapEdges(HashSet<long> edges, double[] selectedVertices, double[] tinVertices, out HashSet<long> mapped)
+    {
+        mapped = new HashSet<long>(edges.Count, IndexedMeshTools.EdgeKeyComparer.Instance);
+        var byPosition = new Dictionary<(double X, double Y), int>(tinVertices.Length / 3);
+        for (int i = 0; i < tinVertices.Length / 3; i++)
+            byPosition[(tinVertices[i * 3], tinVertices[(i * 3) + 1])] = i;
+
+        foreach (long key in edges)
+        {
+            int a = (int)(key >> 32), b = (int)(key & 0xffffffffL);
+            if (!byPosition.TryGetValue((selectedVertices[a * 3], selectedVertices[(a * 3) + 1]), out int tinA) ||
+                !byPosition.TryGetValue((selectedVertices[b * 3], selectedVertices[(b * 3) + 1]), out int tinB))
+                return false;
+            mapped.Add(IndexedMeshTools.GetEdgeKey(tinA, tinB));
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Which faces of a hull triangulation lie inside the terrain, from its boundary edges alone: crossing one
+    /// changes side, crossing any other edge does not, and beyond the hull is outside. A border that is straight
+    /// but for rounding leaves hull slivers just outside it, far thinner than any tolerance, which measuring
+    /// covered area cannot tell from inside. Null when the edges do not give one consistent answer, as when the
+    /// triangulation dropped a segment; the caller then measures.
+    /// </summary>
+    private static bool[]? ClassifyByBoundary(int[] faces, int faceCount, HashSet<long> boundaryEdges)
+    {
+        var edgeFaces = new Dictionary<long, (int First, int Second)>(faceCount * 2, IndexedMeshTools.EdgeKeyComparer.Instance);
+        for (int face = 0; face < faceCount; face++)
+        {
+            for (int corner = 0; corner < 3; corner++)
+            {
+                long key = EdgeKey(faces, face, corner);
+                if (!edgeFaces.TryGetValue(key, out (int First, int Second) pair))
+                    edgeFaces[key] = (face, -1);
+                else if (pair.Second < 0)
+                    edgeFaces[key] = (pair.First, face);
+                else
+                    return null;
+            }
+        }
+
+        var inside = new bool[faceCount];
+        var known = new bool[faceCount];
+        var pending = new Queue<int>();
+        foreach ((long key, (int first, int second)) in edgeFaces)
+        {
+            if (second < 0 && !Assign(first, boundaryEdges.Contains(key)))
+                return null;
+        }
+
+        int reached = 0;
+        while (pending.TryDequeue(out int face))
+        {
+            reached++;
+            for (int corner = 0; corner < 3; corner++)
+            {
+                long key = EdgeKey(faces, face, corner);
+                (int first, int second) = edgeFaces[key];
+                int neighbour = first == face ? second : first;
+                if (neighbour >= 0 && !Assign(neighbour, inside[face] ^ boundaryEdges.Contains(key)))
+                    return null;
+            }
+        }
+        return reached == faceCount ? inside : null;
+
+        bool Assign(int face, bool value)
+        {
+            if (known[face])
+                return inside[face] == value;
+            known[face] = true;
+            inside[face] = value;
+            pending.Enqueue(face);
+            return true;
+        }
+
+        static long EdgeKey(int[] faces, int face, int corner) =>
+            IndexedMeshTools.GetEdgeKey(faces[(face * 3) + corner], faces[(face * 3) + ((corner + 1) % 3)]);
     }
 
     private static void Compact(double[] inputVertices, List<int> inputFaces, out double[] vertices, out int[] faces)
