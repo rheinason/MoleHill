@@ -58,7 +58,7 @@ If a Terrain is wired, its breaklines are kept as required edges wherever the me
 | Supply a Mesh or a Terrain. | Warning | Nothing is wired. |
 | Required Edges must be straight curves whose endpoints are mesh vertices. | Warning | A curve was not a straight line and is skipped. |
 | A Required Edge endpoint does not coincide with a mesh vertex; it was skipped. | Warning | Snap the curve ends to mesh vertices. |
-| *n* Terrain breakline(s) do not lie on mesh edges; they were not protected and are left off the Terrain output. | Warning | The mesh was changed upstream, for example by Remesh. |
+| *n* Terrain breakline(s) do not lie fully on mesh edges; only the parts that do were kept, and they are left off the Terrain output. | Warning | The mesh was changed upstream, for example by Remesh. |
 | Retain Percentage must be between 0 and 100. | Error | Fix the value. |
 
 ## See also

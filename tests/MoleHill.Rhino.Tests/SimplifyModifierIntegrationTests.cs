@@ -183,6 +183,37 @@ public sealed class SimplifyModifierIntegrationTests
             string.Join(" | ", result.Diagnostics));
     }
 
+    /// <summary>Smooth moves the terrain off the breakline's drawn heights, so it is no longer an edge to keep.</summary>
+    [RhinoNativeFact]
+    public void Build_SmoothedBreaklineThenSimplify_ReducesAndReportsTheBreakline()
+    {
+        var triangulate = new TriangulateModifierDefinition { PeelBoundaryTriangles = false };
+        var smooth = new SmoothModifierDefinition { Iterations = 5, Strength = 0.5 };
+        var simplify = new SimplifyModifierDefinition { MaximumDeviation = 0.25 };
+        var snapshot = new TerrainBuildSnapshot
+        {
+            Terrain = new TerrainDefinition { GlobalTolerance = 0.001, Modifiers = [triangulate, smooth, simplify] },
+            ModelAbsoluteTolerance = 0.001,
+            ModelUnitSystem = UnitSystem.Meters
+        };
+
+        // Points, not a mesh: an exact TIN mesh ignores breaklines.
+        var survey = new PointCloud(RollingGrid(40, 5.0).Vertices.ToPoint3dArray());
+        Guid surveyId = Guid.NewGuid();
+        triangulate.Points.ObjectIds.Add(surveyId);
+        AddSource(snapshot, triangulate.Points, surveyId, survey, 12345);
+        var breakline = new PolylineCurve([new Point3d(20, 91, 3), new Point3d(170, 91, 3)]);
+        Guid breaklineId = Guid.NewGuid();
+        triangulate.Breaklines.ObjectIds.Add(breaklineId);
+        AddSource(snapshot, triangulate.Breaklines, breaklineId, breakline, 777);
+
+        TerrainBuildResult result = new TerrainBuildService().Build(snapshot, new TerrainRuntimeCache(), TerrainBuildMode.Final);
+
+        string log = string.Join(" | ", result.Diagnostics);
+        Assert.True(log.Contains("termination ToleranceSatisfied", StringComparison.Ordinal), log);
+        Assert.True(log.Contains("1 breakline(s) no longer lie fully on the terrain", StringComparison.Ordinal), log);
+    }
+
     private static void CreateFixture(
         SimplifyModifierDefinition simplify,
         out TerrainBuildSnapshot snapshot,

@@ -68,6 +68,47 @@ public sealed class SurfaceConstraintEdgeResolverTests
         Assert.Equal(4, segments.Length);
     }
 
+    [Fact]
+    public void ResolveEach_ConstraintPartlyOffMesh_KeepsTheStretchStillOnIt()
+    {
+        Grid(out double[] vertices, out int[] faces);
+        var halfOnMesh = new ConstraintPolyline(
+            new[] { 0.0, 1.0, 1.0, 1.0, 1.0, 2.0, 1.75, 0.25, 2.0 }, 3, IsClosed: false);
+
+        int[] segments = SurfaceConstraintEdgeResolver.ResolveEach(
+            vertices, faces, [halfOnMesh], 1e-8, out bool[] resolved);
+
+        Assert.Equal(new[] { false }, resolved);
+        Assert.Equal(IndexedMeshTools.GetEdgeKey(3, 4), IndexedMeshTools.GetEdgeKey(segments[0], segments[1]));
+        Assert.Equal(2, segments.Length);
+    }
+
+    [Fact]
+    public void ResolveEach_ConstraintAtAnotherHeight_IsNotKept()
+    {
+        Grid(out double[] vertices, out int[] faces);
+        var regraded = new ConstraintPolyline(
+            new[] { 0.0, 1.0, 8.0, 2.0, 1.0, 8.0 }, 2, IsClosed: false, PreserveInputElevation: true);
+
+        int[] segments = SurfaceConstraintEdgeResolver.ResolveEach(
+            vertices, faces, [regraded], 1e-8, out bool[] resolved);
+
+        Assert.Equal(new[] { false }, resolved);
+        Assert.Empty(segments);
+    }
+
+    [Fact]
+    public void TryResolve_ConstraintsSharingAnEdge_ResolvesBoth()
+    {
+        Grid(out double[] vertices, out int[] faces);
+        var whole = new ConstraintPolyline(new[] { 0.0, 1.0, 1.0, 2.0, 1.0, 3.0 }, 2, IsClosed: false);
+        var part = new ConstraintPolyline(new[] { 0.0, 1.0, 1.0, 1.0, 1.0, 2.0 }, 2, IsClosed: false);
+
+        Assert.True(SurfaceConstraintEdgeResolver.TryResolve(
+            vertices, faces, [whole, part], 1e-8, out int[] segments, out string? failure), failure);
+        Assert.Equal(4, segments.Length);
+    }
+
     private static void Grid(out double[] vertices, out int[] faces)
     {
         vertices =

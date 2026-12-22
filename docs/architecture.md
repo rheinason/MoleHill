@@ -1,4 +1,4 @@
-﻿# MoleHill architecture map
+# MoleHill architecture map
 
 The one-page map to read first. For per-file detail see `docs/file-index.md` and the `README.md` in
 each source folder. Build/test commands live in `AGENTS.md`.
@@ -810,14 +810,20 @@ Count modes include every output vertex, fail explicitly when mandatory geometry
 report achieved maximum deviation without implying an error tolerance. The surface reference is exactly
 the mesh entering that modifier, not
 the original survey or the triangulation baseline. Boundary edges and every effective persistent
-hard/elevation-constraint edge are mandatory; their vertices and connectivity survive unchanged. The
-Core loop rebuilds deterministic constrained candidates, then certifies the complete piecewise-linear
-surfaces with `SurfaceDeviationEvaluator`. That evaluator streams indexed triangle-overlay pairs and
+hard/elevation-constraint edge still on the mesh are mandatory; their vertices and connectivity survive
+unchanged. A constraint that a later stage moved or cut (Smooth does) keeps only the stretches still on mesh edges
+(`SurfaceConstraintEdgeResolver.ResolveEach`), with a diagnostic. The Core loop starts from the mandatory set
+and rebuilds deterministic constrained candidates. Each round corrects every output triangle once, where it is
+furthest off: it adds the nearest unused corner of the incoming face there or, when all three are in use, locks
+the incoming edge (a crease). Incoming edges never cross, so this always works towards the incoming mesh.
+Count modes correct only triangles within half of the worst error each round. Every candidate's complete
+piecewise-linear surface is certified with `SurfaceDeviationEvaluator`, in parallel and independent of thread
+order. That evaluator streams indexed triangle-overlay pairs and
 checks overlay vertices, so edge-crossing maxima and missing coverage cannot pass as zero error. Face
 validity uses an adaptive robust orientation predicate; model tolerance is not a minimum triangle width,
 because narrow nonzero-area grading fans are valid 2.5D input. Holes and disconnected islands remain
-part of the domain contract. Unsupported stacked-XY input, incoherent
-constraint metadata, failed coverage, stalled refinement, or a candidate that is not smaller leaves the
+part of the domain contract. Unsupported stacked-XY input,
+failed coverage, stalled refinement, or a candidate that is not smaller leaves the
 input mesh in place with a diagnostic. The requested tolerance is never relaxed between preview and
 final builds. Runtime diagnostics report before/after vertex and face counts, achieved error, rounds,
 and termination reason; the stage cache restores those diagnostics on a hit. This can reduce downstream

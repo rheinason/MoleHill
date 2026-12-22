@@ -6,13 +6,32 @@ namespace MoleHill.Core.Processing;
 public static class SurfaceConstraintEdgeResolver
 {
     private readonly record struct IndexedSegment(
+        int Constraint,
         double Ax, double Ay, double Az,
         double Bx, double By, double Bz,
         bool CheckElevation);
 
+    private sealed class Match(double tolerance)
+    {
+        public readonly double Tolerance = tolerance;
+        public readonly List<IndexedSegment> Segments = new();
+        public readonly List<int> Required = new();
+        public double[] CoveredLength = Array.Empty<double>();
+        public bool HasHeightConflict;
+
+        /// <summary>Whether mesh edges run along the whole segment, give or take the tolerance at each end.</summary>
+        public bool IsCovered(int segment)
+        {
+            IndexedSegment s = Segments[segment];
+            double length = Math.Sqrt(((s.Bx - s.Ax) * (s.Bx - s.Ax)) + ((s.By - s.Ay) * (s.By - s.Ay)));
+            return CoveredLength[segment] >= length - (2.0 * Tolerance);
+        }
+    }
+
     /// <summary>
-    /// Resolves each constraint on its own, so one that no longer lies on the mesh does not sink the rest.
-    /// <paramref name="resolved"/> says which constraints were represented; only their edges are returned.
+    /// Resolves whatever part of each constraint still lies on mesh edges, so one that a later stage moved
+    /// through or regraded does not sink the rest, and keeps the stretches it still has.
+    /// <paramref name="resolved"/> says which constraints are represented along their whole length.
     /// </summary>
     public static int[] ResolveEach(
         double[] vertices,
@@ -21,21 +40,20 @@ public static class SurfaceConstraintEdgeResolver
         double tolerance,
         out bool[] resolved)
     {
+        ArgumentNullException.ThrowIfNull(vertices);
+        ArgumentNullException.ThrowIfNull(faces);
         ArgumentNullException.ThrowIfNull(constraints);
         resolved = new bool[constraints.Count];
-        var required = new List<int>();
-        for (int i = 0; i < constraints.Count; i++)
-        {
-            if (!TryResolve(vertices, faces, [constraints[i]], tolerance, out int[] segments, out _))
-                continue;
+        if (!TryMatch(vertices, faces, constraints, tolerance, out Match match, out _))
+            return Array.Empty<int>();
 
-            resolved[i] = true;
-            required.AddRange(segments);
-        }
-
-        return required.ToArray();
+        Array.Fill(resolved, true);
+        for (int i = 0; i < match.Segments.Count; i++)
+            resolved[match.Segments[i].Constraint] &= match.IsCovered(i);
+        return match.Required.ToArray();
     }
 
+    /// <summary>All or nothing: fails when any constraint has left the mesh or no longer matches its height.</summary>
     public static bool TryResolve(
         double[] vertices,
         int[] faces,
@@ -48,6 +66,34 @@ public static class SurfaceConstraintEdgeResolver
         ArgumentNullException.ThrowIfNull(faces);
         ArgumentNullException.ThrowIfNull(constraints);
         requiredSegments = Array.Empty<int>();
+        if (!TryMatch(vertices, faces, constraints, tolerance, out Match match, out failure))
+            return false;
+        if (match.HasHeightConflict)
+        {
+            failure = "A persistent elevation constraint conflicts with the incoming surface.";
+            return false;
+        }
+        for (int i = 0; i < match.Segments.Count; i++)
+        {
+            if (!match.IsCovered(i))
+            {
+                failure = "A persistent constraint is not represented by connected edges on the incoming mesh.";
+                return false;
+            }
+        }
+        requiredSegments = match.Required.ToArray();
+        return true;
+    }
+
+    private static bool TryMatch(
+        double[] vertices,
+        int[] faces,
+        IReadOnlyList<ConstraintPolyline> constraints,
+        double tolerance,
+        out Match match,
+        out string? failure)
+    {
+        match = new Match(Math.Max(Math.Abs(tolerance), 1e-10));
         failure = null;
         if (vertices.Length % 3 != 0 || faces.Length % 3 != 0)
         {
@@ -62,29 +108,31 @@ public static class SurfaceConstraintEdgeResolver
         if (constraints.Count == 0)
             return true;
 
-        double effectiveTolerance = Math.Max(Math.Abs(tolerance), 1e-10);
-        var segments = new List<IndexedSegment>();
+        double effectiveTolerance = match.Tolerance;
+        List<IndexedSegment> segments = match.Segments;
         var bounds = new List<Bounds2D>();
-        foreach (ConstraintPolyline constraint in constraints)
+        for (int constraintIndex = 0; constraintIndex < constraints.Count; constraintIndex++)
         {
+            ConstraintPolyline constraint = constraints[constraintIndex];
             int pointCount = Math.Min(constraint.PointCount, constraint.Points.Length / 3);
             for (int point = 1; point < pointCount; point++)
-                AddSegment(constraint, point - 1, point);
+                AddSegment(constraintIndex, constraint, point - 1, point);
             if (constraint.IsClosed && pointCount > 2 &&
                 (constraint.Points[0] != constraint.Points[(pointCount - 1) * 3] ||
                  constraint.Points[1] != constraint.Points[(pointCount - 1) * 3 + 1]))
-                AddSegment(constraint, pointCount - 1, 0);
+                AddSegment(constraintIndex, constraint, pointCount - 1, 0);
         }
 
         if (segments.Count == 0)
             return true;
 
         SpatialHashGrid2D index = SpatialHashGrid2D.Build(bounds.ToArray());
-        var segmentMatched = new bool[segments.Count];
+        double[] covered = match.CoveredLength = new double[segments.Count];
+        Match result = match;
         var scratch = new SpatialHashGrid2D.QueryScratch(segments.Count);
         var candidates = new List<int>();
         var meshEdges = new HashSet<long>(IndexedMeshTools.EdgeKeyComparer.Instance);
-        var required = new List<int>();
+        List<int> required = match.Required;
         string? localFailure = null;
         for (int face = 0; face < faces.Length / 3; face++)
         {
@@ -99,23 +147,16 @@ public static class SurfaceConstraintEdgeResolver
             }
         }
 
-        if (segmentMatched.Any(matched => !matched))
-        {
-            failure = "A persistent constraint is not represented by connected edges on the incoming mesh.";
-            return false;
-        }
-
-        requiredSegments = required.ToArray();
         return true;
 
-        void AddSegment(ConstraintPolyline constraint, int a, int b)
+        void AddSegment(int constraintIndex, ConstraintPolyline constraint, int a, int b)
         {
             double ax = constraint.Points[a * 3], ay = constraint.Points[a * 3 + 1], az = constraint.Points[a * 3 + 2];
             double bx = constraint.Points[b * 3], by = constraint.Points[b * 3 + 1], bz = constraint.Points[b * 3 + 2];
             double dx = bx - ax, dy = by - ay;
             if ((dx * dx) + (dy * dy) <= effectiveTolerance * effectiveTolerance)
                 return;
-            segments.Add(new IndexedSegment(ax, ay, az, bx, by, bz, constraint.PreserveInputElevation));
+            segments.Add(new IndexedSegment(constraintIndex, ax, ay, az, bx, by, bz, constraint.PreserveInputElevation));
             bounds.Add(new Bounds2D(
                 Math.Min(ax, bx) - effectiveTolerance, Math.Max(ax, bx) + effectiveTolerance,
                 Math.Min(ay, by) - effectiveTolerance, Math.Max(ay, by) + effectiveTolerance));
@@ -138,6 +179,7 @@ public static class SurfaceConstraintEdgeResolver
                 Math.Min(ax, bx) - effectiveTolerance, Math.Max(ax, bx) + effectiveTolerance,
                 Math.Min(ay, by) - effectiveTolerance, Math.Max(ay, by) + effectiveTolerance);
             index.GatherCandidates(edgeBounds, candidates, scratch);
+            bool onConstraint = false;
             foreach (int candidate in candidates)
             {
                 IndexedSegment segment = segments[candidate];
@@ -152,15 +194,20 @@ public static class SurfaceConstraintEdgeResolver
                     if (Math.Abs(vertices[a * 3 + 2] - expectedA) > effectiveTolerance * 4.0 ||
                         Math.Abs(vertices[b * 3 + 2] - expectedB) > effectiveTolerance * 4.0)
                     {
-                        localFailure = "A persistent elevation constraint conflicts with the incoming surface.";
-                        return;
+                        result.HasHeightConflict = true;
+                        continue;
                     }
                 }
 
+                // An edge can lie on more than one constraint, as where two breaklines share a stretch.
+                covered[candidate] += Math.Sqrt(((bx - ax) * (bx - ax)) + ((by - ay) * (by - ay)));
+                onConstraint = true;
+            }
+
+            if (onConstraint)
+            {
                 required.Add(a);
                 required.Add(b);
-                segmentMatched[candidate] = true;
-                return;
             }
         }
     }

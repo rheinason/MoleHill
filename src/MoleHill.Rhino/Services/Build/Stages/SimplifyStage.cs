@@ -47,12 +47,14 @@ internal static class SimplifyStage
         double numericalTolerance = profile.RemeshConstraintTolerance;
         List<ConstraintPolyline> effectiveConstraints =
             TerrainBuildService.CombineConstraints(build.PersistentHardConstraints, build.PersistentElevationConstraints);
-        if (!TryResolveSimplifyConstraintEdges(
-            vertices, faces, effectiveConstraints, numericalTolerance,
-            out int[] requiredSegments, out string? constraintFailure))
+        int[] requiredSegments = SurfaceConstraintEdgeResolver.ResolveEach(
+            vertices, faces, effectiveConstraints, numericalTolerance, out bool[] resolved);
+        int partlyGone = resolved.Count(kept => !kept);
+        if (partlyGone > 0)
         {
-            build.Diagnostics.Add($"{modifier.Label}: {constraintFailure} Incoming mesh kept.");
-            return mesh;
+            build.Diagnostics.Add(
+                $"{modifier.Label}: {partlyGone:N0} breakline(s) no longer lie fully on the terrain, usually because " +
+                "another card, such as Smooth, moved or cut them. Only the parts still on it are kept as edges.");
         }
 
         SurfaceSimplifier.Options simplifyOptions;
@@ -147,16 +149,6 @@ internal static class SimplifyStage
         return true;
     }
 
-    internal static bool TryResolveSimplifyConstraintEdges(
-        double[] vertices,
-        int[] faces,
-        IReadOnlyList<ConstraintPolyline> constraints,
-        double tolerance,
-        out int[] requiredSegments,
-        out string? failure) =>
-        SurfaceConstraintEdgeResolver.TryResolve(
-            vertices, faces, constraints, tolerance, out requiredSegments, out failure);
-
     private static ulong ComputeSimplifyStageFingerprint(
         TerrainBuildSnapshot snapshot,
         TerrainDefinition terrain,
@@ -165,7 +157,7 @@ internal static class SimplifyStage
         IReadOnlyList<ConstraintPolyline> effectiveConstraints)
     {
         var builder = new FingerprintBuilder();
-        builder.Add("SurfaceSimplifierV1");
+        builder.Add("SurfaceSimplifierV2");
         builder.Add(TerrainBuildService.ComputeModifierStageFingerprint(snapshot, terrain, modifier, upstreamFingerprint));
         builder.Add(TerrainBuildService.ComputeConstraintsFingerprint(effectiveConstraints));
         return builder.ToUInt64();

@@ -45,6 +45,7 @@ The collapsed summary shows the active limit: `Max Deviation 0.05`, `At most 50,
 
 ## Tips and limitations
 
+- If a card such as Smooth has moved or cut a breakline before Simplify, only the parts of it still on the terrain are kept as edges. **Status** says how many breaklines this affects.
 - Later modifiers may change the surface, so the deviation holds against the terrain *immediately before* Simplify, not the final one.
 - Earthworks can report a small volume difference, because Simplify does not conserve volume.
 - Place Simplify above the grading cards you want to lighten: their breaklines and graded edges are kept, but Simplify does not remember grading cards that sit above it.
