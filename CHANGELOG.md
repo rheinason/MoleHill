@@ -9,9 +9,14 @@ beta prereleases. Earlier versions are recorded only in the git history.
 - **Simplify** picks its points far better. For the same **Max Deviation** it keeps a fraction of the vertices it
   did (rolling terrain at 0.05 m: 3,400 instead of 20,800), and **Vertices** and **Keep %** land much closer to the
   original surface. It is also several times faster on large terrains.
+- Pads, paths and breaklines shade with crisp edges, however large the triangles beside them are. The terrain is
+  unwelded along those lines where it folds by 10° or more, in the preview, in renders and in the baked mesh.
+  A display mode that shows unwelded edges draws them as lines on the baked mesh; turn mesh edges off there to
+  hide them. Natural ground stays smooth.
 
 **Fixed**
 - **Simplify** gave up on terrain with crisp edges, such as a pad with batters, and left it unchanged.
+- **Simplify** below **Grade Path** could refuse the terrain ("XY domains differ").
 - **Simplify** refused the whole terrain when another card, such as Smooth, had moved one breakline. It now keeps the parts
   of that breakline still on the terrain, and says so in **Status**.
 - **Simplify** after **Remesh** refused to simplify ("changed the terrain boundary or introduced a crack", "did

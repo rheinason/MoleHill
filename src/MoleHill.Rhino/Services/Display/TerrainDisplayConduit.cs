@@ -261,7 +261,7 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
             // per vertex smears the wall's near-vertical normal across the flat ground beside it.
             // See TerrainPresentationMesh. The display state keeps the welded mesh, which analysis
             // preview, sculpt and the case exporter all pair with arrays extracted from it.
-            Mesh? shaded = TerrainPresentationMesh.CreateForDisplay(displayState.PreviewTerrainMesh);
+            Mesh? shaded = TerrainPresentationMesh.CreateForDisplay(displayState.PreviewTerrainMesh, displayState, doc.ModelAbsoluteTolerance);
             Mesh drawn = shaded ?? displayState.PreviewTerrainMesh;
             string terrainLayerPath = LayerRoleService.GetTable(doc, terrain).Path(LayerRole.Terrain);
             if (!TryDrawSurfaceImage(e, doc, terrain, drawn, terrainLayerPath))

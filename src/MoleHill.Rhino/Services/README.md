@@ -38,8 +38,9 @@ out of the document; all accepted replacements form one command Undo, with rollb
 
 ## Build pipeline
 - Isotropic Remesh embeds the card's own constraints before refinement; insertion failure skips remeshing.
-- `TerrainPresentationMesh` provides a wall-seam shading copy for preview, RDK rendering and bake while
+- `TerrainPresentationMesh` provides a shading copy, split along wall seams and designed creases, for preview, RDK rendering and bake while
   leaving computational topology welded. Wall classification uses `abs(normal.Z) <= cos(70°)`.
+  Hard constraints crease where they fold 10° or more; contours and undesigned folds stay smooth.
   Weak-key caching retains one copy per source; sculpt's `InvalidatePreviewBounds` invalidates stale copies.
   Seams are split on flat arrays by Core's `ShadingSeamSplitter`; `UnweldEdge` is the fallback.
 - `RhinoGeometryConversions.BuildMesh` writes vertex (float and double) and face arrays through

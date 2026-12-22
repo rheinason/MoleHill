@@ -371,11 +371,13 @@ public static class SurfaceDeviationEvaluator
     /// </summary>
     private static int ClipTriangle(Point2 a, Point2 b, Point2 c, Point2 q0, Point2 q1, Point2 q2, Span<Point2> output)
     {
+        double orientation = Math.Sign(Cross(q0, q1, q2));
+        if (orientation == 0.0)
+            return 0; // A sliver whose area rounds to zero covers nothing; every point would pass its edges.
         Span<Point2> first = stackalloc Point2[8];
         Span<Point2> second = stackalloc Point2[8];
         first[0] = a; first[1] = b; first[2] = c;
         int count = 3;
-        double orientation = Math.Sign(Cross(q0, q1, q2));
         count = ClipAgainstEdge(first, count, second, q0, q1, orientation);
         count = ClipAgainstEdge(second, count, first, q1, q2, orientation);
         count = ClipAgainstEdge(first, count, second, q2, q0, orientation);

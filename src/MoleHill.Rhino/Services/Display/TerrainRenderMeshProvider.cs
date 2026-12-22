@@ -145,7 +145,7 @@ public sealed class TerrainRenderMeshProvider : RenderMeshProvider
             return;
 
         Mesh? mesh = displayState.PreviewTerrainMesh ?? displayState.TerrainMesh;
-        mesh = TerrainPresentationMesh.CreateForDisplay(mesh);
+        mesh = TerrainPresentationMesh.CreateForDisplay(mesh, displayState, doc.ModelAbsoluteTolerance);
         if (mesh == null || mesh.Faces.Count == 0)
             return;
 

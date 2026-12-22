@@ -1,4 +1,4 @@
-﻿using MoleHill.Core.Engine;
+using MoleHill.Core.Engine;
 using Xunit;
 
 namespace MoleHill.Core.Tests;
@@ -96,6 +96,39 @@ public class ShadingSeamSplitterTests
         Assert.Equal(ex / el, split!.Normals[0], 4);
         Assert.Equal(ey / el, split.Normals[1], 4);
         Assert.Equal(ez / el, split.Normals[2], 4);
+    }
+
+    /// <summary>A flat top meeting a 20° batter along x = 1 is a crease only where a designed line runs along it.</summary>
+    [Theory]
+    [InlineData(1.0, true)]
+    [InlineData(1.5, false)]
+    public void Split_BatterEdge_SplitsOnlyAlongADesignedLine(double lineX, bool expected)
+    {
+        double drop = Math.Tan(20.0 * Math.PI / 180.0);
+        double[] v = { 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 2, 0, -drop, 2, 1, -drop };
+        int[] f = { 0, 2, 3, 0, 3, 1, 2, 4, 5, 2, 5, 3 };
+        DesignLineIndex? lines = DesignLineIndex.Create(
+            [new ConstraintPolyline([lineX, -1, 9, lineX, 0.4, 9, lineX, 2, 9], 3, IsClosed: false)], 0.001);
+
+        ShadingSeamSplitter.Result? split = ShadingSeamSplitter.Split(v, 6, f, 4, UpNormals(6), 70, 70, lines, 10);
+
+        Assert.Equal(expected, split != null);
+        if (split == null)
+            return;
+        Assert.Equal(1, split.SeamEdgeCount);
+        AssertGroundCornersUp(split, new[] { 0, 1 });
+        for (int k = 6; k < 12; k++)
+            Assert.True(split.Normals[(split.Faces[k] * 3) + 2] < 0.95f || split.Faces[k] is 4 or 5);
+    }
+
+    [Fact]
+    public void Split_GentleFoldAlongADesignedLine_StaysSmooth()
+    {
+        double[] v = { 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 2, 0, -0.1, 2, 1, -0.1 };
+        int[] f = { 0, 2, 3, 0, 3, 1, 2, 4, 5, 2, 5, 3 };
+        DesignLineIndex? lines = DesignLineIndex.Create([new ConstraintPolyline([1, 0, 0, 1, 1, 0], 2, IsClosed: false)], 0.001);
+
+        Assert.Null(ShadingSeamSplitter.Split(v, 6, f, 4, UpNormals(6), 70, 70, lines, 10));
     }
 
     private static void AssertGroundCornersUp(ShadingSeamSplitter.Result split, int[] groundFaces)

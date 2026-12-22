@@ -112,6 +112,25 @@ public class SurfaceDeviationEvaluatorTests
         Assert.InRange(result.ReferenceArea, 0.018, 0.019);
     }
 
+    /// <summary>
+    /// Candidate face 1 is a sliver on the diagonal: the exact predicate gives it an area, but the plain
+    /// determinant rounds to zero. The clipper must not then take every reference point as inside it.
+    /// </summary>
+    [Fact]
+    public void Evaluate_CandidateSliverWhoseAreaRoundsToZero_KeepsEqualDomain()
+    {
+        double[] vertices = { 100.1, 100.3, 0, 102.7, 100.3, 0, 102.7, 103.9, 0, 100.1, 103.9, 0, 100.9814, 101.5204, 0 };
+        int[] reference = { 0, 1, 2, 0, 2, 3 };
+        int[] candidate = { 0, 1, 2, 0, 2, 4, 0, 4, 3, 4, 2, 3 };
+
+        SurfaceDeviationEvaluator.Result result = SurfaceDeviationEvaluator.Evaluate(vertices, reference, vertices, candidate);
+
+        Assert.True(result.IsValid, result.FailureReason);
+        Assert.True(result.HasEqualDomain, result.FailureReason);
+        Assert.Equal(2.6 * 3.6, result.OverlapArea, 8);
+        Assert.Equal(0.0, result.MaximumDeviation, 10);
+    }
+
     [Fact]
     public void Evaluate_Cancelled_ThrowsWithoutReturningPartialResult()
     {

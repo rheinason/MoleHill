@@ -508,7 +508,10 @@ cost more than the mesh size.
 
 `TerrainPresentationMesh` splits wall shading seams on a presentation copy for the conduit, RDK render
 provider and bake. The computational mesh stays welded. Walls are faces at least 70° from horizontal
-(`abs(normal.Z) <= cos(70°)`). The seams are found and split on flat arrays by Core's
+(`abs(normal.Z) <= cos(70°)`). A fold of 10° or more is also a seam where the edge runs along one of the
+display state's `HardConstraints` (breaklines, pad and path edges), matched in plan by Core's
+`DesignLineIndex`; contours (`ElevationConstraints`) never crease. Angle alone is not used: rough natural
+ground folds as sharply as a batter, and unwelding it facets it. The seams are found and split on flat arrays by Core's
 `ShadingSeamSplitter`; Rhino's `UnweldEdge` remains only as the fallback for a mesh with quads or without
 vertex normals. Copies are cached per source mesh with weak keys; sculpt invalidates them
 through `TerrainDisplayState.InvalidatePreviewBounds` when it edits a preview in place.

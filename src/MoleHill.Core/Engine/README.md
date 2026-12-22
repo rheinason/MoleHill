@@ -28,6 +28,7 @@ Key files:
   type, nothing over 8M elements kept) and return it after parallel workers finish. A weakly held pool
   emptied at every full collection, and the large-object allocations that replaced it waited on background
   collections (architecture.md, "Why strongly held").
+- `DesignLineIndex.cs` - answers whether a mesh edge runs along a designed line in plan, for the splitter below.
 - `ShadingSeamSplitter.cs` - finds wall shading seams (wall face against non-wall, or a sharp mitre
   between walls) on flat arrays and gives each side of a seam vertex its own copy and normal (the
   unweighted mean of its unit face normals, as Rhino computes one). Used by the Rhino host's

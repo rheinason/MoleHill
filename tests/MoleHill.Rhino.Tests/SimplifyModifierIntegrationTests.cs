@@ -214,6 +214,40 @@ public sealed class SimplifyModifierIntegrationTests
         Assert.True(log.Contains("1 breakline(s) no longer lie fully on the terrain", StringComparison.Ordinal), log);
     }
 
+    /// <summary>Grade Path keeps planning lines that are not mesh edges; they must neither block Simplify nor be reported.</summary>
+    [RhinoNativeFact]
+    public void Build_GradePathThenSimplify_ReducesWithoutReportingBreaklines()
+    {
+        var triangulate = new TriangulateModifierDefinition { PeelBoundaryTriangles = false };
+        var gradePath = new GradePathModifierDefinition { Width = 8.0, SlopeAngle = 25.0, MaxDistance = 30.0 };
+        var simplify = new SimplifyModifierDefinition { MaximumDeviation = 0.05 };
+        var snapshot = new TerrainBuildSnapshot
+        {
+            Terrain = new TerrainDefinition { GlobalTolerance = 0.001, Modifiers = [triangulate, gradePath, simplify] },
+            ModelAbsoluteTolerance = 0.001,
+            ModelUnitSystem = UnitSystem.Meters
+        };
+
+        var points = new List<Point3d>();
+        for (int y = 0; y <= 40; y++)
+        for (int x = 0; x <= 40; x++)
+            points.Add(new Point3d(x * 4.0, y * 4.0, (3.0 * Math.Sin(x * 0.12)) + (2.0 * Math.Cos(y * 0.1))));
+        Guid surveyId = Guid.NewGuid();
+        triangulate.Points.ObjectIds.Add(surveyId);
+        AddSource(snapshot, triangulate.Points, surveyId, new PointCloud(points), 12345);
+        Curve road = Curve.CreateInterpolatedCurve(
+            [new Point3d(10, 20, 6), new Point3d(60, 60, 7), new Point3d(90, 120, 6), new Point3d(150, 140, 3)], 3);
+        Guid roadId = Guid.NewGuid();
+        gradePath.Paths.ObjectIds.Add(roadId);
+        AddSource(snapshot, gradePath.Paths, roadId, road, 777);
+
+        TerrainBuildResult result = new TerrainBuildService().Build(snapshot, new TerrainRuntimeCache(), TerrainBuildMode.Final);
+
+        string log = string.Join(" | ", result.Diagnostics);
+        Assert.True(log.Contains("termination ToleranceSatisfied", StringComparison.Ordinal), log);
+        Assert.False(log.Contains("no longer lie fully", StringComparison.Ordinal), log);
+    }
+
     private static void CreateFixture(
         SimplifyModifierDefinition simplify,
         out TerrainBuildSnapshot snapshot,

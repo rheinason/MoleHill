@@ -49,7 +49,10 @@ internal static class SimplifyStage
             TerrainBuildService.CombineConstraints(build.PersistentHardConstraints, build.PersistentElevationConstraints);
         int[] requiredSegments = SurfaceConstraintEdgeResolver.ResolveEach(
             vertices, faces, effectiveConstraints, numericalTolerance, out bool[] resolved);
-        int partlyGone = resolved.Count(kept => !kept);
+        // The hard ones come first: drawn breaklines and graded edges. The rest are contours and the working
+        // lines Grade Path plans with, many of which never were mesh edges, so they are not worth a message.
+        int breaklineCount = TerrainBuildService.CombineConstraints(build.PersistentHardConstraints, Array.Empty<ConstraintPolyline>()).Count;
+        int partlyGone = resolved.Take(breaklineCount).Count(kept => !kept);
         if (partlyGone > 0)
         {
             build.Diagnostics.Add(
