@@ -65,6 +65,10 @@ public static class ScanGround
         /// </summary>
         public double PartDrop { get; init; } = 1.5;
 
+        /// <summary>One metre in model units: decide object and ground by <see cref="ScanGroundCut"/>. Zero keeps the edge-share rule,
+        /// as the command does: the cut also takes gardens held up by walls, and with them the walls.</summary>
+        public double CutMetre { get; init; }
+
         /// <summary>How far each object grows before the ground is filled under it.</summary>
         public required double Margin { get; init; }
 
@@ -177,6 +181,12 @@ public static class ScanGround
             objects[node] = labels[node] >= 0 && isObject[labels[node]];
         if (options.PartDrop > 0)
             objectCount += StandingParts(top, covered, labels, isObject, objects, columns, rows, minimumNodes, options);
+        if (options.CutMetre > 0)
+        {
+            objects = ScanGroundCut.Objects(top, columns, rows, cell, new ScanGroundCut.Settings { Metre = options.CutMetre }, options.CancellationToken);
+            GridMorphology.Label(objects, columns, rows, out List<int> cutSizes, out _);
+            (objectCount, stepCount) = (cutSizes.Count(size => size >= Math.Max(1, minimumNodes)), 0);
+        }
         int marginNodes = Math.Max(0, (int)Math.Round(options.Margin / cell));
         objects = GridMorphology.DilateMask(objects, columns, rows, marginNodes);
 

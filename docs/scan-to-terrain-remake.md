@@ -57,7 +57,10 @@ where "good" is at least 90% of the roof within 0.3 m:
 | Vardalag | 55 of 91 | 80 of 89 | 36 | 9 | 44 |
 
 The buildings to check are mostly trees, banks and the blurred edge of the scan. The roof-against-tree score was
-fitted on Vardalag and checked on Grønalid. Still open: a building the ground filter takes for terrain (the school
+fitted on Vardalag and checked on Grønalid. The ground step is being replaced: it judges each raised region whole, and a roof joined to a hill by a blurred
+wall goes back to the ground with it. On made-up sites with exact answers (`tools/MoleHill.ScanTruth`) it takes 56% of
+building area for ground. A minimum cut over the surface takes 12% and finds the school, but also takes gardens held up
+by walls; next, each cut piece is classified before the ground is filled. Still open: a building the ground filter takes for terrain (the school
 in Vardalag) is not found, and courtyard roofs remain approximate.
 
 1. **Find walls and roofs from the scan alone.** Keep steep faces from the original mesh before flattening the surface or filtering for roofs. Look for straight runs at multiple angles and check whether the same line persists at different heights above local ground. For clouds, check the original points where sampling permits. Take sections perpendicular to each run, then look for corners where the higher sides face the same interior. Use these groups alongside connected roof planes, eaves, ridges and gaps to propose separate buildings before testing roof fit. Two neighbours may share an orientation. A valley between connected wings may belong to one building. Keep a roof-only route for occluded walls and roofs flush with uphill terrain.

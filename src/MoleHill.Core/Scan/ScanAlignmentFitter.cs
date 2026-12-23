@@ -186,7 +186,8 @@ internal static partial class ScanAlignmentFitter
                 double t = i / (double)steps; var p = plan.At(t);
                 if (heightAt(p.X, p.Y) is double z && double.IsFinite(z)) sampled.Add((t, z));
             }
-            if (sampled.Count >= 2) profile = sampled.ToArray();
+            // The ends are joins: a neighbouring line keeps their traced heights, and beside a step the terrain's differ.
+            profile = sampled.Where(p => p.T > 0 && p.T < 1).Prepend((0, raw[first * 3 + 2])).Append((1, raw[last * 3 + 2])).ToArray();
         }
         else
         {

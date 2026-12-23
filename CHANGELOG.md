@@ -12,6 +12,7 @@ beta prereleases. Earlier versions are recorded only in the git history.
 - Roofs are drawn from fewer, straighter lines, and low hip roofs are no longer drawn as gables.
 - Buildings the scan does not show clearly are yellow in the preview and are kept on their own layer,
   `Context::Buildings to check`.
+- Area outlines with an arc ending beside a step no longer stop the command with an error.
 
 ## 1.9.0-beta — 2026-12-21
 

@@ -17,9 +17,11 @@ public sealed class Score
         FalseCertain += other.FalseCertain; FalseReview += other.FalseReview; GroundError.AddRange(other.GroundError);
     }
 
+    public static bool Cut { get; set; }
+
     public static ScanGround.Options GroundOptions => new()
     {
-        SmallestObject = 2, LargestObject = 48, InitialThreshold = .3, MaximumThreshold = 4, Margin = .5, MinimumObjectArea = 20,
+        SmallestObject = 2, LargestObject = 48, InitialThreshold = .3, MaximumThreshold = 4, Margin = .5, MinimumObjectArea = 20, CutMetre = Cut ? 1 : 0,
     };
 
     public static Score Measure(TruthSite site)

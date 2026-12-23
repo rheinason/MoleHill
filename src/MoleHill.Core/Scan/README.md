@@ -12,6 +12,10 @@ An empty selection returns the unchanged mesh. The constrained rebuild retains b
 can triangulate the inside of exclusions. Test face centres against the original footprint and
 verify the loop count before handing off. No contour recovery or building analysis is required.
 
+`ScanGroundCut` (`ScanGround.Options.CutMetre`, off) parts objects from ground as one minimum cut instead of judging
+each raised region by its edge. It finds roofs the edge rule returns to the ground, but on Vardalag traced walls fell
+from 1,037 to 404 m, so its pieces need classifying before the command can use it. See `tools/MoleHill.ScanTruth`.
+
 `ScanBuildings` extracts building context without changing the terrain reference or fixed breaklines.
 With `FindRoofs` (what `mhScanToTerrain` uses) candidates come from `ScanRoofMask`: raised, locally planar cells
 that are not foliage, with painted and turf roofs, uphill eaves and sheds handled separately. `.Finder.cs` parts
