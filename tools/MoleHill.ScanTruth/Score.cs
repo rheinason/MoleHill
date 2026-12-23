@@ -1,0 +1,148 @@
+using MoleHill.Core.Scan;
+
+namespace MoleHill.ScanTruth;
+
+/// <summary>What a method got right on one site, in cells, metres and buildings.</summary>
+public sealed class Score
+{
+    public long BuildingCells, BuildingAsGround, GroundCells, GroundAsObject, PlantCells, PlantAsGround;
+    public int Buildings, Found, FoundCertain, FalseCertain, FalseReview;
+    public readonly List<double> GroundError = new();
+
+    public void Add(Score other)
+    {
+        BuildingCells += other.BuildingCells; BuildingAsGround += other.BuildingAsGround; GroundCells += other.GroundCells;
+        GroundAsObject += other.GroundAsObject; PlantCells += other.PlantCells; PlantAsGround += other.PlantAsGround;
+        Buildings += other.Buildings; Found += other.Found; FoundCertain += other.FoundCertain;
+        FalseCertain += other.FalseCertain; FalseReview += other.FalseReview; GroundError.AddRange(other.GroundError);
+    }
+
+    public static ScanGround.Options GroundOptions => new()
+    {
+        SmallestObject = 2, LargestObject = 48, InitialThreshold = .3, MaximumThreshold = 4, Margin = .5, MinimumObjectArea = 20,
+    };
+
+    public static Score Measure(TruthSite site)
+    {
+        ScanGrid grid = site.Surface;
+        ScanGround.Result ground = ScanGround.FromSurface(grid, GroundOptions);
+        ScanBuildings.Result buildings = ScanBuildings.Extract(site.Mesh(), ground, site.Colours, new ScanBuildings.Options
+        {
+            FindRoofs = true, MinimumArea = 20, MinimumHeight = 2, FootprintTolerance = .5, RoofTolerance = .3, MaximumRoofFaces = 12,
+        });
+        return Measure(site, ground, buildings);
+    }
+
+    public static Score Measure(TruthSite site, ScanGround.Result ground, ScanBuildings.Result buildings)
+    {
+        ScanGrid grid = site.Surface;
+        var score = new Score();
+        // Cells beside a change of class are nobody's fault: the raster puts them on either side.
+        var sure = new bool[grid.NodeCount];
+        int reach = Math.Max(1, (int)Math.Round(.5 / grid.CellSize));
+        for (int node = 0; node < sure.Length; node++)
+        {
+            int column = node % grid.Columns, row = node / grid.Columns;
+            sure[node] = column >= reach && row >= reach && column < grid.Columns - reach && row < grid.Rows - reach &&
+                new[] { -reach, reach, -reach * grid.Columns, reach * grid.Columns }.All(d => site.Classes[node + d] == site.Classes[node]);
+        }
+        for (int node = 0; node < sure.Length; node++)
+        {
+            if (site.Ground != null && ground.Domain[node] && node % 7 == 0)
+                score.GroundError.Add(Math.Abs(ground.Ground.Values[node] - site.Ground[node]));
+            if (!sure[node] || !ground.Domain[node])
+                continue;
+            switch (site.Classes[node])
+            {
+                case TruthClass.Building: score.BuildingCells++; if (ground.IsGround[node]) score.BuildingAsGround++; break;
+                case TruthClass.Ground: score.GroundCells++; if (!ground.IsGround[node]) score.GroundAsObject++; break;
+                case TruthClass.Vegetation: score.PlantCells++; if (ground.IsGround[node]) score.PlantAsGround++; break;
+            }
+        }
+
+        // A building is found when the outline and the true footprint overlap by half of their union.
+        int[] labels = Label(site.Classes, grid.Columns, grid.Rows, out List<int> sizes);
+        int smallest = (int)(20 / grid.NodeArea);
+        score.Buildings = sizes.Count(size => size >= smallest);
+        var found = new HashSet<int>();
+        foreach (ScanBuildings.Building building in buildings.Buildings)
+        {
+            var hits = new Dictionary<int, int>();
+            int inside = 0, unknown = 0;
+            foreach (int node in Covered(building, grid))
+            {
+                inside++;
+                if (site.Classes[node] == TruthClass.Unknown) unknown++;
+                if (labels[node] >= 0) hits[labels[node]] = hits.GetValueOrDefault(labels[node]) + 1;
+            }
+            int best = hits.Count == 0 ? -1 : hits.MaxBy(hit => hit.Value).Key;
+            bool matches = best >= 0 && hits[best] >= .5 * (inside - unknown + sizes[best] - hits[best]);
+            if (matches && found.Add(best) && sizes[best] >= smallest)
+            {
+                score.Found++;
+                if (!building.NeedsReview) score.FoundCertain++;
+            }
+            else if (!matches && hits.Values.Sum() + unknown < .5 * inside)
+            {
+                if (building.NeedsReview) score.FalseReview++; else score.FalseCertain++;
+            }
+        }
+        return score;
+    }
+
+    private static IEnumerable<int> Covered(ScanBuildings.Building building, ScanGrid grid)
+    {
+        double[] xs = building.Footprints.SelectMany(loop => loop.Where((_, i) => i % 3 == 0)).ToArray(), ys = building.Footprints.SelectMany(loop => loop.Where((_, i) => i % 3 == 1)).ToArray();
+        for (int row = Math.Max(0, (int)((ys.Min() - grid.OriginY) / grid.CellSize)); row < grid.Rows && grid.NodeY(row) <= ys.Max(); row++)
+            for (int column = Math.Max(0, (int)((xs.Min() - grid.OriginX) / grid.CellSize)); column < grid.Columns && grid.NodeX(column) <= xs.Max(); column++)
+            {
+                double x = grid.NodeX(column), y = grid.NodeY(row);
+                bool inside = false;
+                foreach (double[] loop in building.Footprints)
+                    for (int i = 0, j = loop.Length - 3; i < loop.Length; j = i, i += 3)
+                        if (loop[i + 1] > y != loop[j + 1] > y && x < (loop[j] - loop[i]) * (y - loop[i + 1]) / (loop[j + 1] - loop[i + 1]) + loop[i])
+                            inside = !inside;
+                if (inside)
+                    yield return row * grid.Columns + column;
+            }
+    }
+
+    private static int[] Label(TruthClass[] classes, int columns, int rows, out List<int> sizes)
+    {
+        var labels = new int[classes.Length];
+        Array.Fill(labels, -1);
+        sizes = new List<int>();
+        var queue = new Queue<int>();
+        for (int seed = 0; seed < classes.Length; seed++)
+        {
+            if (classes[seed] != TruthClass.Building || labels[seed] >= 0)
+                continue;
+            int label = sizes.Count, size = 0;
+            labels[seed] = label;
+            queue.Enqueue(seed);
+            while (queue.TryDequeue(out int node))
+            {
+                size++;
+                int column = node % columns;
+                foreach (int next in new[] { column > 0 ? node - 1 : -1, column + 1 < columns ? node + 1 : -1, node - columns, node + columns })
+                    if (next >= 0 && next < classes.Length && classes[next] == TruthClass.Building && labels[next] < 0)
+                    {
+                        labels[next] = label;
+                        queue.Enqueue(next);
+                    }
+            }
+            sizes.Add(size);
+        }
+        return labels;
+    }
+
+    public static string Header => $"{"",-22}{"bldg=ground",12}{"ground=obj",12}{"plant=ground",13}{"ground p95",12}{"found",9}{"certain",9}{"false",7}{"f.review",9}";
+
+    public string Row(string name)
+    {
+        GroundError.Sort();
+        string Share(long part, long whole) => whole == 0 ? "-" : (100.0 * part / whole).ToString("F1") + "%";
+        return $"{name,-22}{Share(BuildingAsGround, BuildingCells),12}{Share(GroundAsObject, GroundCells),12}{Share(PlantAsGround, PlantCells),13}" +
+            $"{(GroundError.Count == 0 ? "-" : GroundError[(int)(GroundError.Count * .95)].ToString("F2") + " m"),12}{$"{Found}/{Buildings}",9}{FoundCertain,9}{FalseCertain,7}{FalseReview,9}";
+    }
+}

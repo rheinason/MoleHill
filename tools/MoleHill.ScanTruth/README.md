@@ -1,0 +1,13 @@
+# Scan truth
+
+Scores the scan ground and building steps on made-up sites whose answers are known exactly: houses dug into slopes,
+walls the camera missed, terraces, banks, turf roofs, trees. Each family draws sizes, slopes and defects from a seed.
+
+```bash
+dotnet run --project tools/MoleHill.ScanTruth -c Release -- --seeds=12 [--first=0] [--dump=folder]
+```
+
+Work on a method with seeds below 1000. Judge a finished one with `--first=1000`, and do not tune on what that shows.
+Columns: building area taken for ground, ground taken for an object, vegetation taken for ground, 95th percentile
+ground error, buildings found (half overlap), found without a review mark, and false buildings certain / for review.
+The sites are simple and clean, so a good score here is necessary, never sufficient: real scans decide.
