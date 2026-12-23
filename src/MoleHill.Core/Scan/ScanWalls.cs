@@ -46,7 +46,7 @@ public static class ScanWalls
     public static IReadOnlyList<Wall> Trace(ScanGrid ground, Options options, IndexedTriMesh? contouringMesh = null) =>
         Trace(ground, options, contouringMesh, null);
 
-    private static IReadOnlyList<Wall> Trace(ScanGrid ground, Options options, IndexedTriMesh? contouringMesh, bool[]? observed)
+    internal static IReadOnlyList<Wall> Trace(ScanGrid ground, Options options, IndexedTriMesh? contouringMesh, bool[]? observed)
     {
         ArgumentNullException.ThrowIfNull(ground);
         ArgumentNullException.ThrowIfNull(options);

@@ -14,7 +14,9 @@ namespace MoleHill.Core.Scan;
 /// </summary>
 public static class ScanGroundMesher
 {
-    public static IndexedTriMesh Mesh(ScanGrid ground, double spacing)
+    public static IndexedTriMesh Mesh(ScanGrid ground, double spacing) => Mesh(ground, spacing, null);
+
+    internal static IndexedTriMesh Mesh(ScanGrid ground, double spacing, bool[]? blocked)
     {
         ArgumentNullException.ThrowIfNull(ground);
         if (!(spacing > 0.0) || !double.IsFinite(spacing))
@@ -84,6 +86,16 @@ public static class ScanGroundMesher
             }
         }
 
+        // A small exclusion between coarse vertices must still cut a hole.
+        if (blocked != null && factor > 1)
+        {
+            for (int i = 0; i < blocked.Length; i++)
+            {
+                if (!blocked[i]) continue;
+                int x = i % ground.Columns / factor, y = i / ground.Columns / factor;
+                if (x < cellColumns && y < cellRows) cells[y * cellColumns + x] = false;
+            }
+        }
         cells = SimplyBordered(cells, cellColumns, cellRows);
         return Triangulate(heights, cells, columns, cellColumns, cellRows, ground.OriginX, ground.OriginY, ground.CellSize * factor);
     }

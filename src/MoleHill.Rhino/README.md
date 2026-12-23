@@ -46,14 +46,18 @@ Supports NURBS curves, polylines and lines; convert other curve types to NURBS f
 
 ## Folders
 
-`mhScanToTerrain` takes a Z-up photogrammetry mesh or Rhino point cloud. One floating panel holds
-outputs, preview and terrain accuracy, with detailed controls collapsed under Advanced; it recomputes
-asynchronously as settings change; Stop ends a run without closing the panel, and for a terrain of
-100,000 vertices or more `mhTerrainToCurves` waits for Recompute after a change. Enter keeps
-a ready preview, Esc/Cancel discards it. Keep validates native building solids before adding ordinary
-editable curves, spots and context Breps under a fresh `Scan {source}` layer root, in one group and one
+`mhScanToTerrain` takes a Z-up photogrammetry mesh or Rhino point cloud. Ground review starts
+automatically. Compare sections, crop, exclude, restore or remove regions and optionally insert
+selected wall rails. Create terrain makes the reviewed mesh a hidden Exact TIN source by ID.
+Export curves opens separate extraction settings on the original scan. Run starts extraction.
+Stop ends a run without closing the panel. Keep validates native building solids before adding
+editable curves, spots and context Breps under a fresh `MoleHill {source}` layer root, in one group and one
 command Undo. Ground mesh output is an opt-in check. Length/area defaults and accepted settings stay
 physical across model-unit changes; ground slope accepts the user's slope units.
+
+In **Export curves…**, **Building context** checks the scan for walls and separate roofs. Under
+**Advanced → Buildings**, **Footprint hints** optionally reads a layer of closed polylines.
+It starts on **Scan only** for every command. The outlines supply XY evidence only.
 
 The inferred ground excludes raised objects and harmonically fills beneath them. Walls contribute
 measured top/toe breaklines with supported straight/arc plans and separately fitted heights. Short

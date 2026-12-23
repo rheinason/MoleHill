@@ -34,7 +34,7 @@ Console.WriteLine($"Parsed {vertices.Count / 3} vertices, {faces.Count / 3} tria
 var mesh = IndexedTriMesh.FromArrays(vertices.ToArray(), faces.ToArray());
 using var bitmap = new BinaryReader(File.OpenRead(args[1]));
 int w = bitmap.ReadInt32(), h = bitmap.ReadInt32(); var colours = new ScanColourSource(new ScanTexture(w, h, bitmap.ReadBytes(w * h * 3)), uv.ToArray());
-var result = ScanTerrainPipeline.Build(mesh, colours, new()
+var options = new ScanTerrainPipeline.Options
 {
     Ground = new() { SmallestObject = 2, LargestObject = 48, InitialThreshold = .3, MaximumThreshold = 4, Margin = .5, MinimumObjectArea = 20, PartDrop = partDrop, RaisedPerimeterShare = raisedShare, SmoothRaisedPerimeterShare = smoothShare },
     GroundSpacing = 1,
@@ -46,13 +46,39 @@ var result = ScanTerrainPipeline.Build(mesh, colours, new()
     NoiseFeatureSize = .5,
     NoiseHeightAllowance = .1,
     RoughGroundHeight = .2,
-    StandingObjectWidth = 3,
+    StandingObjectWidth = args.Contains("--review-ground") && !args.Contains("--lower-small-objects") ? 0 : 3,
     StandingObjectHeight = .4,
     StandingObjectMaximumHeight = 2.5,
     // The native command's defaults: 20 m2, 2 m, roof tolerance 0.3 m, 2 m roof detail, 12 roof faces.
     Buildings = withBuildings ? new() { MinimumArea = 20, MinimumHeight = 2, FootprintTolerance = .5, RoofTolerance = .3, MinimumRoofDetail = 2, MaximumRoofFaces = roofFaces, MinimumPlanarShare = planar, MinimumTurfPlanarShare = turfPlanar } : null,
     ReportProgress = stage => Console.WriteLine($"{timer.Elapsed.TotalSeconds:F1}s {stage}")
-});
+};
+if (args.Contains("--review-ground"))
+{
+    var review = ScanGroundReview.Capture(mesh, colours, null, options);
+    var direct = review.Build([], options.GroundSpacing, options.Walls);
+    var groundMesh = direct.Mesh;
+    if (groundMesh.IsEmpty || groundMesh.Vertices.Any(v => !double.IsFinite(v)))
+        throw new InvalidDataException("Invalid direct terrain.");
+    int[] selection = direct.Walls.Count == 0 ? [] : [0];
+    var withRail = direct.WithWalls(selection, options.PlanTolerance);
+    if (withRail.IsEmpty || withRail.Vertices.Any(v => !double.IsFinite(v)))
+        throw new InvalidDataException("Invalid reviewed terrain.");
+    Console.WriteLine($"Direct: {groundMesh.VertexCount} vertices, {groundMesh.FaceCount} faces, " +
+        $"{direct.FilledNodes}/{direct.DomainNodes} inferred, {direct.Walls.Count} wall pairs, " +
+        $"{withRail.FaceCount} faces with {selection.Length} pair selected.");
+    File.WriteAllText(Path.Combine(folder, "review.json"), JsonSerializer.Serialize(new
+    {
+        groundMesh.VertexCount, groundMesh.FaceCount, direct.DomainNodes, direct.FilledNodes,
+        direct.Ground.Columns, direct.Ground.Rows, direct.Ground.OriginX, direct.Ground.OriginY, direct.Ground.CellSize,
+        Walls = direct.Walls.Select(wall => new { wall.Length, wall.MeanHeight, wall.Top, wall.Toe })
+    }));
+    using var output = new BinaryWriter(File.Create(Path.Combine(folder, "review.bin")));
+    foreach (double z in direct.Ground.Values) output.Write((float)z);
+    foreach (bool inferred in direct.Inferred) output.Write(inferred);
+    return;
+}
+var result = ScanTerrainPipeline.Build(mesh, colours, options);
 var grid = result.Ground.Ground;
 object Curve(ScanCurveGeometry c) => new { c.ControlPointCount, c.PointsXyz, c.PlanTolerance, c.VerticalTolerance, c.ObservedShare, c.InferredIntervals, Pieces = c.Pieces.Select(p => new { p.Degree, p.Knots, p.ControlPoints, p.Weights }) };
 File.WriteAllText(Path.Combine(folder, "terrain.json"), JsonSerializer.Serialize(new
@@ -88,7 +114,7 @@ if (result.Buildings is ScanBuildings.Result buildings)
         b.RoofSampleCoverage, b.RoofPlaneCount, Faces = b.PlanarFaces.Count, RoofFacets = b.PlanarFaces.Count(face => face.Loops.Sum(loop =>
             Enumerable.Range(0, loop.Length / 3).Sum(k => loop[k * 3] * loop[(k * 3 + 4) % loop.Length] - loop[(k * 3 + 3) % loop.Length] * loop[k * 3 + 1])) > 1e-6), b.FootprintArea, b.GroundHeight, b.EaveHeight, b.RidgeHeight,
         CentreX = b.Footprints[0].Where((_, k) => k % 3 == 0).Average(), CentreY = b.Footprints[0].Where((_, k) => k % 3 == 1).Average(),
-        b.Diagnostic
+        b.HasFacadeSupport, b.HasFootprintHint, b.Separated, b.Footprints, b.Diagnostic
     }), new JsonSerializerOptions { WriteIndented = true }));
     using (var writer = new BinaryWriter(File.Create(Path.Combine(folder, "surface.bin"))))
     {

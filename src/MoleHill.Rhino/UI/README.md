@@ -28,10 +28,14 @@ Layer source popovers use a native `GridView` for available layers. Filtering re
 keyboard navigation only selects and scrolls the existing rows. Enter commits the selected layer and
 Escape closes the popup from either the search box or the grid.
 
+- `ScanGroundReviewPanel.cs` — the default modeless scan workflow. A section slider projects onto the
+  reviewed TIN. Custom messages dispatch native polygon picks and command outcomes. Ground rebuilds
+  reset wall selections. Preview toggles and section changes only redraw. Export curves leaves review.
 - `TerrainCurveExtractionPanel.cs` + `.Scan.cs` — the shared modeless, document-owned panel (the command waits in a
   command-line get, so views stay navigable) for
   `mhTerrainToCurves` and `mhScanToTerrain`. The root owns common recovery controls and lifecycle;
-  the optional Scan partial adds mesh/cloud preparation controls. All settings, output and preview toggles live in one scrollable surface, with fixed status
+  the optional Scan partial adds mesh/cloud preparation controls. Its footprint hint layer picker
+  defaults to Scan only and lists layers named Bygningar first. All settings, output and preview toggles live in one scrollable surface, with fixed status
   and Keep/Cancel buttons. Changes debounce and cancel older pure workers; generation checks discard
   stale results and Keep accepts only the current completed preview. Native viewport resources belong
   to `Services/Commands/TerrainCurveExtractionPreview`; the panel adds no document objects. Closing owns timer,

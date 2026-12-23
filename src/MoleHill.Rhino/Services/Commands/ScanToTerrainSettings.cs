@@ -14,6 +14,7 @@ internal sealed record ScanToTerrainSettings : TerrainCurveExtractionSettings
     public double MaximumThreshold { get; set; }
     public double ObjectMargin { get; set; }
     public bool AddGroundMesh { get; set; }
+    public bool LowerSmallObjects { get; set; } = true;
     public bool Walls { get; set; } = true;
     public double WallHeight { get; set; }
     public double WallLength { get; set; }
@@ -32,6 +33,9 @@ internal sealed record ScanToTerrainSettings : TerrainCurveExtractionSettings
     public double PavedTolerance { get; set; }
     public double RoadHeightTolerance { get; set; }
     public bool Buildings { get; set; } = true;
+    // Per-run only. Document layer IDs and captured outlines must never enter the command cache.
+    public Guid HintLayerId { get; set; }
+    public IReadOnlyList<double[]> FootprintHints { get; set; } = Array.Empty<double[]>();
     public double BuildingArea { get; set; }
     public double BuildingHeight { get; set; }
     public double RoofTolerance { get; set; }
@@ -51,6 +55,19 @@ internal sealed record ScanToTerrainSettings : TerrainCurveExtractionSettings
         (nameof(PavedTolerance), .5),
     };
     private static readonly string[] Toggles = { nameof(Walls), nameof(Surfaces), nameof(RoadEdges), nameof(Buildings), nameof(AddGroundMesh) };
+
+    // Extraction choices (including its output toggles) never drive direct ground review.
+    public static ScanToTerrainSettings ReviewDefaults(ModelUnitContext units)
+    {
+        var result = new ScanToTerrainSettings
+        {
+            Buildings = false, Surfaces = false, RoadEdges = false, LowerSmallObjects = false,
+            Tolerance = units.FromMeters(.25), PlanTolerance = units.FromMeters(.5)
+        };
+        foreach (var entry in Lengths)
+            typeof(ScanToTerrainSettings).GetProperty(entry.Name)!.SetValue(result, units.FromMeters(entry.Metres));
+        return result;
+    }
 
     public static ScanToTerrainSettings Load(ModelUnitContext units)
     {
@@ -106,7 +123,7 @@ internal sealed record ScanToTerrainSettings : TerrainCurveExtractionSettings
             NoiseFeatureSize = NoiseFeatureSize,
             NoiseHeightAllowance = Math.Min(Tolerance * .5, units.FromMeters(.1)),
             RoughGroundHeight = units.FromMeters(.2),
-            StandingObjectWidth = units.FromMeters(3),
+            StandingObjectWidth = LowerSmallObjects ? units.FromMeters(3) : 0,
             StandingObjectHeight = units.FromMeters(.4),
             StandingObjectMaximumHeight = units.FromMeters(2.5),
             GroundSpacing = GroundSpacing,
@@ -116,6 +133,7 @@ internal sealed record ScanToTerrainSettings : TerrainCurveExtractionSettings
             Buildings = Buildings ? new()
             {
                 MinimumArea = BuildingArea,
+                FootprintHints = FootprintHints,
                 MinimumHeight = BuildingHeight,
                 FootprintTolerance = PlanTolerance,
                 RoofTolerance = RoofTolerance,

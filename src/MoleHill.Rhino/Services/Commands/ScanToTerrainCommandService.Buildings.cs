@@ -9,6 +9,26 @@ namespace MoleHill.Rhino.Services;
 /// <summary>Converts validated Core shells before document mutation; writes building context and evidence.</summary>
 internal static partial class ScanToTerrainCommandService
 {
+    private static IReadOnlyList<double[]> ReadFootprintHints(RhinoDoc doc, Guid layerId)
+    {
+        var outlines = new List<double[]>();
+        Layer? layer = doc.Layers.FindId(layerId);
+        if (layer == null || layer.IsDeleted) return outlines;
+        foreach (RhinoObject obj in doc.Objects.FindByLayer(layer) ?? Array.Empty<RhinoObject>())
+        {
+            if (obj.Geometry is not Curve curve || !curve.TryGetPolyline(out Polyline loop) ||
+                !loop.IsClosed || loop.Count < 4) continue;
+            var xy = new double[(loop.Count - 1) * 2];
+            for (int i = 0; i < loop.Count - 1; i++)
+            {
+                xy[2 * i] = loop[i].X;
+                xy[2 * i + 1] = loop[i].Y;
+            }
+            outlines.Add(xy);
+        }
+        return outlines;
+    }
+
     private static List<Brep> BuildBuildingSolids(RhinoDoc doc, ScanBuildings.Result? buildings)
     {
         var result = new List<Brep>();
@@ -125,6 +145,9 @@ internal static partial class ScanToTerrainCommandService
             ScanBuildings.Building building = result.Buildings[i];
             ObjectAttributes attributes = onLayer(TerrainCurveExtractionStyle.Buildings, $"Building {building.RoofKind}");
             attributes.SetUserString("MoleHill.Scan.RoofKind", building.RoofKind.ToString());
+            attributes.SetUserString("MoleHill.Scan.FacadeSupport", building.HasFacadeSupport ? "Yes" : "No");
+            attributes.SetUserString("MoleHill.Scan.FootprintHint", building.HasFootprintHint ? "Yes" : "No");
+            attributes.SetUserString("MoleHill.Scan.Separated", building.Separated ? "Yes" : "No");
             attributes.SetUserString("MoleHill.Scan.RoofFallback", building.IsFallback ? "Yes" : "No");
             attributes.SetUserString("MoleHill.Scan.GroundHeight", Format(building.GroundHeight));
             attributes.SetUserString("MoleHill.Scan.EaveHeight", Format(building.EaveHeight));

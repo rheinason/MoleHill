@@ -11,6 +11,29 @@ genuine pointer gestures only — they are blind, focus-dependent, and cannot re
 
 ## 0. Pending live checks
 
+Building context, 2026-12-23. Disposable Rhino 8 PID 35404 loaded the Release RHP from this checkout
+(MVID `610d4f36-0eaf-404a-9866-847412a90368`). The metre fixture below plus a closed XY rectangle
+from (6, 7.5) to (15.5, 17) on Bygningar exercised Export curves, Advanced, Footprint hints and Keep.
+An Eto timer verified Scan only at index zero and Bygningar first, selected the layer, enabled Building
+context and ran the fit. One matched footprint produced one valid closed Brep with FacadeSupport
+and FootprintHint both Yes. A second run verified the picker reset. The panel bounds capture used
+software rendering only in that slot. The three full scan comparisons ran in Core.
+
+Scan ground review, 2026-12-22. In owned Rhino 8 slots, Release RHP
+`25d90133-3ca3-4279-98da-2b9811419f63` loaded by ID from this checkout. The
+[metre fixture](../guide/capture/scan-ground-review.csx) opened the actual command.
+An Eto timer enabled wall detection, accepted the single pair and pressed Create terrain.
+Preview kept just the original document object. The new hidden source and Triangulate
+both had 2,610 faces. Undo restored the original alone. Closing another review left the
+terrain and source intact. The bounds capture in PID 6356 required software rendering in
+the disposable WPF process. No plug-in or system rendering setting was changed.
+
+After the exclusion fix, PID 27052 loaded Core `46b7e93b-f855-4779-a617-e3401be01772`
+from the same Release directory. An injected exclusion from (5,5) to (10,10) plus one accepted
+wall gave 2,538 preview and source faces. A downward ray at (7,7) hit the input scan and missed
+the hidden mesh. Manual polygon gestures, reopening a saved document and a native full-site
+run remain unverified. The three full textured scans ran through Core, not Rhino.
+
 Scatter stress, 2026-11-07: `HostedScatterStressTests` exercised a three-level block containing
 80 nested mesh leaves (40,960 canopy faces) plus a Brep trunk on a 12,800-triangle terrain. Counts
 10,000 and 50,000 built and baked as block references; 200,000 built with capped point preview.

@@ -14,12 +14,19 @@ have face-corner texture coordinates. Polygon faces are triangulated as fans; po
 negative indices are supported. This diagnostic reader keeps degenerate faces; native Rhino import
 may cull them, so compare runs using the same reader.
 
-Options: `--no-recovery` exports geometry only; `--legacy-recovery` compares the legacy 300-contour
+Use `--review-ground` for the direct TIN workflow with wall detection on. It checks the plain mesh
+and the mesh with the first detected pair selected for nonempty geometry and finite coordinates.
+`review.json` records the plain counts, grid and available pairs. `review.bin` is the reviewed
+grid in row-major order as little-endian float32 heights followed by one inferred flag byte per node.
+Add `--lower-small-objects` to opt in to the extra cleanup. This route skips curve and context output.
+
+Extraction options: `--no-recovery` exports geometry only; `--legacy-recovery` compares the legacy 300-contour
 budget on the same prepared reference; `--inputs-per-ha=N` sets the input cap per hectare of measured ground (default 500, the command's), and
 `--max-inputs=N` replaces it with a fixed count.
 Landform lines are disabled, and buildings are off unless `--buildings` asks for them with the native
 command's defaults (`--roof-faces=N` changes the face budget, 0 lifts it). It then writes
-`buildings.json` (kind, roof error and face counts per building), `buildings.obj`, the planar faces a
+`buildings.json` (kind, roof error, face counts, XYZ footprint loops, facade support, hint match
+and separation per building), `buildings.obj`, the planar faces a
 host joins into each solid as `building-faces.json`, and the scan's top surface as `surface.bin` (the
 `ground.bin` header, then float32 heights) to compare roofs against. Every run also writes the prepared reference
 mesh contours are recovered from as `reference.obj`, its fixed breaklines as `fixed.json`, and the gap-fill mask

@@ -1,6 +1,6 @@
 # mhScanToTerrain
 
-Turns a drone or photogrammetry mesh, or a point cloud, into editable ground curves and building context: contours, spot heights, area outlines, walls, kerbs and buildings.
+Review the ground in a drone mesh or point cloud and create a MoleHill terrain. You can also export contours, spot heights, area outlines, walls, kerbs and buildings.
 
 !!! reference "Reference"
     Command
@@ -10,20 +10,45 @@ Turns a drone or photogrammetry mesh, or a point cloud, into editable ground cur
     :   **Scan to Terrain** (Geometry tab)
 
     Related panel
-    :   The output layers are the input layers a terrain of the same name reads; see [Triangulate](../modifiers/triangulate.md)
+    :   [Triangulate](../modifiers/triangulate.md) ‣ Additional Sources ‣ Exact TIN Mesh
 
-![The Scan to Terrain panel after a run on a drone scan, its status line reporting two buildings and the contours; the viewport previews the contours, a spot height and the buildings' context boxes.](../images/commands/scan-to-terrain-panel.webp){ .screenshot }
+![Ground review with a cross-section, correction tools and one accepted wall pair.](../images/commands/scan-ground-review.webp){ .screenshot }
 
 ## Usage
 
 1. At **Select a scan mesh or point cloud (Z up)**, pick the source. It must be Z-up.
-2. The **Scan to Terrain** panel opens while the scan is read in the background. The prompt reads **Scan to Terrain — set up the panel and Run; Enter keeps a ready preview, Esc cancels**.
-3. Set up the panel, then press **Run**. The views stay free to pan, zoom and rotate. **Stop** ends a run.
-4. When a preview is ready, press **Keep** (or ++enter++). **Cancel** or ++esc++ discards everything.
+2. Ground review starts automatically. Switch **Show scan** on to compare the source with the shaded ground. Orange dots mark samples of **Inferred ground**. Move the slider to run a section across the site. The orange profile follows the scan top and the blue one follows the preview mesh. The height range adapts to each section.
+3. Correct the ground where necessary. Optionally find and review wall pairs.
+4. Press **Create terrain** or ++enter++ when ready. **Cancel** or ++esc++ exits without adding objects.
 
-All settings are on the panel; the command line takes only `Run`, `Stop` and `Keep`.
+The new terrain reads a hidden copy of the reviewed mesh by object ID. The original scan stays in place. Subsequent changes to the scan do not rerun the review. Add your grading cards to the new terrain as usual. One Undo removes the terrain and its input mesh.
 
-## The panel
+## Correct ground
+
+Use a top view. Choose an action, draw at least three corners and press ++enter++ to close the region. Drawings are temporary. **Undo edit** removes the most recent region.
+
+| Action | Effect |
+|---|---|
+| **Crop** | Keep only the site inside the region. Repeated crops keep the overlap. |
+| **Exclude** | Cut out an area such as water. The opening stays empty. |
+| **Keep ground** | Restore the scan top where usable observations exist, for example a terrace. |
+| **Remove object** | Fill beneath a car or tree using surrounding ground. |
+
+The last keep or remove action wins where regions overlap. Neither overrides a supplied ground return or brings back excluded ground. Edits follow raster samples. Check the preview for small gaps and narrow connections. Only the largest connected ground mesh is kept.
+
+**Ground settings** contains **Raster cell (0 = automatic)**, **Ground spacing**, **Largest object width** and **Lower small standing objects**. The last option can also lower natural ledges and starts off. Press **Update** after changing a number. **Stop** interrupts preparation. Update runs ground review again and resets wall choices.
+
+## Walls
+
+Enable **Find wall pairs** after correcting the ground. Pick a pair from the list and use **Zoom**. The selected pair is yellow. Check against the source, especially around rock and water. **Use wall** inserts the two rails into the mesh. **Skip wall** removes their effect. All pairs start skipped. Changing the ground resets the choices.
+
+## Export curves
+
+**Export curves…** leaves the review and starts a separate extraction from the **original scan**. The review edits and wall choices do not carry over. Use this route when you want drawing objects and context instead of a terrain. Adjust settings and press **Run**. **Stop** ends a run. **Keep** or ++enter++ accepts a finished preview.
+
+![The curve extraction panel with contours and building context over a scan.](../images/commands/scan-to-terrain-panel.webp){ .screenshot }
+
+### Extraction settings
 
 Show source
 :   Draws the source behind the preview. On by default.
@@ -46,7 +71,11 @@ Ground
 :   **Raster cell (0 = automatic)**, **Ground spacing**, **Largest object width**, **Initial height allowance**, **Maximum height allowance**, **Object margin**, **Minimum noise feature (0 = off)** and **Ground slope allowance**. The slope accepts your preferred slope unit and typed alternatives such as `60%`, `1:3` or `14deg`.
 
 Buildings
-:   **Minimum footprint** (default 20 square metres), **Minimum height**, **Roof fitting tolerance**, **Minimum roof detail (0 = off)** and **Maximum roof faces** (12).
+:   Leave **Footprint hints** on **Scan only** to find houses from roof shapes, straight walls and height changes. If you have closed building polylines aligned with the scan, choose their layer here. Layers named **Bygningar** appear first. Turn on **Building context** and press **Run**. The status reports matched footprints when there are matches. The layer choice resets when you start the command again.
+
+    Hints can help separate neighbours under trees. Only the scan supplies heights. Check attached wings, roofs at the scan edge and red approximate roofs before pressing **Keep**. The building solids record whether walls or a footprint hint supported each result and whether it came from a split.
+
+    Adjust **Minimum footprint** (default 20 square metres), **Minimum height**, **Roof fitting tolerance**, **Minimum roof detail (0 = off)** and **Maximum roof faces** (12).
 
 Walls and terrace edges
 :   **Minimum height** (0.6 m) and **Minimum length** (3 m).
@@ -62,7 +91,7 @@ Recovery details
 
 ## Results
 
-Keep writes a fresh layer tree `Scan <source name>` (a numbered root if you run it again) in one group and one Undo step:
+In curve extraction, Keep writes a fresh layer tree `MoleHill <source name>` (a numbered root if you run it again) in one group and one Undo step.
 
 | Layer | Contents |
 |---|---|

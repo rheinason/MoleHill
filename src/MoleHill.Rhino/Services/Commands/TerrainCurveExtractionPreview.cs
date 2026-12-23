@@ -106,7 +106,7 @@ internal sealed class TerrainCurveExtractionPreview(uint documentSerial, Guid? s
         var points = Points(xyz).ToList(); if (closed && points.Count > 0) points.Add(points[0]);
         return new PolylineCurve(points);
     }
-    private static Mesh MeshOf(IndexedTriMesh source)
+    internal static Mesh MeshOf(IndexedTriMesh source)
     {
         var mesh = new Mesh(); mesh.Vertices.UseDoublePrecisionVertices = true;
         for (int i = 0; i < source.VertexCount; i++) mesh.Vertices.Add(source.Vertices[i * 3], source.Vertices[i * 3 + 1], source.Vertices[i * 3 + 2]);

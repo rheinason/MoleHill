@@ -47,6 +47,21 @@ internal sealed partial class TerrainCurveExtractionPanel
         ground.AddRow(new Label { Text = "Ground slope allowance" }, slope);
 
         var roofs = Section(advanced, "Buildings");
+        var layers = _doc.Layers.Where(layer => !layer.IsDeleted)
+            .OrderByDescending(layer => string.Equals(layer.Name, "Bygningar", StringComparison.OrdinalIgnoreCase))
+            .ThenBy(layer => layer.FullPath, StringComparer.OrdinalIgnoreCase)
+            .Select(layer => (layer.Id, layer.FullPath)).ToArray();
+        var hints = new DropDown { Width = 140, ToolTip = "Optional closed polylines in the same coordinates as the scan." };
+        hints.Items.Add("Scan only");
+        foreach (var layer in layers) hints.Items.Add(layer.FullPath);
+        hints.SelectedIndex = 0;
+        hints.SelectedIndexChanged += (_, _) =>
+        {
+            settings.HintLayerId = hints.SelectedIndex > 0 ? layers[hints.SelectedIndex - 1].Id : Guid.Empty;
+            Schedule();
+        };
+        roofs.AddRow(new Label { Text = "Footprint hints" }, hints);
+        Note(roofs, "Choose a layer of closed polylines to help separate roofs. Heights come from the scan.");
         Number(roofs, "Minimum footprint · " + length + "²", nameof(settings.BuildingArea), _units.FromSquareMeters(.25), increment: _units.FromSquareMeters(1));
         Number(roofs, "Minimum height · " + length, nameof(settings.BuildingHeight));
         Number(roofs, "Roof fitting tolerance · " + length, nameof(settings.RoofTolerance));
@@ -84,12 +99,19 @@ internal sealed partial class TerrainCurveExtractionPanel
         if (prepared.Scan is not { } scan) return string.Empty;
         string classes = scan.Ground.ClassifiedGroundNodes == 0 ? string.Empty :
             FormattableString.Invariant($"Supplied ground: {scan.Ground.ClassifiedGroundNodes:N0} cells, {scan.Ground.ClassifiedGroundDisagreements:N0} filter disagreements. ");
-        return $"{Count(scan.Buildings?.Buildings.Count ?? 0, "building")} " +
+        string hints = SettingsHintSummary(scan.Buildings);
+        return hints + $"{Count(scan.Buildings?.Buildings.Count ?? 0, "building")} " +
             $"({Count(scan.Buildings?.Buildings.Count(b => b.IsFallback) ?? 0, "fallback")}), " +
             FormattableString.Invariant($"{Count(scan.Walls.Count, "wall")}; {scan.RejectedFeatureCount} rejected fits, {scan.InferredFeatureLength:G3} {lengthUnit} inferred. ") +
             FormattableString.Invariant($"Noise adjustment ≤ {scan.FilterMaximumDisplacement:G3} {lengthUnit}; filled {scan.Ground.FilledShare:P0}") +
             (scan.LoweredObjectArea > 0
                 ? FormattableString.Invariant($"; small objects lowered over {scan.LoweredObjectArea:F0} {lengthUnit}² (≤ {scan.LoweredObjectHeight:G3} {lengthUnit}). ")
                 : ". ") + classes;
+    }
+
+    private static string SettingsHintSummary(MoleHill.Core.Scan.ScanBuildings.Result? result)
+    {
+        int matches = result?.Buildings.Count(b => b.HasFootprintHint) ?? 0;
+        return matches > 0 ? $"{Count(matches, "matched footprint")}. " : string.Empty;
     }
 }

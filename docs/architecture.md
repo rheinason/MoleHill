@@ -190,7 +190,14 @@ TriangleNet (vendored)  ←  MoleHill.Core  ←  MoleHill.Grasshopper (GH host)
   runs, Recompute reads Stop and the status counts the elapsed time. A terrain of 100,000 vertices or more
   (`TerrainToCurvesCommandService.LargeTerrainVertices`) takes minutes per preview, so a changed setting waits
   for Recompute instead of restarting the run.
-- **`mhScanToTerrain` infers bare ground before recovering curves.** `Core/Scan` rasterises triangles to
+- **`mhScanToTerrain` defaults to a reviewed Exact TIN.** `ScanGroundReviewPanel` owns a command-scoped
+  working session. `ScanGroundReview` caches raster evidence, replays plan edits, fills from remaining
+  anchors and meshes the largest connected site. Wall detection is optional. Only the selected pairs
+  enter the preview mesh. The section samples the scan and projects onto that final mesh. Creation
+  adds a hidden, double-precision mesh and calls `CreateTerrainFromTinMeshId` in the command Undo.
+  The original scan is independent. **Export curves** bypasses that handoff and starts the existing
+  extraction workflow on the original captured input. The two workflows do not share corrections.
+- **Scan curve extraction infers bare ground before recovering curves.** `Core/Scan` rasterises triangles to
   top/lowest height grids, applies progressive morphological openings, distinguishes objects from terrace
   steps by their raised perimeter, removes narrow ground scraps, and harmonically fills the largest
   footprint. Ground at fill edges uses a local median to suppress isolated wall-foot heights.
@@ -242,8 +249,11 @@ TriangleNet (vendored)  ←  MoleHill.Core  ←  MoleHill.Grasshopper (GH host)
   `.Region.cs` owns clipping; `.Fitting.cs` fits contours before reconstruction, with a linear fallback
   where a smooth curve would cross paving or exceed the height tolerance. `.Surfaces.cs` writes native
   area/road curves; `TerrainCurveExtractionGeometry` builds identical fitted contours for preview and output.
-  Phase 4's `ScanBuildings` consumes raised surface regions and original upward scan faces; it does not
-  modify terrain inputs. Its footprint/plane/roof/solid/junction partials regularise outlines, reject
+  Phase 4's `ScanBuildings` keeps building context independent of terrain inputs. Its `.Facades` partial
+  checks angular runs on steep mesh faces or original cloud returns, then verifies the height change
+  across each run. Separate roof islands need corroborating walls or matching closed plan outlines and
+  at least two successful roof fits before a split is accepted. Touching wings get a whole-roof fit first.
+  The optional Rhino hint layer supplies XY only. Its footprint/plane/roof/solid/junction partials regularise outlines, reject
   vegetation using colour plus coherent planes, fit roof templates, composites of parts under simple
   roofs (`.Parts`) and general arrangements, and
   validate closed shells. Plan-only footprint thinning and combined facade supports suppress raster
@@ -261,8 +271,8 @@ TriangleNet (vendored)  ←  MoleHill.Core  ←  MoleHill.Grasshopper (GH host)
   toggle, asynchronous computation, staged viewport output and Keep/Cancel. The command waits in a
   command-line `GetOption` (`ShowAndWait`; Run/Keep options, Enter keeps, Esc cancels) and the panel's buttons
   reach it as custom messages, so the views stay free to pan, zoom and rotate — a semi-modal dialog disabled
-  Rhino's main window. Scan to Terrain opens the panel at once and reads the mesh and texture in the
-  background (`ScanMeshReader.FindDiffuse` on the UI thread, `TryRead` off it); it runs only on Run. Core publishes
+  Rhino's main window. Both scan routes share the background mesh and texture read
+  (`ScanMeshReader.FindDiffuse` on the UI thread, `TryRead` off it). Curve extraction waits for Run. Core publishes
   stage snapshots; the UI marshals them and ignores stale generations. Its `.Scan` partial adds optional
   preparation controls. `TerrainCurveExtractionSettings` owns common physical cache conversion and
   `ScanToTerrainSettings` adds scan controls (saved only on Keep in separate command namespaces).

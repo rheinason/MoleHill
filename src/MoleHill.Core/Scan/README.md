@@ -2,7 +2,26 @@
 
 Pure [scan to terrain](../../../docs/scan-to-terrain.md) analysis, independent of Rhino.
 
+`ScanGroundReview` is the direct TIN path. Capture once per set of filter settings. Build replays
+ordered XY polygons on the retained footprint, respecting classified anchors and leaving texture
+gap fills out of the observed samples. Crops intersect, exclusions stay out and the latest restore
+or removal wins. A disconnected edit is refused. `ScanGroundMesher` also cuts any coarse cell
+containing blocked samples between vertices. Wall tracing reads only observed top evidence.
+`WithWalls` derives a new mesh from the original reviewed mesh and the complete selected set.
+An empty selection returns the unchanged mesh. The constrained rebuild retains border edges but
+can triangulate the inside of exclusions. Test face centres against the original footprint and
+verify the loop count before handing off. No contour recovery or building analysis is required.
+
 `ScanBuildings` extracts building context without changing the terrain reference or fixed breaklines.
+Its `.Facades` partial sweeps directions every 2° using steep mesh samples or the original cloud
+returns. A run needs multiple vertical bands above local ground, consistent height changes across
+the run and a compatible corner or opposing wall. Short smooth roof patches grow back across
+ridges inside the raised mask. Independent islands with wall support or distinct overlapping
+`FootprintHints` (XY pairs without the repeated closing point) get separate roof fits. A split
+needs two successful fits. Adjoining islands try the whole roof first. Clipped regions keep the
+roof-only path. For complex roofs, strong overall plane support and agreement with the wall axes
+can relax the largest-plane share. The total planar and vegetation tests still apply.
+The candidate count covers accepted outputs plus rejections after splitting.
 Its `.Footprints` partial finds dominant axes from long facade runs (fourfold direction votes, with
 a bounding-box fallback when evidence is weak) and regularises outlines, preserving courtyards and
 closing diagonal contacts that would otherwise create non-manifold vertical edges. Plan-only thinning

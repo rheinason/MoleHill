@@ -59,11 +59,29 @@ internal static partial class ScanToTerrainCommandService
         }
         catch (ArgumentException error) { RhinoApp.WriteLine(error.Message); return Result.Failure; }
         source?.Select(false);
+        using (var review = new ScanGroundReviewPanel(doc, source?.Id, sourceName, units,
+            async (options, token) =>
+            {
+                var input = await reading.WaitAsync(token);
+                return await Task.Run(() => ScanGroundReview.Capture(input.Mesh, input.Colours, input.Cloud, options), token);
+            }))
+        {
+            switch (review.ShowAndWait())
+            {
+                case ScanGroundReviewPanel.Outcome.Create:
+                    return CreateGround(doc, sourceName, review.PreviewMesh);
+                case ScanGroundReviewPanel.Outcome.Cancel:
+                    return Result.Cancel;
+            }
+        }
         using var panel = new TerrainCurveExtractionPanel(doc, units, "Scan to Terrain", sourceName, "Reading the scan…",
             ScanToTerrainSettings.Load(units), async (settings, token, progress, preview) =>
             {
+                var scanSettings = (ScanToTerrainSettings)settings;
+                if (scanSettings.Buildings && scanSettings.HintLayerId != Guid.Empty)
+                    scanSettings.FootprintHints = ReadFootprintHints(doc, scanSettings.HintLayerId);
                 var input = await reading;
-                return await ComputeAsync(input.Mesh, input.Colours, input.Cloud, (ScanToTerrainSettings)settings, units, token, progress, preview);
+                return await ComputeAsync(input.Mesh, input.Colours, input.Cloud, scanSettings, units, token, progress, preview);
             }, source?.Id, manualRecompute: true, loading: ReadSummary(reading));
         if (!panel.ShowAndWait() || panel.Prepared?.Recovery == null)
             return Result.Cancel;
@@ -94,6 +112,39 @@ internal static partial class ScanToTerrainCommandService
                 FormattableString.Invariant($"{pipeline.Ground.ClassifiedGroundDisagreements:N0} differ from the independent filter by more than its initial allowance."));
         if (added > 0) RhinoApp.WriteLine($"Added to the layers under '{root}'.");
         doc.Views.Redraw(); return added > 0 ? Result.Success : Result.Failure;
+    }
+
+    private static Result CreateGround(RhinoDoc doc, string name, IndexedTriMesh terrain)
+    {
+        if (terrain.IsEmpty) return Result.Failure;
+        using var mesh = TerrainCurveExtractionPreview.MeshOf(terrain);
+        if (!mesh.IsValid)
+        {
+            RhinoApp.WriteLine("The reviewed ground mesh is invalid. No terrain was created.");
+            return Result.Failure;
+        }
+        // Like LandXML import, the hidden source is an ordinary mesh addressed by object ID.
+        Guid id = doc.Objects.AddMesh(mesh, new ObjectAttributes { Name = name + " — reviewed ground" });
+        if (id == Guid.Empty) return Result.Failure;
+        bool created = false;
+        try
+        {
+            if (!doc.Objects.Hide(id, true)) return Result.Failure;
+            var result = TerrainController.Instance.CreateTerrainFromTinMeshId(doc, id, name);
+            if (result == null) return Result.Failure;
+            created = true;
+            RhinoApp.WriteLine($"Created {result.Name} from {terrain.FaceCount:N0} reviewed ground triangles.");
+            return Result.Success;
+        }
+        finally
+        {
+            if (!created)
+            {
+                doc.Objects.Show(id, true);
+                doc.Objects.Delete(id, true);
+            }
+            doc.Views.Redraw();
+        }
     }
 
     private static async Task<string> ReadSummary(Task<(IndexedTriMesh Mesh, ScanColourSource? Colours, ScanPointCloud? Cloud, string Diagnostic)> reading)

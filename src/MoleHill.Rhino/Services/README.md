@@ -486,12 +486,18 @@ the expected source revision; failed fits/conflicts leave geometry/history intac
   on the drawn curve because an affine map keeps a curve's parameters. Under a section, "the terrain"
   (BlendToTerrain) is `GroundStrip`, the ground line as a thin true-space mesh.
 - `Commands/ScanToTerrainCommandService.cs` + `.Surfaces.cs` + `.Buildings.cs` — `mhScanToTerrain`
-  opens `UI/TerrainCurveExtractionPanel` at once while the mesh and texture are read in the background, runs cancellable
+  opens `UI/ScanGroundReviewPanel` while reading the mesh. `Commands/ScanGroundPreview.cs` draws the
+  direct TIN, sampled inferred ground, wall choices and section. Create terrain uses a hidden
+  Exact TIN input, following LandXML import. Export curves reuses the original capture,
+  opens `UI/TerrainCurveExtractionPanel`, runs cancellable
   pure stages asynchronously on Run,
   validates native building Breps, then writes accepted output in one group and command Undo. Native
   planar trimming starts precisely to preserve short shared arrangement edges.
   `ScanToTerrainSettings` holds model-unit settings with physical length/area cache values saved only
-  on Keep. `TerrainCurveExtractionPreview` owns document-scoped native viewport resources; preview adds no
+  on Keep. For building context, `.Buildings.cs` snapshots the selected layer's closed polylines
+  on the UI thread before each run. Only XY reaches Core. Layer IDs and outlines stay out of the
+  settings cache. Solids record facade support, hint agreement and separation in user text.
+  `TerrainCurveExtractionPreview` owns document-scoped native viewport resources; preview adds no
   objects, changes no source visibility and creates no Undo. The panel cancels old
   work and ignores stale callbacks; preview visibility changes need no computation. Its lifetime owns
   timers and the conduit. All settings live on the panel; the command waits in a command-line get (Run/Keep
