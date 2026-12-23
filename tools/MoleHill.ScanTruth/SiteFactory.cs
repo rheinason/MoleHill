@@ -29,6 +29,10 @@ public static class SiteFactory
         ("walled garden, hedges", site => { site.Slope(.03, .2); site.Garden(); site.House(); site.Hedges(); }),
         ("walled garden, cars", site => { site.Slope(.03, .2); site.Garden(); site.House(); site.Cars(8); }),
         ("trees only", site => { site.Slope(0, .3); site.Trees(9, againstHouse: false); }),
+        // New families go last: a family's place in the list is part of its seed.
+        ("rocky shore only", site => { site.Slope(.05, .25); site.Shore(); }),
+        ("terrace above shore", site => { site.Slope(.02, .12); site.Terrace(); site.Shore(); }),
+        ("garden beside outcrops", site => { site.Slope(.03, .2); site.Garden(); site.Outcrops(4); site.House(); }),
     };
 
     public static TruthSite Create(string family, int seed)
@@ -187,6 +191,91 @@ public static class SiteFactory
                 double broken = rough ? .3 * Math.Sin(2.3 * x + a) * Math.Sin(1.9 * y - a) + .15 * Math.Sin(5.3 * x + 3.1 * y) : 0;
                 return height * dome + broken * (1 - r);
             });
+        }
+
+        /// <summary>Bare rock in a band down to water, clear of any wall. The scan of the water itself is guesswork: bumps where it is flat.</summary>
+        public void Shore()
+        {
+            double start = Between(8, 20), width = Between(14, 24), drop = Between(2, 6), a = Between(0, 6), b = Between(0, 6), chop = Between(.15, .7);
+            Func<double, double, double> rock = Rock(), swell = Bumps(Between(1.5, 4));
+            foreach (TruthWall wall in _walls.Where(w => w.Height > .1))
+                start = Math.Max(start, (wall.X - 45) * Math.Cos(_downhill) + (wall.Y - 45) * Math.Sin(_downhill) + 4);
+            Ground((x, y) =>
+            {
+                (double u, double v) = Local(x, y, 45, 45, _downhill);
+                double inland = u - start - 2.5 * Math.Sin(v / 7 + a) - 1.2 * Math.Sin(v / 2.6 + b);
+                double onRock = Smooth(inland / 2) * (1 - Smooth((inland - width) / 2)), onWater = Smooth((inland - width) / 2);
+                return -drop * Smooth(inland / width) + onRock * rock(x, y) + onWater * chop * swell(x, y);
+            });
+        }
+
+        /// <summary>Rock breaking through the ground, clear of any wall.</summary>
+        public void Outcrops(int count)
+        {
+            Func<double, double, double> rock = Rock();
+            for (int i = 0; i < count; i++)
+            {
+                double cx = Between(8, 82), cy = Between(8, 82), radius = Between(3, 9), stretch = Between(1, 2.5), angle = Between(0, 3), rise = Between(.2, 1.5);
+                if (_walls.Any(w => w.Height > .1 && (w.X - cx) * (w.X - cx) + (w.Y - cy) * (w.Y - cy) < (radius * stretch + 3) * (radius * stretch + 3)))
+                    continue;
+                Ground((x, y) =>
+                {
+                    (double u, double v) = Local(x, y, cx, cy, angle);
+                    double inside = Smooth((1 - Math.Sqrt(u * u / (stretch * stretch) + v * v) / radius) * 3);
+                    return inside == 0 ? 0 : inside * (rise + rock(x, y));
+                });
+            }
+        }
+
+        /// <summary>Broken rock: blocks between joints, each at its own height and lean, with smaller blocks on them. Its ledges are as high as walls.</summary>
+        private Func<double, double, double> Rock()
+        {
+            double large = Between(2, 6), small = Between(.7, 1.8), height = Between(.5, 1.4), lean = Between(.05, .35), turn = Between(0, 3), stretch = Between(1, 2.5);
+            int seed = _random.Next();
+            return (x, y) =>
+            {
+                (double u, double v) = Local(x, y, 0, 0, turn);
+                return Block(u / stretch, v, large, height, lean, seed) + Block(u / stretch, v, small, height * .3, lean, seed + 1);
+            };
+        }
+
+        /// <summary>The block a place belongs to is that of the nearest joint centre, one to a square of the given size.</summary>
+        private static double Block(double x, double y, double size, double height, double lean, int seed)
+        {
+            int column = (int)Math.Floor(x / size), row = (int)Math.Floor(y / size);
+            double nearest = double.PositiveInfinity, z = 0;
+            for (int j = row - 1; j <= row + 1; j++)
+                for (int i = column - 1; i <= column + 1; i++)
+                {
+                    double dx = x - (i + Chance(i, j, seed)) * size, dy = y - (j + Chance(i, j, seed + 7)) * size, d = dx * dx + dy * dy;
+                    if (d < nearest)
+                        (nearest, z) = (d, height * (2 * Chance(i, j, seed + 13) - 1) + lean * (dx * (2 * Chance(i, j, seed + 19) - 1) + dy * (2 * Chance(i, j, seed + 23) - 1)));
+                }
+            return z;
+        }
+
+        private Func<double, double, double> Bumps(double size)
+        {
+            int seed = _random.Next();
+            return (x, y) =>
+            {
+                int column = (int)Math.Floor(x / size), row = (int)Math.Floor(y / size);
+                double tx = Smooth(x / size - column), ty = Smooth(y / size - row);
+                double At(int i, int j) => 2 * Chance(column + i, row + j, seed) - 1;
+                return (At(0, 0) * (1 - tx) + At(1, 0) * tx) * (1 - ty) + (At(0, 1) * (1 - tx) + At(1, 1) * tx) * ty;
+            };
+        }
+
+        /// <summary>A number from 0 to 1 that is always the same for the same square.</summary>
+        private static double Chance(int i, int j, int seed)
+        {
+            unchecked
+            {
+                uint h = (uint)(i * 374761393 + j * 668265263) ^ (uint)seed * 2654435761u;
+                h = (h ^ h >> 13) * 1274126177u;
+                h = (h ^ h >> 15) * 2246822519u;
+                return (h ^ h >> 16) / 4294967296.0;
+            }
         }
 
         private void Stand()

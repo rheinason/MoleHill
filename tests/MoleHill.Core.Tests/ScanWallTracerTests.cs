@@ -53,6 +53,25 @@ public class ScanWallTracerTests
         }
     }
 
+    /// <summary>Ground lying about <paramref name="size"/> off a plane, too gently for one profile across a line to notice.</summary>
+    private static double Broken(double x, double y, double size) => size * 2 * Math.Sin(x * 1.1) * Math.Sin(y * 2.4);
+
+    [Fact]
+    public void Trace_ShortLedgeInBrokenGround_IsNotAWall()
+    {
+        // Five metres of ledge: a wall on a lawn, rock where the ground beside it is broken.
+        double Ledge(double x, double y) => y > 12 && y < 17 ? Step(x) : 0;
+
+        Assert.Single(ScanWalls.Trace(Ground((x, y) => 100 + Ledge(x, y)), Options));
+        Assert.Empty(ScanWalls.Trace(Ground((x, y) => 100 + Ledge(x, y) + Broken(x, y, .09)), Options));
+    }
+
+    [Fact]
+    public void Trace_LongStraightStepInBrokenGround_IsStillAWall()
+    {
+        Assert.NotEmpty(ScanWalls.Trace(Ground((x, y) => 100 + Step(x) + Broken(x, y, .09)), Options));
+    }
+
     [Fact]
     public void Trace_HedgeOnTop_KeepsTheWallAtTheGroundsOwnLevel()
     {

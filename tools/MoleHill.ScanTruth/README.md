@@ -1,7 +1,7 @@
 # Scan truth
 
 Scores the scan ground and building steps on made-up sites whose answers are known exactly: houses dug into slopes,
-walls the camera missed, terraces, walled gardens with hedges and cars, banks, turf roofs, trees. Each family draws sizes, slopes and defects from a seed.
+walls the camera missed, terraces, walled gardens with hedges and cars, banks, turf roofs, trees, and rocky shores and outcrops with and without walls beside them. Each family draws sizes, slopes and defects from a seed.
 
 ```bash
 dotnet run --project tools/MoleHill.ScanTruth -c Release -- --seeds=12 [--first=0] [--dump=folder] [--cut] [--see-past] [--sort] [--part]

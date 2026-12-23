@@ -26,6 +26,14 @@ internal static class ScanWallTracer
         public double Lean { get; init; } = 0.1;
         /// <summary>A wall has made ground on one side at least: how uneven its smoother side may be. Rock is rougher on both.</summary>
         public double Uneven { get; init; } = 0.03;
+        /// <summary>The same over a patch of ground <see cref="Patch"/> wide beside the line, which rock, rubble and the guesswork a scan makes of water do not pass.</summary>
+        public double Rough { get; init; } = 0.06;
+        /// <summary>Rough ground does hold walls, but there a line must prove itself: each metre it runs straight beyond the shortest wall allows this much more.</summary>
+        public double RoughPerMetre { get; init; } = 0.01;
+        /// <summary>Roughest ground a wall is believed in, however long the line.</summary>
+        public double Roughest { get; init; } = 0.1;
+        /// <summary>Width of the patch that roughness is read from.</summary>
+        public double Patch { get; init; } = 2.5;
         /// <summary>Most a wall may turn, in radians per metre over its length: more is a rock ledge or the rim of a shrub.</summary>
         public double Turning { get; init; } = 0.5;
         /// <summary>Spacing the scan is read at, whatever its own: finer only adds noise to the line.</summary>
@@ -43,7 +51,9 @@ internal static class ScanWallTracer
     internal static List<List<Spot>> Lines(ScanGround.Result ground, double minimumHeight, double minimumLength, Settings settings, CancellationToken token)
     {
         Spot?[] spots = Find(ground, minimumHeight, settings, token);
-        return Link(spots, ground.Surface, minimumLength, settings);
+        List<List<Spot>> lines = Link(spots, ground.Surface, minimumLength, settings);
+        lines.RemoveAll(line => Roughness(line, ground, settings) > Allowed(line, minimumLength, settings));
+        return lines;
     }
 
     public static IReadOnlyList<ScanWalls.Wall> Trace(ScanGround.Result ground, ScanWalls.Options options, Settings? settings = null)
@@ -313,6 +323,61 @@ internal static class ScanWallTracer
                     if (spots[j * columns + i] is Spot other && Math.Abs((other.X - s.X) * -s.Ny + (other.Y - s.Y) * s.Nx) < .6 * grid.CellSize)
                         used[j * columns + i] = true;
             used[s.Node] = true;
+        }
+    }
+
+    private static double Allowed(List<Spot> line, double minimumLength, Settings settings)
+    {
+        double length = 0, chord = Math.Sqrt(Square(line[^1].X - line[0].X) + Square(line[^1].Y - line[0].Y));
+        for (int i = 1; i < line.Count; i++)
+            length += Math.Sqrt(Square(line[i].X - line[i - 1].X) + Square(line[i].Y - line[i - 1].Y));
+        // The chord, less again by as much as the line wanders from it.
+        double straight = length > 0 ? chord * chord / length : 0;
+        return Math.Clamp(settings.Rough + settings.RoughPerMetre * (straight - minimumLength), settings.Rough, settings.Roughest);
+    }
+
+    /// <summary>How far the ground beside a line lies off a plane, on its smoother side; 0 where too little ground is seen to tell.</summary>
+    internal static double Roughness(List<Spot> line, ScanGround.Result ground, Settings settings)
+    {
+        double behind = Beside(-1), front = Beside(1);
+        return double.IsNaN(behind) ? double.IsNaN(front) ? 0 : front : double.IsNaN(front) ? behind : Math.Min(behind, front);
+
+        double Beside(int side)
+        {
+            double[] rough = line.Select(spot => OffPlane(spot, side)).Where(double.IsFinite).ToArray();
+            return rough.Length == 0 ? double.NaN : Median(rough);
+        }
+
+        double OffPlane(Spot spot, int side)
+        {
+            ScanGrid grid = ground.Surface;
+            double cell = grid.CellSize, half = settings.Patch / 2, off = side * (spot.Width + cell + half), datum = double.NaN;
+            int reach = (int)Math.Round(half / cell), least = (2 * reach + 1) * (2 * reach + 1) / 3;
+            double n = 0, a = 0, b = 0, aa = 0, ab = 0, bb = 0, h = 0, ah = 0, bh = 0, hh = 0;
+            for (int i = -reach; i <= reach; i++)
+                for (int j = -reach; j <= reach; j++)
+                {
+                    double u = i * cell, v = j * cell;
+                    int column = (int)Math.Round((spot.X + (off + u) * spot.Nx - v * spot.Ny - grid.OriginX) / cell);
+                    int row = (int)Math.Round((spot.Y + (off + u) * spot.Ny + v * spot.Nx - grid.OriginY) / cell);
+                    if (column < 0 || row < 0 || column >= grid.Columns || row >= grid.Rows)
+                        continue;
+                    int node = row * grid.Columns + column;
+                    if (!ground.IsGround[node] || !double.IsFinite(grid.Values[node]))
+                        continue;
+                    if (double.IsNaN(datum))
+                        datum = grid.Values[node];
+                    double z = grid.Values[node] - datum;
+                    n++; a += u; b += v; aa += u * u; ab += u * v; bb += v * v; h += z; ah += u * z; bh += v * z; hh += z * z;
+                }
+            if (n < least)
+                return double.NaN;
+            (aa, ab, bb, ah, bh, hh) = (aa - a * a / n, ab - a * b / n, bb - b * b / n, ah - a * h / n, bh - b * h / n, hh - h * h / n);
+            double spread = aa * bb - ab * ab;
+            if (spread < 1e-9)
+                return double.NaN;
+            double alongU = (ah * bb - bh * ab) / spread, alongV = (bh * aa - ah * ab) / spread;
+            return Math.Sqrt(Math.Max(0, hh - alongU * ah - alongV * bh) / n);
         }
     }
 
