@@ -511,7 +511,8 @@ internal sealed class SculptSessionController
             return;
 
         CaptureTileChanges(record, before: true);
-        SculptFieldRasterizer.Rasterize(new IndexedTriMesh(_engine.Vertices, _engine.VertexCount, _engine.Faces, _engine.FaceCount), _engine.BaseZ, _engine.Field, record.DirtyMinX, record.DirtyMaxX, record.DirtyMinY, record.DirtyMaxY, _constraintMask);
+        SculptFieldRasterizer.Rasterize(new IndexedTriMesh(_engine.Vertices, _engine.VertexCount, _engine.Faces, _engine.FaceCount), _engine.BaseZ, _engine.Field, record.DirtyMinX, record.DirtyMaxX, record.DirtyMinY, record.DirtyMaxY, _constraintMask,
+            _engine.TopologyVersion == _rayCasterTopologyVersion ? _rayCaster : null);
         _engine.Field.PruneZeroTiles();
         CaptureTileChanges(record, before: false);
         _undoStack.Push(record);

@@ -49,6 +49,7 @@ Key files:
 - `SculptRayCaster.cs` — the session's cursor hit test: an XY face grid built once (sculpt moves Z
   only, so footprints never change) walked front to back against the live vertex Z. It replaces
   `Intersection.MeshLine` on the working mesh, which rebuilds Rhino's search tree after every dab
-  (702 ms per mouse move at 540k faces, against ~35 µs here). Rebuild it if topology changes.
+  (702 ms per mouse move at 540k faces, against ~35 µs here). Rebuild it if topology changes. Its
+  `CollectFaces` also hands the rasterizer the faces under a stroke, so a commit does not scan the terrain.
 - `SculptStrokeUndo.cs` — per-stroke undo records (sparse old/new Z, replaced tile payloads, created
   midpoints, dirty bounds) + the linear `SculptUndoStack`.
