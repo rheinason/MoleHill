@@ -16,6 +16,12 @@ verify the loop count before handing off. No contour recovery or building analys
 each raised region by its edge. It finds roofs the edge rule returns to the ground, but on Vardalag traced walls fell
 from 1,037 to 404 m, so its pieces need classifying before the command can use it. See `tools/MoleHill.ScanTruth`.
 
+`ScanWallTracer` (`ScanWalls.Options.SeePast`, off) traces a wall as one centre line where the scan falls steepest,
+and reads the ground's level from up to 3 m either side, past a hedge or a parked car. `ScanAlignmentFitter.FitOffset`
+sets both rails off from that line, so they meet at corners and cannot disagree. A line is dropped when the ground
+behind it falls again within 5 m (a car), when both sides are rough, or when it turns too much (ledges, shrub rims).
+Known gaps: a wall with a house so close behind that no ground shows is missed, and smooth rock ledges still pass.
+
 `ScanBuildings` extracts building context without changing the terrain reference or fixed breaklines.
 With `FindRoofs` (what `mhScanToTerrain` uses) candidates come from `ScanRoofMask`: raised, locally planar cells
 that are not foliage, with painted and turf roofs, uphill eaves and sheds handled separately. `.Finder.cs` parts

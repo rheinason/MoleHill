@@ -5,8 +5,11 @@ namespace MoleHill.ScanTruth;
 
 public enum TruthClass : byte { Unknown, Ground, Building, Vegetation, Other }
 
+/// <summary>A quarter metre of a true retaining wall: where it stands, which way it faces (downhill) and its height there.</summary>
+public readonly record struct TruthWall(double X, double Y, double Facing, double Height);
+
 /// <summary>A surface as a scan would show it, with what every cell really is and the ground really under it.</summary>
-public sealed record TruthSite(string Family, int Seed, ScanGrid Surface, int[] Colours, TruthClass[] Classes, double[]? Ground)
+public sealed record TruthSite(string Family, int Seed, ScanGrid Surface, int[] Colours, TruthClass[] Classes, double[]? Ground, IReadOnlyList<TruthWall> Walls)
 {
     public IndexedTriMesh Mesh()
     {

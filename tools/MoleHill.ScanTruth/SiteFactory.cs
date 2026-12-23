@@ -25,6 +25,9 @@ public static class SiteFactory
         ("terraces only", site => { site.Terrace(); site.Terrace(); }),
         ("smooth bank only", site => site.Bank()),
         ("mound and rock only", site => { site.Mound(rough: false); site.Mound(rough: true); }),
+        ("walled garden", site => { site.Slope(.03, .2); site.Garden(); site.House(); }),
+        ("walled garden, hedges", site => { site.Slope(.03, .2); site.Garden(); site.House(); site.Hedges(); }),
+        ("walled garden, cars", site => { site.Slope(.03, .2); site.Garden(); site.House(); site.Cars(8); }),
         ("trees only", site => { site.Slope(0, .3); site.Trees(9, againstHouse: false); }),
     };
 
@@ -47,6 +50,7 @@ public static class SiteFactory
         private bool _standing;
         private (double X, double Y, double Angle, double HalfLength, double HalfWidth) _house;
         private (double X, double Y, double Angle)? _terrace;
+        private readonly List<TruthWall> _walls = new();
 
         public Site(Random random)
         {
@@ -79,6 +83,7 @@ public static class SiteFactory
             double x0 = Between(32, 58), y0 = Between(32, 58), angle = _downhill + Between(-.3, .3), height = Between(1, 3.5);
             double half = Between(14, 32), depth = Between(8, 22), fade = Between(4, 12);
             _terrace ??= (x0, y0, angle);
+            Wall(x0, y0, angle, -half - fade, half + fade, v => height * (1 - Smooth((Math.Abs(v) - half) / fade)));
             Ground((x, y) =>
             {
                 (double u, double v) = Local(x, y, x0, y0, angle);
@@ -87,6 +92,76 @@ public static class SiteFactory
                 double back = 1 - Smooth((-u - depth) / (fade * 3)), ends = 1 - Smooth((Math.Abs(v) - half) / fade);
                 return height * back * ends;
             });
+        }
+
+        /// <summary>A garden levelled into the slope: walls on up to three sides, each as high as the ground it holds.</summary>
+        public void Garden()
+        {
+            double cx = Between(38, 52), cy = Between(38, 52), angle = _downhill + Between(-.2, .2), halfU = Between(9, 15), halfV = Between(10, 18);
+            double height = Between(.7, 2.2), back = Between(6, 14), side = Between(.4, 1);
+            // Highest at the downhill wall, running out uphill where the garden meets the ground behind it.
+            double Rise(double u) => height * (1 - Smooth((halfU - u - 2 * halfU * side) / back));
+            Ground((x, y) =>
+            {
+                (double u, double v) = Local(x, y, cx, cy, angle);
+                return u > halfU || Math.Abs(v) > halfV ? 0 : Rise(u);
+            });
+            Wall(cx + halfU * Math.Cos(angle), cy + halfU * Math.Sin(angle), angle, -halfV, halfV, _ => height);
+            foreach (int sign in new[] { -1, 1 })
+                Wall(cx - sign * halfV * Math.Sin(angle), cy + sign * halfV * Math.Cos(angle), angle + sign * Math.PI / 2, -halfU - back, halfU + back,
+                    along => Rise(-sign * along) * (Math.Abs(along) <= halfU ? 1 : 0));
+        }
+
+        private void Wall(double x, double y, double facing, double from, double to, Func<double, double> height)
+        {
+            for (double v = from; v <= to; v += Cell)
+                _walls.Add(new TruthWall(x - v * Math.Sin(facing), y + v * Math.Cos(facing), facing, height(v)));
+        }
+
+        /// <summary>Hedges along runs of the walls, on the high side as they are planted.</summary>
+        public void Hedges()
+        {
+            Stand();
+            double height = Between(.7, 2), width = Between(.6, 1.6), gap = Between(0, .4), a = Between(0, 6), share = Between(-.4, .6);
+            foreach (TruthWall wall in _walls.Where(w => w.Height > .2 && Math.Sin(w.X * .35 + a) + Math.Sin(w.Y * .3 - a) > share - .6))
+                Put(wall.X - (gap + width / 2) * Math.Cos(wall.Facing), wall.Y - (gap + width / 2) * Math.Sin(wall.Facing), wall.Facing, width / 2, .3,
+                    (x, y) => height + .12 * Math.Sin(4 * x + a) + .12 * Math.Sin(3.7 * y - a), TruthClass.Vegetation, 0x3C5A28);
+        }
+
+        /// <summary>Cars, half of them parked against a wall on its low side.</summary>
+        public void Cars(int count)
+        {
+            Stand();
+            TruthWall[] walls = _walls.Where(w => w.Height > .5).ToArray();
+            for (int car = 0; car < count; car++)
+            {
+                double x = Between(8, 82), y = Between(8, 82), angle = Between(0, 3), low = Between(.9, 1.1), high = Between(1.4, 2);
+                if (car % 2 == 0 && walls.Length > 0)
+                {
+                    TruthWall wall = walls[_random.Next(walls.Length)];
+                    double off = .9 + Between(.2, 1.2);
+                    (x, y, angle) = (wall.X + off * Math.Cos(wall.Facing), wall.Y + off * Math.Sin(wall.Facing), wall.Facing);
+                }
+                int colour = new[] { 0x202226, 0xC8CACC, 0x8C2B2E, 0x30507A }[_random.Next(4)];
+                double cx = x, cy = y, turn = angle;
+                Put(cx, cy, turn, .9, 2.2, (px, py) => Math.Abs(Local(px, py, cx, cy, turn).V) < 1.2 ? high : low, TruthClass.Other, colour);
+            }
+        }
+
+        private void Put(double cx, double cy, double angle, double halfU, double halfV, Func<double, double, double> height, TruthClass kind, int colour)
+        {
+            double floor = _ground[Math.Clamp((int)Math.Round(cy / Cell), 0, Size - 1) * Size + Math.Clamp((int)Math.Round(cx / Cell), 0, Size - 1)];
+            int reach = (int)Math.Ceiling((halfU + halfV) / Cell), atX = (int)Math.Round(cx / Cell), atY = (int)Math.Round(cy / Cell);
+            for (int row = Math.Max(0, atY - reach); row <= Math.Min(Size - 1, atY + reach); row++)
+                for (int column = Math.Max(0, atX - reach); column <= Math.Min(Size - 1, atX + reach); column++)
+                {
+                    int node = row * Size + column;
+                    (double u, double v) = Local(column * Cell, row * Cell, cx, cy, angle);
+                    // Stands on its own ground only: nothing hangs over the far side of a wall.
+                    if (Math.Abs(u) > halfU || Math.Abs(v) > halfV || Math.Abs(_ground[node] - floor) > .45 || floor + height(column * Cell, row * Cell) <= _top[node])
+                        continue;
+                    (_top[node], _classes[node], _colours[node]) = (floor + height(column * Cell, row * Cell), kind, colour);
+                }
         }
 
         public void Bank()
@@ -247,7 +322,7 @@ public static class SiteFactory
                 _colours[node] = Channel(16) << 16 | Channel(8) << 8 | Channel(0);
                 int Channel(int shift) => Math.Clamp((_colours[node] >> shift & 255) + shade, 0, 255);
             }
-            return new TruthSite(family, seed, new ScanGrid(0, 0, Cell, Size, Size, top), _colours, _classes, _ground);
+            return new TruthSite(family, seed, new ScanGrid(0, 0, Cell, Size, Size, top), _colours, _classes, _ground, _walls);
         }
 
         private static double[] Blur(double[] values, double sigma)

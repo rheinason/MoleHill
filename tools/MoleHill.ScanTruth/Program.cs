@@ -1,12 +1,13 @@
 using System.Globalization;
 using MoleHill.ScanTruth;
 
-// dotnet run --project tools/MoleHill.ScanTruth -c Release -- [--seeds=12] [--first=0] [--dump=folder] [--cut]
+// dotnet run --project tools/MoleHill.ScanTruth -c Release -- [--seeds=12] [--first=0] [--dump=folder] [--cut] [--see-past]
 // Seeds 0-999 are for working on a method; 1000 and up are only for judging a finished one.
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 int Value(string name, int fallback) => int.TryParse(args.FirstOrDefault(a => a.StartsWith($"--{name}="))?.Split('=')[1], out int value) ? value : fallback;
 int seeds = Value("seeds", 12), first = Value("first", 0);
 Score.Cut = args.Contains("--cut");
+Score.SeePast = args.Contains("--see-past");
 string? dump = args.FirstOrDefault(a => a.StartsWith("--dump="))?.Split('=', 2)[1];
 var jobs = SiteFactory.Families.SelectMany(f => Enumerable.Range(first, seeds).Select(seed => (f.Name, Seed: seed))).ToArray();
 var scores = new Score[jobs.Length];

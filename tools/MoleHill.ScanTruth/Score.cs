@@ -7,6 +7,8 @@ public sealed class Score
 {
     public long BuildingCells, BuildingAsGround, GroundCells, GroundAsObject, PlantCells, PlantAsGround;
     public int Buildings, Found, FoundCertain, FalseCertain, FalseReview;
+    /// <summary>Metres of wall: standing clear of buildings, traced, traced in all, and traced where none stands.</summary>
+    public double WallTrue, WallTraced, WallLines, WallFalse;
     public readonly List<double> GroundError = new();
 
     public void Add(Score other)
@@ -14,15 +16,18 @@ public sealed class Score
         BuildingCells += other.BuildingCells; BuildingAsGround += other.BuildingAsGround; GroundCells += other.GroundCells;
         GroundAsObject += other.GroundAsObject; PlantCells += other.PlantCells; PlantAsGround += other.PlantAsGround;
         Buildings += other.Buildings; Found += other.Found; FoundCertain += other.FoundCertain;
-        FalseCertain += other.FalseCertain; FalseReview += other.FalseReview; GroundError.AddRange(other.GroundError);
+        FalseCertain += other.FalseCertain; FalseReview += other.FalseReview; WallTrue += other.WallTrue; WallTraced += other.WallTraced; WallLines += other.WallLines; WallFalse += other.WallFalse; GroundError.AddRange(other.GroundError);
     }
 
     public static bool Cut { get; set; }
+    public static bool SeePast { get; set; }
 
     public static ScanGround.Options GroundOptions => new()
     {
         SmallestObject = 2, LargestObject = 48, InitialThreshold = .3, MaximumThreshold = 4, Margin = .5, MinimumObjectArea = 20, CutMetre = Cut ? 1 : 0,
     };
+
+    public static ScanWalls.Options WallOptions => new() { MinimumHeight = .6, MinimumLength = 3, PlanTolerance = .25, VerticalTolerance = .1, BorderMargin = 2, MaximumWidth = 1, SeePast = SeePast };
 
     public static Score Measure(TruthSite site)
     {
@@ -32,7 +37,9 @@ public sealed class Score
         {
             FindRoofs = true, MinimumArea = 20, MinimumHeight = 2, FootprintTolerance = .5, RoofTolerance = .3, MaximumRoofFaces = 12,
         });
-        return Measure(site, ground, buildings);
+        Score score = Measure(site, ground, buildings);
+        score.AddWalls(site, ScanWalls.Trace(ground, WallOptions));
+        return score;
     }
 
     public static Score Measure(TruthSite site, ScanGround.Result ground, ScanBuildings.Result buildings)
@@ -92,6 +99,38 @@ public sealed class Score
         return score;
     }
 
+    private void AddWalls(TruthSite site, IReadOnlyList<ScanWalls.Wall> walls)
+    {
+        const double step = .25, near = 1;
+        ScanGrid grid = site.Surface;
+        int reach = (int)Math.Ceiling(1.5 / grid.CellSize);
+        bool Clear(TruthWall wall)
+        {
+            int column = (int)Math.Round((wall.X - grid.OriginX) / grid.CellSize), row = (int)Math.Round((wall.Y - grid.OriginY) / grid.CellSize);
+            for (int y = row - reach; y <= row + reach; y++)
+                for (int x = column - reach; x <= column + reach; x++)
+                    if (x < 0 || y < 0 || x >= grid.Columns || y >= grid.Rows || site.Classes[y * grid.Columns + x] is TruthClass.Building or TruthClass.Unknown)
+                        return false;
+            return true;
+        }
+        var traced = new List<(double X, double Y)>();
+        foreach (double[] top in walls.Select(wall => wall.Top))
+            for (int i = 3; i < top.Length; i += 3)
+            {
+                double dx = top[i] - top[i - 3], dy = top[i + 1] - top[i - 2];
+                int count = Math.Max(1, (int)Math.Round(Math.Sqrt(dx * dx + dy * dy) / step));
+                for (int k = 0; k < count; k++)
+                    traced.Add((top[i - 3] + dx * (k + .5) / count, top[i - 2] + dy * (k + .5) / count));
+            }
+        bool Close(double ax, double ay, double bx, double by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by) <= near * near;
+        TruthWall[] real = site.Walls.Where(wall => wall.Height >= WallOptions.MinimumHeight * 1.2 && Clear(wall)).ToArray();
+        WallTrue = real.Length * step;
+        WallTraced = real.Count(wall => traced.Any(p => Close(p.X, p.Y, wall.X, wall.Y))) * step;
+        WallLines = traced.Count * step;
+        // Low ends of a true wall are not false, only short of the length asked for.
+        WallFalse = traced.Count(p => !site.Walls.Any(wall => wall.Height > .1 && Close(p.X, p.Y, wall.X, wall.Y))) * step;
+    }
+
     private static IEnumerable<int> Covered(ScanBuildings.Building building, ScanGrid grid)
     {
         double[] xs = building.Footprints.SelectMany(loop => loop.Where((_, i) => i % 3 == 0)).ToArray(), ys = building.Footprints.SelectMany(loop => loop.Where((_, i) => i % 3 == 1)).ToArray();
@@ -138,13 +177,13 @@ public sealed class Score
         return labels;
     }
 
-    public static string Header => $"{"",-22}{"bldg=ground",12}{"ground=obj",12}{"plant=ground",13}{"ground p95",12}{"found",9}{"certain",9}{"false",7}{"f.review",9}";
+    public static string Header => $"{"",-22}{"bldg=ground",12}{"ground=obj",12}{"plant=ground",13}{"ground p95",12}{"found",9}{"certain",9}{"false",7}{"f.review",9}{"walls traced",20}{"false wall",12}";
 
     public string Row(string name)
     {
         GroundError.Sort();
         string Share(long part, long whole) => whole == 0 ? "-" : (100.0 * part / whole).ToString("F1") + "%";
         return $"{name,-22}{Share(BuildingAsGround, BuildingCells),12}{Share(GroundAsObject, GroundCells),12}{Share(PlantAsGround, PlantCells),13}" +
-            $"{(GroundError.Count == 0 ? "-" : GroundError[(int)(GroundError.Count * .95)].ToString("F2") + " m"),12}{$"{Found}/{Buildings}",9}{FoundCertain,9}{FalseCertain,7}{FalseReview,9}";
+            $"{(GroundError.Count == 0 ? "-" : GroundError[(int)(GroundError.Count * .95)].ToString("F2") + " m"),12}{$"{Found}/{Buildings}",9}{FoundCertain,9}{FalseCertain,7}{FalseReview,9}{$"{WallTraced:F0}/{WallTrue:F0} m {Share((long)WallTraced, (long)WallTrue)}",20}{$"{WallFalse:F0} m",12}";
     }
 }

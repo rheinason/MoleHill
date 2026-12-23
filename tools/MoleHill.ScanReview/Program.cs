@@ -39,7 +39,7 @@ var options = new ScanTerrainPipeline.Options
     Ground = new() { SmallestObject = 2, LargestObject = 48, InitialThreshold = .3, MaximumThreshold = 4, Margin = .5, MinimumObjectArea = 20, CutMetre = args.Contains("--cut-ground") ? 1 : 0, PartDrop = partDrop, RaisedPerimeterShare = raisedShare, SmoothRaisedPerimeterShare = smoothShare },
     GroundSpacing = 1,
     PlanTolerance = .5,
-    Walls = new() { MinimumHeight = .6, MinimumLength = 3, PlanTolerance = .25, VerticalTolerance = .1, BorderMargin = 2, MaximumWidth = 1 },
+    Walls = new() { MinimumHeight = .6, MinimumLength = 3, PlanTolerance = .25, VerticalTolerance = .1, BorderMargin = 2, MaximumWidth = 1, SeePast = args.Contains("--see-past") },
     Areas = new() { MaximumPavedRoughness = .1, MinimumArea = 10, PlanTolerance = .5, BuiltEdgePlanTolerance = .25, VerticalTolerance = .25, MaximumFilledObjectHeight = 2.5, SoftNeckWidth = neck },
     Roads = new() { MinimumKerbHeight = .06, MaximumKerbHeight = .3, ProfileReach = 1, MaximumKerbWidth = .6, MinimumLength = 2, PlanTolerance = .25, VerticalTolerance = .015, RoadVerticalTolerance = .2 },
     MaximumBridgeLength = 1,
