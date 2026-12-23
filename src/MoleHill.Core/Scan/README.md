@@ -16,6 +16,13 @@ verify the loop count before handing off. No contour recovery or building analys
 each raised region by its edge. It finds roofs the edge rule returns to the ground, but on Vardalag traced walls fell
 from 1,037 to 404 m, so its pieces need classifying before the command can use it. See `tools/MoleHill.ScanTruth`.
 
+`ScanPieces` (`ScanGround.Options.SortPieces`, off; needs the cut and colours) splits what the cut took off the ground at
+steep falls and where something rough has grown onto something flat, measures each piece on a 0.25 m grid and sorts it:
+building, raised ground, unsure, or unseen (scan end, stretched triangle). Only raised ground that is sure and at least
+25 m2 goes back into the terrain. The weights come from pieces labelled by eye on three scans. Tried and dropped, by
+measurement: wall faces and triangle size from the mesh, the share of edge joined smoothly to ground, and asking the
+sorter as well as the roof finder before a building counts as certain (it lost good ones and stopped almost no false ones).
+
 `ScanWallTracer` (`ScanWalls.Options.SeePast`, off) traces a wall as one centre line where the scan falls steepest,
 and reads the ground's level from up to 3 m either side, past a hedge or a parked car. `ScanAlignmentFitter.FitOffset`
 sets both rails off from that line, so they meet at corners and cannot disagree. A line is dropped when the ground

@@ -128,7 +128,7 @@ public static class ScanTerrainPipeline
         bool[]? filled = null, ScanPointCloud? cloud = null)
     {
         options.ReportProgress?.Invoke("Finding and filling the ground");
-        ScanGround.Result ground = ScanGround.FromSurface(top, options.Ground);
+        ScanGround.Result ground = ScanGround.FromSurface(top, options.Ground, colours);
         if (classifiedGround != null)
             ground = ScanGround.WithClassifiedGround(ground, classifiedGround, options.Ground);
         IndexedTriMesh reference = ScanGroundMesher.Mesh(ground.Ground, options.GroundSpacing);

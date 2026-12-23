@@ -20,11 +20,12 @@ public sealed class Score
     }
 
     public static bool Cut { get; set; }
+    public static bool Sort { get; set; }
     public static bool SeePast { get; set; }
 
     public static ScanGround.Options GroundOptions => new()
     {
-        SmallestObject = 2, LargestObject = 48, InitialThreshold = .3, MaximumThreshold = 4, Margin = .5, MinimumObjectArea = 20, CutMetre = Cut ? 1 : 0,
+        SmallestObject = 2, LargestObject = 48, InitialThreshold = .3, MaximumThreshold = 4, Margin = .5, MinimumObjectArea = 20, CutMetre = Cut ? 1 : 0, SortPieces = Sort,
     };
 
     public static ScanWalls.Options WallOptions => new() { MinimumHeight = .6, MinimumLength = 3, PlanTolerance = .25, VerticalTolerance = .1, BorderMargin = 2, MaximumWidth = 1, SeePast = SeePast };
@@ -32,7 +33,7 @@ public sealed class Score
     public static Score Measure(TruthSite site)
     {
         ScanGrid grid = site.Surface;
-        ScanGround.Result ground = ScanGround.FromSurface(grid, GroundOptions);
+        ScanGround.Result ground = ScanGround.FromSurface(grid, GroundOptions, site.Colours);
         ScanBuildings.Result buildings = ScanBuildings.Extract(site.Mesh(), ground, site.Colours, new ScanBuildings.Options
         {
             FindRoofs = true, MinimumArea = 20, MinimumHeight = 2, FootprintTolerance = .5, RoofTolerance = .3, MaximumRoofFaces = 12,

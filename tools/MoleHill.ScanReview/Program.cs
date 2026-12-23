@@ -36,7 +36,7 @@ using var bitmap = new BinaryReader(File.OpenRead(args[1]));
 int w = bitmap.ReadInt32(), h = bitmap.ReadInt32(); var colours = new ScanColourSource(new ScanTexture(w, h, bitmap.ReadBytes(w * h * 3)), uv.ToArray());
 var options = new ScanTerrainPipeline.Options
 {
-    Ground = new() { SmallestObject = 2, LargestObject = 48, InitialThreshold = .3, MaximumThreshold = 4, Margin = .5, MinimumObjectArea = 20, CutMetre = args.Contains("--cut-ground") ? 1 : 0, PartDrop = partDrop, RaisedPerimeterShare = raisedShare, SmoothRaisedPerimeterShare = smoothShare },
+    Ground = new() { SmallestObject = 2, LargestObject = 48, InitialThreshold = .3, MaximumThreshold = 4, Margin = .5, MinimumObjectArea = 20, CutMetre = args.Contains("--cut-ground") ? 1 : 0, SortPieces = args.Contains("--sort"), PartDrop = partDrop, RaisedPerimeterShare = raisedShare, SmoothRaisedPerimeterShare = smoothShare },
     GroundSpacing = 1,
     PlanTolerance = .5,
     Walls = new() { MinimumHeight = .6, MinimumLength = 3, PlanTolerance = .25, VerticalTolerance = .1, BorderMargin = 2, MaximumWidth = 1, SeePast = args.Contains("--see-past") },
