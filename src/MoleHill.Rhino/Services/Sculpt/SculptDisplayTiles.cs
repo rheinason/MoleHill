@@ -50,6 +50,19 @@ internal sealed class SculptDisplayTiles : IDisposable
         }
     }
 
+    /// <summary>Copies every colour of the working mesh to the tiles, or clears theirs when it has none.</summary>
+    public void UpdateColors(RhinoMesh working)
+    {
+        System.Drawing.Color[]? colors = HasColors(working) ? working.VertexColors.ToArray() : null;
+        Parallel.For(0, _meshes.Length, t =>
+        {
+            if (colors == null)
+                _meshes[t].VertexColors.Clear();
+            else
+                _meshes[t].VertexColors.SetColors(Array.ConvertAll(Partition.Tiles[t].SourceVertices, v => colors[v]));
+        });
+    }
+
     public void Dispose()
     {
         foreach (RhinoMesh mesh in _meshes)

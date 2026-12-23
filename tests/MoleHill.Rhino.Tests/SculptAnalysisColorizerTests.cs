@@ -43,4 +43,45 @@ public class SculptAnalysisColorizerTests
         Assert.NotEqual(surfaceWeighted, planWeighted); // the fixture discriminates the two weightings
         Assert.Equal(planWeighted, actual);
     }
+
+    [Fact]
+    public void ColoringSignature_ColourSettingsAndVisibility_ChangeIt()
+    {
+        TerrainDefinition terrain = CreateSlopeTerrain(out SlopeAnalysisDefinition slope);
+        var seen = new HashSet<string> { SculptColoring.Signature(terrain) };
+
+        slope.PalettePreset = "cool-warm";
+        Assert.True(seen.Add(SculptColoring.Signature(terrain)));
+        slope.PaletteStops.Add(new AnalysisColorStopState { Position = 0.5, ColorArgb = unchecked((int)0xFF102030) });
+        Assert.True(seen.Add(SculptColoring.Signature(terrain)));
+        slope.AutoColorRange = false;
+        slope.RangeHigh = 40;
+        Assert.True(seen.Add(SculptColoring.Signature(terrain)));
+        slope.IsEnabled = false;
+        Assert.Equal(string.Empty, SculptColoring.Signature(terrain));
+        slope.IsEnabled = true;
+        terrain.ShowAnalysisOutputs = false;
+        Assert.Equal(string.Empty, SculptColoring.Signature(terrain));
+    }
+
+    [Fact]
+    public void ColoringSignature_StrokesAndBuildResults_LeaveItAlone()
+    {
+        TerrainDefinition terrain = CreateSlopeTerrain(out SlopeAnalysisDefinition slope);
+        string before = SculptColoring.Signature(terrain);
+
+        terrain.Modifiers.Add(new SculptModifierDefinition());
+        terrain.LastAnalysisResults.Add(new TerrainAnalysisSummary { AnalysisId = slope.Id, DisplayRangeHigh = 12 });
+        terrain.Analyses.Add(new ElevationAnalysisDefinition());
+
+        Assert.Equal(before, SculptColoring.Signature(terrain));
+    }
+
+    private static TerrainDefinition CreateSlopeTerrain(out SlopeAnalysisDefinition slope)
+    {
+        slope = new SlopeAnalysisDefinition();
+        var terrain = new TerrainDefinition { ShowAnalysisOutputs = true };
+        terrain.Analyses.Add(slope);
+        return terrain;
+    }
 }

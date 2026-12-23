@@ -16,7 +16,9 @@ internal sealed partial class TerrainController
     private Guid? _sculptSessionTerrainId;
     private Mesh? _sculptSessionPreviewMesh;
     private SculptDisplayTiles? _sculptDisplayTiles;
-    private (Guid? Id, string? Label, AnalysisRange? Range, double[]? Distribution) _sculptColoring;
+    private SculptColoring _sculptColoring;
+    private string _sculptColoringSignature = string.Empty;
+    private Func<TerrainDefinition, SculptColoring>? _recolorSculptMesh;
     private bool _sculptStrokeInProgress;
     private SculptZoneFollower? _sculptZoneFollower;
     private SculptLiveContours? _sculptLiveContours;
@@ -31,14 +33,17 @@ internal sealed partial class TerrainController
         Mesh workingMesh,
         SculptDisplayTiles? displayTiles = null,
         SculptZoneFollower? zoneFollower = null,
-        SculptLiveContours? liveContours = null)
+        SculptLiveContours? liveContours = null,
+        Func<TerrainDefinition, SculptColoring>? recolor = null)
     {
         _sculptSessionTerrainId = terrainId;
         _sculptSessionPreviewMesh = workingMesh;
         _sculptDisplayTiles = displayTiles;
         _sculptZoneFollower = zoneFollower;
         _sculptLiveContours = liveContours;
+        _recolorSculptMesh = recolor;
         _sculptColoring = default;
+        _sculptColoringSignature = FindTerrain(doc, terrainId) is { } terrain ? SculptColoring.Signature(terrain) : string.Empty;
         _sculptStrokeInProgress = false;
         TerrainPresentationMesh.SetLiveEditedMesh(workingMesh);
         RemovePendingBuild(doc.RuntimeSerialNumber, terrainId, TerrainBuildMode.Preview);
@@ -48,7 +53,7 @@ internal sealed partial class TerrainController
         if (displayState == null)
             return;
 
-        _sculptColoring = (displayState.ActiveAnalysisId, displayState.ActiveAnalysisLabel,
+        _sculptColoring = new SculptColoring(displayState.ActiveAnalysisId, displayState.ActiveAnalysisLabel,
             displayState.ActiveAnalysisRange, displayState.ActiveAnalysisDistribution);
         displayState.PreviewTerrainMesh = workingMesh;
         displayState.InvalidatePreviewBounds();
@@ -71,6 +76,7 @@ internal sealed partial class TerrainController
         _sculptStrokeInProgress = false;
         _sculptZoneFollower = null;
         _sculptLiveContours = null;
+        _recolorSculptMesh = null;
         TerrainPresentationMesh.SetLiveEditedMesh(null);
 
         if (releasedMesh == null)
@@ -116,14 +122,22 @@ internal sealed partial class TerrainController
     /// <summary>
     /// While a session runs on this terrain its working mesh stays on screen, already coloured by the session,
     /// so the built mesh is not coloured at all: that pass cost 415-460 ms of UI thread per stroke on 295k faces
-    /// and was thrown away. The range is the one pinned at session start, so the legend keeps describing the
-    /// colours shown. Called for every display state swapped in, early and superseded publications included;
-    /// without it the built mesh would cover the one being painted.
+    /// and was thrown away. The session recolours its own mesh only when an edit changed what the terrain is
+    /// coloured by; between such edits the range stays pinned, so the legend keeps describing the colours
+    /// shown. Called for every display state swapped in, early and superseded publications included; without
+    /// it the built mesh would cover the one being painted.
     /// </summary>
     private bool TryKeepSculptPreview(RhinoDoc doc, TerrainDefinition terrain, TerrainDisplayState displayState)
     {
         if (_sculptSessionTerrainId != terrain.TerrainId || _sculptSessionPreviewMesh == null)
             return false;
+
+        string signature = SculptColoring.Signature(terrain);
+        if (_recolorSculptMesh != null && signature != _sculptColoringSignature)
+        {
+            _sculptColoring = _recolorSculptMesh(terrain);
+            _sculptColoringSignature = signature;
+        }
 
         displayState.PreviewTerrainMesh = _sculptSessionPreviewMesh;
         (displayState.ActiveAnalysisId, displayState.ActiveAnalysisLabel,

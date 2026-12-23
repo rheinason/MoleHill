@@ -881,9 +881,10 @@ The working mesh is **drawn as tiles** (`SculptDisplayTiles`, split by Core's `S
 each). Rhino re-uploads a whole mesh after any vertex of it moves, so drawing it undivided made each dab's
 frame grow with the terrain. Normals and colours are computed on the working mesh and copied to the tiles, so
 seams do not show; everything else (bounds, render meshes, bake) still reads the working mesh. A rebuild
-applied during a session does not colour its own mesh: `UpdateRuntimePreview` keeps the session's mesh and the
-colour range pinned at session start (`TryKeepSculptPreview`). A new path that swaps in a display state must go
-through it, or the built mesh covers the one being painted.
+applied during a session does not colour its own mesh: `UpdateRuntimePreview` keeps the session's mesh and its
+pinned colour range (`TryKeepSculptPreview`). An edit that changes what the terrain is coloured by
+(`SculptColoring.Signature`) recolours the working mesh and its tiles once and refits the range. A new path
+that swaps in a display state must go through it, or the built mesh covers the one being painted.
 
 Downstream output follows the brush without a rebuild. Zones (`SculptZoneFollower`) are working copies
 bound once per session, each vertex located on its terrain face and re-interpolated per dab, and re-keyed

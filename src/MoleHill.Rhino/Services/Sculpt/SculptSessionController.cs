@@ -103,7 +103,7 @@ internal sealed class SculptSessionController
         _yWasDown = false;
 
         uint undoRecord = _controller.BeginTerrainStateUndoRecord(doc, "Sculpt Terrain");
-        _controller.BeginSculptDisplayLock(doc, terrainId, _workingMesh, _displayTiles, _zoneFollower, _liveContours);
+        _controller.BeginSculptDisplayLock(doc, terrainId, _workingMesh, _displayTiles, _zoneFollower, _liveContours, RecolorWorkingMesh);
         ShowToolbar(doc, sculpt);
         StartShortcutPolling();
         doc.Views.Redraw();
@@ -159,14 +159,7 @@ internal sealed class SculptSessionController
         // built 1:1 from the extracted arrays (never normalized — that can reorder vertices).
         _workingMesh = BuildIndexParityMesh(vertices, vertexCount, faces, faceCount);
         _normalPatcher = new SculptNormalPatcher(vertices, vertexCount, faces, faceCount);
-        RhinoMesh? baseTerrainMesh = _controller.GetSculptRuntimeCache(doc, terrain.TerrainId).DisplayState?.BaseTerrainMesh;
-        _analysisColorizer = SculptAnalysisColorizer.TryCreate(
-            doc,
-            terrain,
-            baseTerrainMesh,
-            vertices,
-            faces,
-            faceCount);
+        _analysisColorizer = CreateColorizer(doc, terrain, vertices, faces, faceCount);
         _analysisColorizer?.ColorAll(_workingMesh);
         _displayTiles = new SculptDisplayTiles(_workingMesh, vertices, vertexCount, faces, faceCount);
 
@@ -473,6 +466,30 @@ internal sealed class SculptSessionController
         _zoneFollower.Follow(
             _engine.Vertices, _engine.Faces,
             p.CenterX - p.Radius, p.CenterX + p.Radius, p.CenterY - p.Radius, p.CenterY + p.Radius);
+    }
+
+    private SculptAnalysisColorizer? CreateColorizer(
+        RhinoDoc doc, TerrainDefinition terrain, double[] vertices, int[] faces, int faceCount) =>
+        SculptAnalysisColorizer.TryCreate(
+            doc,
+            terrain,
+            _controller.GetSculptRuntimeCache(doc, terrain.TerrainId).DisplayState?.BaseTerrainMesh,
+            vertices,
+            faces,
+            faceCount,
+            referenceTerrainId => _controller.GetFinalTerrainMesh(doc, referenceTerrainId));
+
+    /// <summary>Colours the whole working mesh and its tiles from the terrain's current analysis settings, the
+    /// range refitted to the ground as sculpted so far. Clears the colours when nothing live-colourable is on.</summary>
+    private SculptColoring RecolorWorkingMesh(TerrainDefinition terrain)
+    {
+        _analysisColorizer = CreateColorizer(_doc, terrain, _engine.Vertices, _engine.Faces, _engine.FaceCount);
+        if (_analysisColorizer == null)
+            _workingMesh.VertexColors.Clear();
+        else
+            _analysisColorizer.ColorAll(_workingMesh);
+        _displayTiles.UpdateColors(_workingMesh);
+        return _analysisColorizer?.Describe(_engine.Vertices, _engine.Faces, _engine.FaceCount) ?? default;
     }
 
     private void DisposeWorkingMesh()
