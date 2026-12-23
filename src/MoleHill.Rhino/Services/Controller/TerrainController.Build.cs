@@ -763,7 +763,6 @@ internal sealed partial class TerrainController
 
         var displayTimer = Stopwatch.StartNew();
         UpdateDisplayState(doc, terrain, runtimeCache, build, result.Version);
-        ReassertSculptPreviewMesh(doc, terrain.TerrainId);
         bool sectionReferenceMeshChanged = false;
         if (result.Mode == TerrainBuildMode.Final)
         {

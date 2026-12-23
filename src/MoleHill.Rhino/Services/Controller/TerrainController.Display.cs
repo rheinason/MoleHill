@@ -267,6 +267,9 @@ internal sealed partial class TerrainController
 
         SyncScatterPreview(doc, terrain, runtimeCache.DisplayState);
 
+        if (TryKeepSculptPreview(doc, terrain, runtimeCache.DisplayState))
+            return;
+
         if (runtimeCache.DisplayState.IsPreview)
         {
             runtimeCache.DisplayState.PreviewTerrainMesh = runtimeCache.DisplayState.TerrainMesh;

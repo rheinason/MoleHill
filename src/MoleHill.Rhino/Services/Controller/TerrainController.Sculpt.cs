@@ -1,3 +1,4 @@
+using MoleHill.Core.Analysis;
 using MoleHill.Rhino.Model;
 using Rhino;
 using Rhino.Geometry;
@@ -15,6 +16,7 @@ internal sealed partial class TerrainController
     private Guid? _sculptSessionTerrainId;
     private Mesh? _sculptSessionPreviewMesh;
     private SculptDisplayTiles? _sculptDisplayTiles;
+    private (Guid? Id, string? Label, AnalysisRange? Range, double[]? Distribution) _sculptColoring;
     private bool _sculptStrokeInProgress;
     private SculptZoneFollower? _sculptZoneFollower;
     private SculptLiveContours? _sculptLiveContours;
@@ -36,11 +38,21 @@ internal sealed partial class TerrainController
         _sculptDisplayTiles = displayTiles;
         _sculptZoneFollower = zoneFollower;
         _sculptLiveContours = liveContours;
+        _sculptColoring = default;
         _sculptStrokeInProgress = false;
         TerrainPresentationMesh.SetLiveEditedMesh(workingMesh);
         RemovePendingBuild(doc.RuntimeSerialNumber, terrainId, TerrainBuildMode.Preview);
         RemovePendingBuild(doc.RuntimeSerialNumber, terrainId, TerrainBuildMode.Final);
-        ReassertSculptPreviewMesh(doc, terrainId);
+
+        TerrainDisplayState? displayState = GetRuntimeCache(doc.RuntimeSerialNumber, terrainId).DisplayState;
+        if (displayState == null)
+            return;
+
+        _sculptColoring = (displayState.ActiveAnalysisId, displayState.ActiveAnalysisLabel,
+            displayState.ActiveAnalysisRange, displayState.ActiveAnalysisDistribution);
+        displayState.PreviewTerrainMesh = workingMesh;
+        displayState.InvalidatePreviewBounds();
+        NotifyRenderMeshesChanged(doc);
     }
 
     /// <summary>While true, pending builds for the sculpted terrain stay queued (dispatched only
@@ -101,18 +113,26 @@ internal sealed partial class TerrainController
         return _sculptStrokeInProgress && _sculptSessionTerrainId == terrainId;
     }
 
-    private void ReassertSculptPreviewMesh(RhinoDoc doc, Guid terrainId)
+    /// <summary>
+    /// While a session runs on this terrain its working mesh stays on screen, already coloured by the session,
+    /// so the built mesh is not coloured at all: that pass cost 415-460 ms of UI thread per stroke on 295k faces
+    /// and was thrown away. The range is the one pinned at session start, so the legend keeps describing the
+    /// colours shown. Called for every display state swapped in, early and superseded publications included;
+    /// without it the built mesh would cover the one being painted.
+    /// </summary>
+    private bool TryKeepSculptPreview(RhinoDoc doc, TerrainDefinition terrain, TerrainDisplayState displayState)
     {
-        if (_sculptSessionTerrainId != terrainId || _sculptSessionPreviewMesh == null)
-            return;
-
-        var displayState = GetRuntimeCache(doc.RuntimeSerialNumber, terrainId).DisplayState;
-        if (displayState == null)
-            return;
+        if (_sculptSessionTerrainId != terrain.TerrainId || _sculptSessionPreviewMesh == null)
+            return false;
 
         displayState.PreviewTerrainMesh = _sculptSessionPreviewMesh;
+        (displayState.ActiveAnalysisId, displayState.ActiveAnalysisLabel,
+            displayState.ActiveAnalysisRange, displayState.ActiveAnalysisDistribution) = _sculptColoring;
         displayState.InvalidatePreviewBounds();
-        NotifyRenderMeshesChanged(doc);
+        terrain.LastAnalysisResults = TerrainRuntimeCacheCloner.CloneAnalyses(displayState.AnalysisResults);
+        StampActiveAnalysisRange(terrain, displayState);
+        RefreshLegends(doc, terrain, displayState);
+        return true;
     }
 
     internal void NotifySculptPreviewChanged(RhinoDoc doc, Guid terrainId)
