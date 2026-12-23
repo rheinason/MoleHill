@@ -13,11 +13,22 @@ public sealed class IncrementalContourTracer
     private readonly double[] _levels;
     private readonly int[] _faces;
     private readonly ContourSegment[]?[] _byFace;
-    private readonly HashSet<int> _facesWithSegments = new();
+    private readonly int[]? _groupOfFace;
+    private readonly HashSet<int>[] _facesWithSegments;
+    private readonly int[] _groupVersions;
     private readonly List<ContourSegment> _scratch = new();
 
-    public IncrementalContourTracer(double[] vertices, int[] faces, int faceCount, IReadOnlyList<double> levels)
+    /// <param name="groupOfFace">Optional face groups (0 to <paramref name="groupCount"/> - 1), so a
+    /// consumer can keep one draw buffer per group and rebuild only those an update reached.</param>
+    public IncrementalContourTracer(
+        double[] vertices, int[] faces, int faceCount, IReadOnlyList<double> levels,
+        int[]? groupOfFace = null, int groupCount = 1)
     {
+        _groupOfFace = groupOfFace;
+        _groupVersions = new int[groupCount];
+        _facesWithSegments = new HashSet<int>[groupCount];
+        for (int g = 0; g < groupCount; g++)
+            _facesWithSegments[g] = new HashSet<int>();
         _levels = levels.Distinct().OrderBy(level => level).ToArray();
         _faces = faces;
         _byFace = new ContourSegment[]?[faceCount];
@@ -32,6 +43,11 @@ public sealed class IncrementalContourTracer
     /// <summary>Bumped by every change, so a consumer can rebuild its draw buffers only when needed.</summary>
     public int Version { get; private set; }
 
+    public int GroupCount => _groupVersions.Length;
+
+    /// <summary>Changes whenever a face of the group was re-traced.</summary>
+    public int GroupVersion(int group) => _groupVersions[group];
+
     /// <summary>Re-traces the given faces against the current <paramref name="vertices"/>.</summary>
     public void Update(double[] vertices, IEnumerable<int> faces)
     {
@@ -43,7 +59,17 @@ public sealed class IncrementalContourTracer
     /// <summary>Every current segment, in no particular order.</summary>
     public IEnumerable<ContourSegment> Segments()
     {
-        foreach (int f in _facesWithSegments)
+        for (int g = 0; g < _facesWithSegments.Length; g++)
+        {
+            foreach (ContourSegment segment in Segments(g))
+                yield return segment;
+        }
+    }
+
+    /// <summary>The current segments of one face group, in no particular order.</summary>
+    public IEnumerable<ContourSegment> Segments(int group)
+    {
+        foreach (int f in _facesWithSegments[group])
         {
             foreach (ContourSegment segment in _byFace[f]!)
                 yield return segment;
@@ -76,14 +102,20 @@ public sealed class IncrementalContourTracer
             }
         }
 
+        int group = _groupOfFace?[f] ?? 0;
         if (_scratch.Count == 0)
         {
+            if (_byFace[f] == null)
+                return;
+
+            _groupVersions[group]++;
             _byFace[f] = null;
-            _facesWithSegments.Remove(f);
+            _facesWithSegments[group].Remove(f);
             return;
         }
 
+        _groupVersions[group]++;
         _byFace[f] = _scratch.ToArray();
-        _facesWithSegments.Add(f);
+        _facesWithSegments[group].Add(f);
     }
 }

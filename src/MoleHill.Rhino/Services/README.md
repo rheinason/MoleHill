@@ -321,6 +321,8 @@ the expected source revision; failed fits/conflicts leave geometry/history intac
   `PreviewTerrainMesh` authority across background build applies; builds defer while a stroke is being painted).
   The cursor is cast with `Core/Sculpting/SculptRayCaster`, never `Intersection.MeshLine` (Rhino rebuilds
   that search tree after every dab: 702 ms per mouse move on 540k faces).
+- `SculptDisplayTiles.cs` - the working mesh cut into ~32k-face meshes for the conduit, so a dab re-uploads
+  only the tiles it touched. Contour draw buffers are kept per tile too.
 - `SculptNormalPatcher.cs` - per-dab normal repair from flat arrays (vertex→face CSR built once).
 - `SculptZoneFollower.cs` - keeps zone meshes on the sculpted terrain live: working copies bound once per
   session (each vertex located on its terrain face), re-interpolated per dab, re-keyed to the rebuilt

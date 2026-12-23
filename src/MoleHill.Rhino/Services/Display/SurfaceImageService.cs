@@ -56,6 +56,10 @@ internal static class SurfaceImageService
         return texture;
     }
 
+    /// <summary>Drapes a texture <see cref="Prepare"/> returned for the whole terrain over one display tile of
+    /// it. Never prepare a tile itself: the image is composed for the extent of the mesh it is given.</summary>
+    public static void ApplyToTile(Mesh tile, SurfaceImageTexture texture) => ApplyTextureCoordinates(tile, texture.Layout);
+
     /// <summary>
     /// Like <see cref="Prepare"/>, but only a texture composed for the current frames and extent: while
     /// a recompose is running the viewport keeps showing the previous texture, and baking that would place

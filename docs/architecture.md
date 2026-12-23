@@ -877,6 +877,11 @@ keeps the working mesh on screen. A floating Eto mini-toolbar (`UI/SculptToolbar
 brush/radius/strength/falloff/Done; persistent constraint sources and feather distance stay on the
 modifier card alongside Sculpt/Clear and the stored-field summary. Session exit = one document undo record.
 
+The working mesh is **drawn as tiles** (`SculptDisplayTiles`, split by Core's `SculptTilePartition`, ~32k faces
+each). Rhino re-uploads a whole mesh after any vertex of it moves, so drawing it undivided made each dab's
+frame grow with the terrain. Normals and colours are computed on the working mesh and copied to the tiles, so
+seams do not show; everything else (bounds, render meshes, bake) still reads the working mesh.
+
 Downstream output follows the brush without a rebuild. Zones (`SculptZoneFollower`) are working copies
 bound once per session, each vertex located on its terrain face and re-interpolated per dab, and re-keyed
 to the rebuilt zone meshes after each stroke; contours (`SculptLiveContours`) are re-traced per dab from

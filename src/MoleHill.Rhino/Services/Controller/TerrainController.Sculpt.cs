@@ -14,6 +14,7 @@ internal sealed partial class TerrainController
 {
     private Guid? _sculptSessionTerrainId;
     private Mesh? _sculptSessionPreviewMesh;
+    private SculptDisplayTiles? _sculptDisplayTiles;
     private bool _sculptStrokeInProgress;
     private SculptZoneFollower? _sculptZoneFollower;
     private SculptLiveContours? _sculptLiveContours;
@@ -26,11 +27,13 @@ internal sealed partial class TerrainController
         RhinoDoc doc,
         Guid terrainId,
         Mesh workingMesh,
+        SculptDisplayTiles? displayTiles = null,
         SculptZoneFollower? zoneFollower = null,
         SculptLiveContours? liveContours = null)
     {
         _sculptSessionTerrainId = terrainId;
         _sculptSessionPreviewMesh = workingMesh;
+        _sculptDisplayTiles = displayTiles;
         _sculptZoneFollower = zoneFollower;
         _sculptLiveContours = liveContours;
         _sculptStrokeInProgress = false;
@@ -52,6 +55,7 @@ internal sealed partial class TerrainController
 
         _sculptSessionTerrainId = null;
         _sculptSessionPreviewMesh = null;
+        _sculptDisplayTiles = null;
         _sculptStrokeInProgress = false;
         _sculptZoneFollower = null;
         _sculptLiveContours = null;
@@ -73,6 +77,10 @@ internal sealed partial class TerrainController
         displayState.InvalidatePreviewBounds();
         NotifyRenderMeshesChanged(doc);
     }
+
+    /// <summary>The tiles to draw in place of the sculpt session's working mesh, or null for any other mesh.</summary>
+    internal IReadOnlyList<Mesh>? ResolveSculptTiles(Mesh mesh) =>
+        ReferenceEquals(mesh, _sculptSessionPreviewMesh) ? _sculptDisplayTiles?.Meshes : null;
 
     /// <summary>The mesh to draw for a generated mesh: a sculpt session's live copy of a zone, or itself.</summary>
     internal Mesh ResolveSculptZoneMesh(Mesh mesh) =>

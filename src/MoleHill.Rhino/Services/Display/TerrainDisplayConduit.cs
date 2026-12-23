@@ -217,7 +217,10 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
 
         DisplayMaterial material = GetOverlayMaterial(Color.Gray, 0.0);
         if (terrain.ShowTerrainMesh && displayState.PreviewTerrainMesh != null)
-            e.Display.DrawMeshShaded(displayState.PreviewTerrainMesh, material);
+        {
+            foreach (Mesh part in DrawnParts(displayState.PreviewTerrainMesh))
+                e.Display.DrawMeshShaded(part, material);
+        }
 
         if (terrain.ShowZoneMeshes)
         {
@@ -234,6 +237,10 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
         if (displayState.ScatterObjects.Count > 0)
             DrawScatterObjects(e, doc, terrain, displayState, shadowPass: true);
     }
+
+    /// <summary>What to hand the pipeline for a terrain mesh: a sculpt session's tiles, or the mesh itself.</summary>
+    private static IReadOnlyList<Mesh> DrawnParts(Mesh mesh) =>
+        TerrainController.Instance.ResolveSculptTiles(mesh) ?? new[] { mesh };
 
     private static void DrawShadowCaster(DrawEventArgs e, global::Rhino.RhinoDoc doc, GeneratedRhinoObject generated, DisplayMaterial material)
     {
@@ -265,7 +272,10 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
             Mesh drawn = shaded ?? displayState.PreviewTerrainMesh;
             string terrainLayerPath = LayerRoleService.GetTable(doc, terrain).Path(LayerRole.Terrain);
             if (!TryDrawSurfaceImage(e, doc, terrain, drawn, terrainLayerPath))
-                DrawGeneratedMesh(e, doc, terrain, drawn, terrainLayerPath, null, terrain.TerrainColorArgb);
+            {
+                foreach (Mesh part in DrawnParts(drawn))
+                    DrawGeneratedMesh(e, doc, terrain, part, terrainLayerPath, null, terrain.TerrainColorArgb);
+            }
         }
 
         DrawRuntimeOverlays(e, displayState);
@@ -938,9 +948,15 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
             return false;
 
         double transparency = TerrainDisplayColors.ResolveTransparency(terrain, terrain.TerrainColorArgb);
-        e.Display.DrawMeshShaded(mesh, SurfaceImageService.GetDisplayMaterial(texture, transparency));
-        if (terrain.ShowMeshWires)
-            e.Display.DrawMeshWires(mesh, ResolveWireColor(doc, layerPath, null, terrain.TerrainColorArgb));
+        DisplayMaterial material = SurfaceImageService.GetDisplayMaterial(texture, transparency);
+        foreach (Mesh part in DrawnParts(mesh))
+        {
+            if (!ReferenceEquals(part, mesh))
+                SurfaceImageService.ApplyToTile(part, texture);
+            e.Display.DrawMeshShaded(part, material);
+            if (terrain.ShowMeshWires)
+                e.Display.DrawMeshWires(part, ResolveWireColor(doc, layerPath, null, terrain.TerrainColorArgb));
+        }
         return true;
     }
 

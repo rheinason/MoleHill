@@ -105,4 +105,25 @@ public class IncrementalContourTracerTests
 
         Assert.Empty(tracer.Segments());
     }
+
+    [Fact]
+    public void Update_GroupedFaces_ChangesOnlyTheGroupsReachedAndKeepsEverySegment()
+    {
+        var (v, _, f, fc) = BuildGrid(21, (x, y) => 0.37 * x + 0.21 * y);
+        double[] levels = Enumerable.Range(0, 20).Select(k => k * 0.5).ToArray();
+        int[] groups = Enumerable.Range(0, fc).Select(face => v[f[face * 3] * 3] < 10 ? 0 : 1).ToArray();
+        var grouped = new IncrementalContourTracer(v, f, fc, levels, groups, 2);
+        var plain = new IncrementalContourTracer(v, f, fc, levels);
+        int left = grouped.GroupVersion(0), right = grouped.GroupVersion(1);
+
+        int moved = 10 * 21 + 3; // inside the left group
+        v[moved * 3 + 2] += 2.0;
+        int[] touched = Enumerable.Range(0, fc).Where(face => f.Skip(face * 3).Take(3).Contains(moved)).ToArray();
+        grouped.Update(v, touched);
+        plain.Update(v, touched);
+
+        Assert.NotEqual(left, grouped.GroupVersion(0));
+        Assert.Equal(right, grouped.GroupVersion(1));
+        Assert.True(plain.Segments().ToHashSet().SetEquals(grouped.Segments(0).Concat(grouped.Segments(1))));
+    }
 }

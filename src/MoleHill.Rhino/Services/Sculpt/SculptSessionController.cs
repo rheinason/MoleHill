@@ -51,6 +51,7 @@ internal sealed class SculptSessionController
     private RhinoMesh _workingMesh = null!;
     private SculptNormalPatcher _normalPatcher = null!;
     private SculptAnalysisColorizer? _analysisColorizer;
+    private SculptDisplayTiles _displayTiles = null!;
     private SculptToolbarForm? _toolbar;
     private UITimer? _shortcutPollTimer;
     private readonly SculptUndoStack _undoStack = new();
@@ -102,7 +103,7 @@ internal sealed class SculptSessionController
         _yWasDown = false;
 
         uint undoRecord = _controller.BeginTerrainStateUndoRecord(doc, "Sculpt Terrain");
-        _controller.BeginSculptDisplayLock(doc, terrainId, _workingMesh, _zoneFollower, _liveContours);
+        _controller.BeginSculptDisplayLock(doc, terrainId, _workingMesh, _displayTiles, _zoneFollower, _liveContours);
         ShowToolbar(doc, sculpt);
         StartShortcutPolling();
         doc.Views.Redraw();
@@ -167,6 +168,7 @@ internal sealed class SculptSessionController
             faces,
             faceCount);
         _analysisColorizer?.ColorAll(_workingMesh);
+        _displayTiles = new SculptDisplayTiles(_workingMesh, vertices, vertexCount, faces, faceCount);
 
         var field = SculptFieldCodec.Decode(sculpt);
         TerrainBuildSnapshot snapshot = TerrainBuildSnapshotBuilder.Create(doc, terrain);
@@ -180,7 +182,7 @@ internal sealed class SculptSessionController
             (double[])vertices.Clone(), vertexCount, faces, faceCount, field, _constraintMask);
         _rayCaster = new SculptRayCaster(_engine.Vertices, vertexCount, faces, faceCount);
         _rayCasterTopologyVersion = _engine.TopologyVersion;
-        _liveContours.Bind(doc, terrain, _engine.Vertices, vertexCount, faces, faceCount);
+        _liveContours.Bind(doc, terrain, _engine.Vertices, vertexCount, faces, faceCount, _displayTiles.Partition);
         if (terrain.ShowZoneMeshes && _controller.GetSculptRuntimeCache(doc, terrain.TerrainId).DisplayState is { } displayState)
             _zoneFollower.Bind(displayState.ZoneObjects, _rayCaster, _engine.Vertices);
         return true;
@@ -466,6 +468,7 @@ internal sealed class SculptSessionController
 
         _normalPatcher.PatchNormals(_workingMesh, _engine.Vertices, affected);
         _analysisColorizer?.Recolor(_workingMesh, _normalPatcher.LastTouchedVertices);
+        _displayTiles.Update(_workingMesh, _engine.Vertices, _normalPatcher.LastTouchedVertices);
         _liveContours.Update(_engine.Vertices, _normalPatcher.LastTouchedFaces);
         _zoneFollower.Follow(
             _engine.Vertices, _engine.Faces,
@@ -476,6 +479,8 @@ internal sealed class SculptSessionController
     {
         _workingMesh?.Dispose();
         _workingMesh = null!;
+        _displayTiles?.Dispose();
+        _displayTiles = null!;
         _normalPatcher = null!;
         _analysisColorizer = null;
         _rayCaster = null!;
@@ -564,6 +569,7 @@ internal sealed class SculptSessionController
 
         _normalPatcher.PatchNormals(_workingMesh, _engine.Vertices, _recordAffected);
         _analysisColorizer?.Recolor(_workingMesh, _normalPatcher.LastTouchedVertices);
+        _displayTiles.Update(_workingMesh, _engine.Vertices, _normalPatcher.LastTouchedVertices);
         _liveContours.Update(_engine.Vertices, _normalPatcher.LastTouchedFaces);
         if (record.HasDirtyBounds)
         {
