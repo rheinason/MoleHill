@@ -118,6 +118,8 @@ public class TerrainCurveExtractionTests
         var pipeline = settings.Pipeline(units, default, _ => { }, _ => { });
         Assert.Equal(12 * scale * scale, pipeline.Areas!.MinimumArea);
         Assert.Equal(1.2 * scale, pipeline.Buildings!.FootprintTolerance);
+        Assert.Equal(scale, pipeline.Buildings.Metre);
+        Assert.True(pipeline.Buildings.FindRoofs);
         Assert.Equal(.015 * scale, pipeline.Roads!.VerticalTolerance);
         Assert.Equal(2 * scale, pipeline.Roads.PlanTolerance);
         Assert.Equal(.08 * scale, pipeline.Roads.RoadVerticalTolerance);

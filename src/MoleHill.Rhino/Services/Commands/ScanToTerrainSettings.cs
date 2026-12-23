@@ -132,6 +132,8 @@ internal sealed record ScanToTerrainSettings : TerrainCurveExtractionSettings
             ReportPreview = preview,
             Buildings = Buildings ? new()
             {
+                FindRoofs = true,
+                Metre = units.FromMeters(1),
                 MinimumArea = BuildingArea,
                 FootprintHints = FootprintHints,
                 MinimumHeight = BuildingHeight,

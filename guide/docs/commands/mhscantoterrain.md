@@ -73,7 +73,7 @@ Ground
 Buildings
 :   Leave **Footprint hints** on **Scan only** to find houses from roof shapes, straight walls and height changes. If you have closed building polylines aligned with the scan, choose their layer here. Layers named **Bygningar** appear first. Turn on **Building context** and press **Run**. The status reports matched footprints when there are matches. The layer choice resets when you start the command again.
 
-    Hints can help separate neighbours under trees. Only the scan supplies heights. Check attached wings, roofs at the scan edge and red approximate roofs before pressing **Keep**. The building solids record whether walls or a footprint hint supported each result and whether it came from a split.
+    Hints can help separate neighbours under trees. Only the scan supplies heights. Check attached wings, roofs at the scan edge, red approximate roofs and yellow buildings before pressing **Keep**. Yellow means the scan does not say clearly whether it is a building, a tree or a bank; the status counts them as **to check**. The building solids record whether walls or a footprint hint supported each result and whether it came from a split.
 
     Adjust **Minimum footprint** (default 20 square metres), **Minimum height**, **Roof fitting tolerance**, **Minimum roof detail (0 = off)** and **Maximum roof faces** (12).
 
@@ -101,6 +101,7 @@ In curve extraction, Keep writes a fresh layer tree `MoleHill <source name>` (a 
 | `Input::Boundary` | Outer and inner loops of the ground found |
 | `Input::Zones::Paved`, `::Soft` | Flat hatches of paved and soft areas, as zone input |
 | `Context::Buildings`, `Context::Soft outlines`, `Context::Ground check` | Building solids, soft area outlines, optional check mesh |
+| `Context::Buildings to check` | The yellow buildings. Move the real ones to `Context::Buildings` and delete the rest |
 
 The command line reports buildings, walls, kerb stretches, contours and spots. The source stays in place.
 
@@ -108,6 +109,7 @@ The command line reports buildings, walls, kerb stretches, contours and spots. T
 
 - Accuracy is measured on the ground MoleHill inferred, not on surveyed ground. Ground under buildings and trees is excluded. It is not a survey certificate.
 - Red roofs in the preview are approximate fallbacks. Check them before use. Buildings are context, never terrain input.
+- A very large building built into a slope can be taken for ground: no building is drawn, and its roof ends up in the terrain. Look for these in the preview before pressing **Keep**.
 - Walls and kerbs need measured evidence in the scan; uncertain candidates are omitted.
 - Output goes where the terrain of the same name already looks, so point a Retaining Wall card at `Input::Walls`, and a second one at the kerbs layer if you want kerbs.
 

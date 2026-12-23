@@ -101,7 +101,7 @@ internal sealed partial class TerrainCurveExtractionPanel
             FormattableString.Invariant($"Supplied ground: {scan.Ground.ClassifiedGroundNodes:N0} cells, {scan.Ground.ClassifiedGroundDisagreements:N0} filter disagreements. ");
         string hints = SettingsHintSummary(scan.Buildings);
         return hints + $"{Count(scan.Buildings?.Buildings.Count ?? 0, "building")} " +
-            $"({Count(scan.Buildings?.Buildings.Count(b => b.IsFallback) ?? 0, "fallback")}), " +
+            $"({Count(scan.Buildings?.Buildings.Count(b => b.IsFallback) ?? 0, "fallback")}, {scan.Buildings?.Buildings.Count(b => b.NeedsReview) ?? 0} to check), " +
             FormattableString.Invariant($"{Count(scan.Walls.Count, "wall")}; {scan.RejectedFeatureCount} rejected fits, {scan.InferredFeatureLength:G3} {lengthUnit} inferred. ") +
             FormattableString.Invariant($"Noise adjustment ≤ {scan.FilterMaximumDisplacement:G3} {lengthUnit}; filled {scan.Ground.FilledShare:P0}") +
             (scan.LoweredObjectArea > 0

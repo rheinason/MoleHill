@@ -120,7 +120,7 @@ public static partial class ScanBuildings
         {
             // A composite's parts already respect the roof detail; a narrow gable half within one is no detail.
             SimplifySpatialPatches(cells, edgeUses, model, options.MinimumArea * .03,
-                options.CancellationToken, model.Kind == ScanRoofKind.Composite ? 0 : options.MinimumRoofDetail);
+                options.CancellationToken, model.Kind == ScanRoofKind.Composite || model.Linework ? 0 : options.MinimumRoofDetail);
             RegularizeRoofJunctions(cells, cellXy, xyPoints, edgeUses, model, baseZ, epsilon, options.CancellationToken);
         }
         for (int cellIndex = 0; cellIndex < cells.Count; cellIndex++)

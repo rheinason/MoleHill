@@ -3,6 +3,16 @@
 Released through Rhino's Package Manager (Yak) as `MoleHill`. Versions before 1.0.0 were
 beta prereleases. Earlier versions are recorded only in the git history.
 
+## Unreleased
+
+**Scan to Terrain** (`mhScanToTerrain`)
+- Buildings are found by the shape and colour of their roofs. Green-painted roofs and roofs that meet the
+  uphill ground are no longer missed, trees against a wall are left out of the outline, and houses that
+  nearly touch become separate solids.
+- Roofs are drawn from fewer, straighter lines, and low hip roofs are no longer drawn as gables.
+- Buildings the scan does not show clearly are yellow in the preview and are kept on their own layer,
+  `Context::Buildings to check`.
+
 ## 1.9.0-beta — 2026-12-21
 
 **LandXML export** (`mhExportLandXml`)

@@ -46,6 +46,20 @@ separated roof islands, and optional closed-polyline layer hints. See the [measu
 The remaining work includes roofs flush with uphill terrain outside the raised mask, individual object
 selection, overlay and offset checks, per-house review and editable footprint output.
 
+A roof finder replaced the raised-area candidates later the same day (`ScanRoofMask`, `ScanBuildings.Finder.cs`,
+`.Linework.cs`). Buildings stay context: ordinary solids no terrain reads. Before and after on three whole scans,
+where "good" is at least 90% of the roof within 0.3 m:
+
+| Scan | Good, before | Good and certain, after | Approximate, before | Certain but approximate, after | To check |
+|---|---|---|---|---|---|
+| Grønalid | 44 of 62 | 49 of 56 | 18 | 7 | 20 |
+| Varðin | 7 of 7 | 7 of 7 | 0 | 0 | 1 |
+| Vardalag | 55 of 91 | 80 of 89 | 36 | 9 | 44 |
+
+The buildings to check are mostly trees, banks and the blurred edge of the scan. The roof-against-tree score was
+fitted on Vardalag and checked on Grønalid. Still open: a building the ground filter takes for terrain (the school
+in Vardalag) is not found, and courtyard roofs remain approximate.
+
 1. **Find walls and roofs from the scan alone.** Keep steep faces from the original mesh before flattening the surface or filtering for roofs. Look for straight runs at multiple angles and check whether the same line persists at different heights above local ground. For clouds, check the original points where sampling permits. Take sections perpendicular to each run, then look for corners where the higher sides face the same interior. Use these groups alongside connected roof planes, eaves, ridges and gaps to propose separate buildings before testing roof fit. Two neighbours may share an orientation. A valley between connected wings may belong to one building. Keep a roof-only route for occluded walls and roofs flush with uphill terrain.
 2. **Optionally match existing plan geometry.** Offer an explicit Rhino layer or object picker for closed outlines. Suggest a layer named `Bygningar` when present. Allow any name and no selection. Preview overlap in model coordinates, flag incompatible units or offsets and ignore invalid or unsupported shapes. Never silently transform the scan or the input layer.
 3. **Use agreement to resolve ambiguity.** Two supported outlines in one raised region suggest a split. One outline may cover several houses or omit an extension. Treat the outline as a possible wall line and account for roof overhangs. Only scan evidence supplies heights. Preserve unmatched scan detections. A stale outline over empty ground cannot create a house, cut ground or impose a breakline.

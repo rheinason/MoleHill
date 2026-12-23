@@ -7,7 +7,7 @@ namespace MoleHill.Core.Scan;
 public static partial class ScanBuildings
 {
     private static List<List<P2>> BuildFootprints(Candidate candidate, int[] labels, ScanGrid surface, Options options,
-        double originX, double originY, HashSet<int> roofed, out double angle, out HashSet<int> kept)
+        double originX, double originY, HashSet<int> roofed, out double angle, out HashSet<int> kept, double? roofAxis = null)
     {
         angle = 0;
         kept = new HashSet<int>();
@@ -38,6 +38,7 @@ public static partial class ScanBuildings
         angle = FacadeAngle(candidate, surface, options, angle);
         if (candidate.Separated && candidate.WallAngle is double wallAngle)
             angle = wallAngle;
+        angle = roofAxis ?? angle;
         double cos = Math.Cos(angle), sin = Math.Sin(angle);
         double left = points.Min(p => p.X * cos + p.Y * sin) - cell;
         double bottom = points.Min(p => -p.X * sin + p.Y * cos) - cell;
@@ -109,16 +110,30 @@ public static partial class ScanBuildings
             regular.Add(loop);
         }
         List<List<P2>> world = Convert(regular);
+        // What the outline must cover: with the finder, the trimmed roof rather than the trees it was found with.
+        List<List<P2>> fallback = roofAxis.HasValue ? Thinned() : rawLoops;
         if (!LoopsAreSimple(regular, cell * 1e-7))
-            world = Convert(rawLoops);
+            world = Convert(fallback);
         double areaResult = Math.Abs(world.Sum(SignedArea));
         double[][] containment = world.Select(loop => loop.SelectMany(p => new[] { p.X, p.Y }).ToArray()).ToArray();
         double intersection = points.Count(p => InsideLoops(p, containment)) * cell * cell;
-        double sourceArea = candidate.Nodes.Count * cell * cell;
+        double sourceArea = (roofAxis.HasValue ? points.Count : candidate.Nodes.Count) * cell * cell;
         double union = sourceArea + areaResult - intersection;
         if (union <= 0 || intersection / union < 0.7)
-            world = Convert(rawLoops);
+            world = Convert(fallback);
         return world;
+
+        // Raster steps are never a facade: thin them, and keep them only where thinning would cross itself.
+        List<List<P2>> Thinned()
+        {
+            List<List<P2>> thin = rawLoops.Select(raw =>
+            {
+                double[] simple = TerrainCurveRecovery.SimplifyClosed(raw.SelectMany(p => new[] { p.X, p.Y, 0.0 }).ToArray(), options.FootprintTolerance, double.PositiveInfinity);
+                List<P2> loop = Enumerable.Range(0, simple.Length / 3).Select(i => new P2(simple[i * 3], simple[i * 3 + 1])).ToList();
+                return loop.Count < 3 || SelfIntersects(loop) ? raw : loop;
+            }).ToList();
+            return LoopsAreSimple(thin, cell * 1e-7) ? thin : rawLoops;
+        }
 
         List<List<P2>> Convert(List<List<P2>> loops) => loops.Select(loop => loop.Select(p => new P2(p.X * cos - p.Y * sin, p.X * sin + p.Y * cos)).ToList()).ToList();
     }

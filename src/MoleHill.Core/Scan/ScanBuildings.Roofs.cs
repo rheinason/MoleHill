@@ -17,6 +17,8 @@ public static partial class ScanBuildings
         /// <summary>The plane pairs whose meeting can bound a roof cell; null means every pair.</summary>
         public Func<int, int, bool>? Meets { get; init; }
         public bool Approximate { get; init; }
+        /// <summary>Its lines were already weighed against the roof they explain; no later pass drops small faces.</summary>
+        public bool Linework { get; init; }
         public bool Bounded { get; set; }
         public double Height(double x, double y) => Planes[Select(x, y)].Height(x, y);
     }
@@ -90,6 +92,15 @@ public static partial class ScanBuildings
                 choices.Add(model);
             }
         List<RoofModel> models = choices.Where(Accept).OrderBy(model => model.Score).ThenBy(model => model.Kind).ToList();
+
+        // Few straight lines go first: a template can sit within tolerance of a low hip and still be the wrong roof.
+        RoofModel? linework = options.FindRoofs ? LineworkRoof(samples, footprints, facadeAngle, options) : null;
+        if (linework != null)
+        {
+            Evaluate(linework);
+            if (Accept(linework))
+                models.Insert(0, linework);
+        }
 
         // Convex roof arrangements can use more than four facets without becoming a generic box.
         RoofModel envelope = Minimum(ScanRoofKind.PlaneArrangement, planes);
@@ -192,6 +203,12 @@ public static partial class ScanBuildings
             {
                 Kind = composite.Kind, Planes = composite.Planes, Select = composite.Select, ExtraCuts = composite.ExtraCuts, Meets = composite.Meets, Approximate = true,
                 Diagnostic = composite.Diagnostic + " Fit is approximate.",
+            });
+        if (linework != null)
+            models.Add(new RoofModel
+            {
+                Kind = linework.Kind, Planes = linework.Planes, Select = linework.Select, ExtraCuts = linework.ExtraCuts, Meets = linework.Meets,
+                Linework = true, Approximate = true, Diagnostic = linework.Diagnostic + " Fit is approximate.",
             });
         RoofModel fallback = ExtrusionFallback(samples);
         Evaluate(fallback);

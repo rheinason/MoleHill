@@ -50,7 +50,7 @@ var options = new ScanTerrainPipeline.Options
     StandingObjectHeight = .4,
     StandingObjectMaximumHeight = 2.5,
     // The native command's defaults: 20 m2, 2 m, roof tolerance 0.3 m, 2 m roof detail, 12 roof faces.
-    Buildings = withBuildings ? new() { MinimumArea = 20, MinimumHeight = 2, FootprintTolerance = .5, RoofTolerance = .3, MinimumRoofDetail = 2, MaximumRoofFaces = roofFaces, MinimumPlanarShare = planar, MinimumTurfPlanarShare = turfPlanar } : null,
+    Buildings = withBuildings ? new() { FindRoofs = args.Contains("--find-roofs"), MinimumArea = 20, MinimumHeight = 2, FootprintTolerance = .5, RoofTolerance = .3, MinimumRoofDetail = 2, MaximumRoofFaces = roofFaces, MinimumPlanarShare = planar, MinimumTurfPlanarShare = turfPlanar } : null,
     ReportProgress = stage => Console.WriteLine($"{timer.Elapsed.TotalSeconds:F1}s {stage}")
 };
 if (args.Contains("--review-ground"))
@@ -114,7 +114,7 @@ if (result.Buildings is ScanBuildings.Result buildings)
         b.RoofSampleCoverage, b.RoofPlaneCount, Faces = b.PlanarFaces.Count, RoofFacets = b.PlanarFaces.Count(face => face.Loops.Sum(loop =>
             Enumerable.Range(0, loop.Length / 3).Sum(k => loop[k * 3] * loop[(k * 3 + 4) % loop.Length] - loop[(k * 3 + 3) % loop.Length] * loop[k * 3 + 1])) > 1e-6), b.FootprintArea, b.GroundHeight, b.EaveHeight, b.RidgeHeight,
         CentreX = b.Footprints[0].Where((_, k) => k % 3 == 0).Average(), CentreY = b.Footprints[0].Where((_, k) => k % 3 == 1).Average(),
-        b.HasFacadeSupport, b.HasFootprintHint, b.Separated, b.Footprints, b.Diagnostic
+        b.HasFacadeSupport, b.HasFootprintHint, b.Separated, b.NeedsReview, b.Footprints, b.Diagnostic
     }), new JsonSerializerOptions { WriteIndented = true }));
     using (var writer = new BinaryWriter(File.Create(Path.Combine(folder, "surface.bin"))))
     {

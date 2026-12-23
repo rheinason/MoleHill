@@ -34,7 +34,7 @@ internal sealed class TerrainCurveExtractionPreview(uint documentSerial, Guid? s
             if (show.Contains(nameof(ScanToTerrainSettings.Buildings)) && pipeline.Buildings != null)
                 foreach (ScanBuildings.Building building in pipeline.Buildings.Buildings)
                 {
-                    Color colour = building.IsFallback ? Color.IndianRed : TerrainCurveExtractionStyle.Buildings.Colour;
+                    Color colour = building.NeedsReview ? TerrainCurveExtractionStyle.DoubtfulBuildings.Colour : building.IsFallback ? Color.IndianRed : TerrainCurveExtractionStyle.Buildings.Colour;
                     Mesh solid = MeshOf(building.Solid);
                     _creases.Add((Creases(solid), Color.FromArgb(colour.R * 3 / 4, colour.G * 3 / 4, colour.B * 3 / 4)));
                     _buildings.Add((solid, new DisplayMaterial(colour) { Transparency = .2 }));

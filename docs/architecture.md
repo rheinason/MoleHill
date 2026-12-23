@@ -249,7 +249,10 @@ TriangleNet (vendored)  ←  MoleHill.Core  ←  MoleHill.Grasshopper (GH host)
   `.Region.cs` owns clipping; `.Fitting.cs` fits contours before reconstruction, with a linear fallback
   where a smooth curve would cross paving or exceed the height tolerance. `.Surfaces.cs` writes native
   area/road curves; `TerrainCurveExtractionGeometry` builds identical fitted contours for preview and output.
-  Phase 4's `ScanBuildings` keeps building context independent of terrain inputs. Its `.Facades` partial
+  Phase 4's `ScanBuildings` keeps building context independent of terrain inputs. Candidates come from
+  `ScanRoofMask` (roofs by shape and colour); `.Finder` parts touching houses, trims trees off by roof plane and
+  flags undecided ones `NeedsReview`, kept on `Context::Buildings to check`; `.Linework` fits roofs from few
+  straight lines before the templates are tried. Its `.Facades` partial
   checks angular runs on steep mesh faces or original cloud returns, then verifies the height change
   across each run. Separate roof islands need corroborating walls or matching closed plan outlines and
   at least two successful roof fits before a split is accepted. Touching wings get a whole-roof fit first.

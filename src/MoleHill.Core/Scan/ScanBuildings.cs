@@ -24,6 +24,11 @@ public static partial class ScanBuildings
         public double MinimumTurfPlanarShare { get; init; } = 0.85;
         public double MaximumGreenShare { get; init; } = 0.55;
         public int MaximumPlanes { get; init; } = 12;
+        /// <summary>Find roofs by shape and colour (<see cref="ScanRoofMask"/>) and fit them from few straight lines,
+        /// instead of taking everything that stands above the ground.</summary>
+        public bool FindRoofs { get; init; }
+        /// <summary>One metre in model units, for the finder's own sizes.</summary>
+        public double Metre { get; init; } = 1;
         /// <summary>Optional closed plan outlines as XY pairs in scan coordinates, without a repeated end.</summary>
         public IReadOnlyList<double[]> FootprintHints { get; init; } = Array.Empty<double[]>();
         public CancellationToken CancellationToken { get; init; }
@@ -49,6 +54,8 @@ public static partial class ScanBuildings
         public bool HasFacadeSupport { get; init; }
         public bool HasFootprintHint { get; init; }
         public bool Separated { get; init; }
+        /// <summary>The scan does not say clearly that this is a building; it may be a tree or a bank.</summary>
+        public bool NeedsReview { get; init; }
         public bool IsApproximateRoof { get; init; }
         public bool IsFallback => RoofKind == ScanRoofKind.ExtrusionFallback || IsApproximateRoof;
     }
@@ -113,7 +120,7 @@ public static partial class ScanBuildings
             options.MaximumRoofFaces < 0 || options.MaximumRoofFaces > 10000 || !Positive(options.PlaneAngleDegrees) || options.PlaneAngleDegrees >= 45 ||
             !Positive(options.MinimumPlanarShare) || options.MinimumPlanarShare > 1 ||
             !double.IsFinite(options.MaximumGreenShare) || options.MaximumGreenShare < 0 || options.MaximumGreenShare > 1 ||
-            options.MaximumPlanes < 1 || options.MaximumPlanes > 16)
+            !Positive(options.Metre) || options.MaximumPlanes < 1 || options.MaximumPlanes > 16)
             throw new ArgumentOutOfRangeException(nameof(options));
         ScanGrid surface = ground.Surface;
         if (surfaceColours != null && surfaceColours.Length != surface.NodeCount)
@@ -125,7 +132,10 @@ public static partial class ScanBuildings
         for (int node = 0; node < raised.Length; node++)
             raised[node] = ground.Domain[node] && !ground.IsGround[node] && double.IsFinite(surface.Values[node]) &&
                 surface.Values[node] - ground.Ground.Values[node] >= options.MinimumHeight;
-        int[] labels = GridMorphology.Label(raised, surface.Columns, surface.Rows, out List<int> sizes, out _);
+        if (options.FindRoofs)
+            raised = ScanRoofMask.Find(surface, ground.Ground, ground.Domain, surfaceColours, options.Metre, options.CancellationToken);
+        int[] labels = options.FindRoofs ? PartedLabels(raised, surface, options, out List<int> sizes)
+            : GridMorphology.Label(raised, surface.Columns, surface.Rows, out sizes, out _);
         var candidates = new Dictionary<int, Candidate>();
         for (int label = 0; label < sizes.Count; label++)
             if (sizes[label] * surface.NodeArea >= options.MinimumArea)
@@ -248,7 +258,7 @@ public static partial class ScanBuildings
             if ((candidate.WallAngle.HasValue || candidate.HasHint) && planarShare >= .75 &&
                 RoofAxesAgree(planes, candidate.WallAngle ?? FacadeAngle(candidate, surface, options, 0)))
                 minimumDominantShare = .12;
-            if (planes.Count == 0 || planarShare < options.MinimumPlanarShare || planes.Max(plane => plane.Area) < totalArea * minimumDominantShare)
+            if (!options.FindRoofs && (planes.Count == 0 || planarShare < options.MinimumPlanarShare || planes.Max(plane => plane.Area) < totalArea * minimumDominantShare))
             {
                 rejection = Reject(greenCandidate, planes.Count == 0 ? "No roof planes" : FormattableString.Invariant(
                     $"Roof not planar enough: planes explain {planarShare:P0} (need {options.MinimumPlanarShare:P0}), largest {planes.Max(plane => plane.Area) / totalArea:P0}"));
@@ -256,14 +266,22 @@ public static partial class ScanBuildings
             }
             // Green is supporting evidence, not a veto on turf roofs. A green candidate needs stronger
             // coherent plane evidence than an ordinary roof before it is retained as a building.
-            if (greenCandidate && (planarShare < options.MinimumTurfPlanarShare || planes.Max(plane => plane.Area) < totalArea * .3 || planes.Count > 6))
+            if (!options.FindRoofs && greenCandidate && (planarShare < options.MinimumTurfPlanarShare || planes.Max(plane => plane.Area) < totalArea * .3 || planes.Count > 6))
             {
                 rejection = Reject(true, FormattableString.Invariant($"Green, and its planes are too weak for a turf roof: {planarShare:P0} planar, {planes.Count} planes"));
                 return null;
             }
-            HashSet<int> roofed = RoofedNodes(candidate, samples, planes, surface, options, originX, originY, surfaceColours, surfaceClasses);
+            HashSet<int> roofed = options.FindRoofs ? TrimToRoof(candidate, samples, planes, surface, options, originX, originY)
+                : RoofedNodes(candidate, samples, planes, surface, options, originX, originY, surfaceColours, surfaceClasses);
+            double roofness = options.FindRoofs ? Roofness(roofed.ToList(), surface, options) : 1;
+            double drop = options.FindRoofs ? DropShare(roofed, surface, ground.Domain, options) : 1;
+            if (roofness < PossibleRoof || roofed.Count * surface.NodeArea < options.MinimumArea * 0.95)
+            {
+                rejection = Reject(greenCandidate, FormattableString.Invariant($"Not shaped like a roof ({roofness:P0} likely, {roofed.Count * surface.NodeArea:F0} of area left)"));
+                return null;
+            }
             List<List<P2>> footprints = BuildFootprints(candidate, labels, surface, options, originX, originY, roofed,
-                out double facadeAngle, out HashSet<int> kept);
+                out double facadeAngle, out HashSet<int> kept, options.FindRoofs ? RoofAxis(planes, FacadeAngle(candidate, surface, options, 0)) : null);
             if (footprints.Count == 0)
             {
                 rejection = Reject(false, "No footprint outline");
@@ -355,7 +373,7 @@ public static partial class ScanBuildings
             }
             return new Building
             {
-                HasFacadeSupport = candidate.WallAngle.HasValue, HasFootprintHint = candidate.HasHint, Separated = candidate.Separated,
+                HasFacadeSupport = candidate.WallAngle.HasValue, HasFootprintHint = candidate.HasHint, Separated = candidate.Separated, NeedsReview = roofness < CertainRoof || drop < CertainDrop,
                 Footprints = footprints.Select(loop => loop.SelectMany(p => new[] { p.X + originX, p.Y + originY, baseZ }).ToArray()).ToArray(),
                 Solid = solid, RoofKind = model.Kind, IsApproximateRoof = model.Approximate, GroundHeight = baseZ, EaveHeight = eave, RidgeHeight = ridge,
                 PlanarFaces = ScanBuildingFaces.Coalesce(solid, options.RoofTolerance * 1e-4, options.CancellationToken),

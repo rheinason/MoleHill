@@ -13,6 +13,13 @@ can triangulate the inside of exclusions. Test face centres against the original
 verify the loop count before handing off. No contour recovery or building analysis is required.
 
 `ScanBuildings` extracts building context without changing the terrain reference or fixed breaklines.
+With `FindRoofs` (what `mhScanToTerrain` uses) candidates come from `ScanRoofMask`: raised, locally planar cells
+that are not foliage, with painted and turf roofs, uphill eaves and sheds handled separately. `.Finder.cs` parts
+houses joined by a narrow contact, trims what lies off the house's own measured roof planes (a tree against the
+wall) and scores roof against tree; `NeedsReview` marks the undecided. The score's weights were fitted to labelled
+regions of one scan and checked on another. `.Linework.cs` then fits the roof from few straight lines, comparing
+smoothed slopes as well as heights, because a low hip lies within height tolerance of a gable. Its sizes are in
+`Options.Metre`. Without `FindRoofs`, everything standing above the ground is a candidate, as before.
 Its `.Facades` partial sweeps directions every 2° using steep mesh samples or the original cloud
 returns. A run needs multiple vertical bands above local ground, consistent height changes across
 the run and a compatible corner or opposing wall. Short smooth roof patches grow back across

@@ -143,7 +143,9 @@ internal static partial class ScanToTerrainCommandService
         for (int i = 0; i < result.Buildings.Count; i++)
         {
             ScanBuildings.Building building = result.Buildings[i];
-            ObjectAttributes attributes = onLayer(TerrainCurveExtractionStyle.Buildings, $"Building {building.RoofKind}");
+            ObjectAttributes attributes = onLayer(building.NeedsReview ? TerrainCurveExtractionStyle.DoubtfulBuildings
+                : TerrainCurveExtractionStyle.Buildings, $"Building {building.RoofKind}");
+            attributes.SetUserString("MoleHill.Scan.NeedsReview", building.NeedsReview ? "Yes" : "No");
             attributes.SetUserString("MoleHill.Scan.RoofKind", building.RoofKind.ToString());
             attributes.SetUserString("MoleHill.Scan.FacadeSupport", building.HasFacadeSupport ? "Yes" : "No");
             attributes.SetUserString("MoleHill.Scan.FootprintHint", building.HasFootprintHint ? "Yes" : "No");
