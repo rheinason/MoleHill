@@ -69,6 +69,38 @@ public sealed class ScanBuildingsTests
     }
 
     [Fact]
+    public void Extract_GableAgainstAFlatRoof_CrossesInAPointWithoutFoldedWalls()
+    {
+        // Along u = 1 the gable starts below the flat roof, passes it at |v| = 2 and stands over it at the ridge.
+        var scene = Scene((u, v) => u < 1 ? 6 + .6 * (4 - Math.Abs(v)) : 7.2);
+        var options = new ScanBuildings.Options
+        {
+            FindRoofs = true, MinimumArea = 20, MinimumHeight = 2, FootprintTolerance = .5, RoofTolerance = .3, MinimumRoofDetail = 2, MaximumRoofFaces = 12,
+        };
+
+        ScanBuildings.Building house = Assert.Single(ScanBuildings.Extract(scene.Scan, scene.Ground, scene.Colours, options).Buildings);
+
+        double[] xyz = house.Solid.Vertices;
+        foreach (double side in new[] { -2.0, 2.0 })
+            Assert.Contains(Enumerable.Range(0, house.Solid.VertexCount), i =>
+                Math.Abs(xyz[i * 3] - 11) < .4 && Math.Abs(xyz[i * 3 + 1] - 10 - side) < .3 && Math.Abs(xyz[i * 3 + 2] - 7.2) < .1);
+        // A folded wall comes out as loose triangles, 18 faces in all.
+        Assert.InRange(house.PlanarFaces.Count, 9, 14);
+    }
+
+    [Fact]
+    public void Coalesce_WallRunningBackOverItself_IsWrittenAsTriangles()
+    {
+        // Three of the four triangles between two crossing roofs, about their middle: a wall found in a scan.
+        double[] xyz = { 1, 0, 0.137, 0, 0, 0.485, 2, 0, -0.047, 2, 0, 0, 0, 0, 0 };
+        IndexedTriMesh crossed = IndexedTriMesh.FromArrays(xyz, new[] { 0, 1, 2, 0, 3, 4, 0, 4, 1 });
+        IndexedTriMesh plain = IndexedTriMesh.FromArrays(new double[] { 0, 0, 0, 4, 0, 0, 4, 0, 3, 2, 0, 4, 0, 0, 3 }, new[] { 0, 1, 2, 0, 2, 3, 0, 3, 4 });
+
+        Assert.Equal(3, ScanBuildingFaces.Coalesce(crossed, 1e-5).Count);
+        Assert.Single(ScanBuildingFaces.Coalesce(plain, 1e-5));
+    }
+
+    [Fact]
     public void Extract_RetriangulatedRoof_FitsTheSameAreaInsteadOfDifferentCentroidLocations()
     {
         var scene = Scene((u, v) => 6);

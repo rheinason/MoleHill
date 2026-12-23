@@ -42,6 +42,12 @@ internal sealed record ScanToTerrainSettings : TerrainCurveExtractionSettings
     public double RoofDetail { get; set; }
     public int RoofFaces { get; set; } = 12;
 
+    /// <summary>
+    /// Ground by minimum cut with what stands on it sorted, walls traced past what leans on them, and touching buildings
+    /// parted at steps. One switch, off and not in the panel until it beats the present method on every scan.
+    /// </summary>
+    public bool NextMethod { get; set; }
+
     private const string Prefix = "MoleHill.ScanToTerrain.";
     private static readonly (string Name, double Metres)[] Lengths =
     {
@@ -116,6 +122,8 @@ internal sealed record ScanToTerrainSettings : TerrainCurveExtractionSettings
                 MaximumThreshold = MaximumThreshold,
                 Margin = ObjectMargin,
                 MinimumObjectArea = units.FromSquareMeters(20),
+                CutMetre = NextMethod ? units.FromMeters(1) : 0,
+                SortPieces = NextMethod,
                 CancellationToken = token,
             },
             IncludeAreaBoundaries = Surfaces,
@@ -133,6 +141,7 @@ internal sealed record ScanToTerrainSettings : TerrainCurveExtractionSettings
             Buildings = Buildings ? new()
             {
                 FindRoofs = true,
+                PartAtSteps = NextMethod,
                 Metre = units.FromMeters(1),
                 MinimumArea = BuildingArea,
                 FootprintHints = FootprintHints,
@@ -151,6 +160,7 @@ internal sealed record ScanToTerrainSettings : TerrainCurveExtractionSettings
                 VerticalTolerance = Math.Min(Tolerance, units.FromMeters(.1)),
                 BorderMargin = GroundSpacing * 2,
                 MaximumWidth = units.FromMeters(1),
+                SeePast = NextMethod,
                 CancellationToken = token
             } : null,
             Areas = Surfaces || RoadEdges ? new()

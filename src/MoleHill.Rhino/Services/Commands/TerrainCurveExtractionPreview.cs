@@ -31,6 +31,7 @@ internal sealed class TerrainCurveExtractionPreview(uint documentSerial, Guid? s
         {
             if (show.Contains(nameof(ScanToTerrainSettings.AddGroundMesh)))
                 _meshes.Add((MeshOf(pipeline.Reference), new DisplayMaterial(TerrainCurveExtractionStyle.Ground.Colour) { Transparency = .55 }));
+            foreach (double[] outline in pipeline.GroundToCheck) Add(Polyline(outline, true), TerrainCurveExtractionStyle.DoubtfulGround);
             if (show.Contains(nameof(ScanToTerrainSettings.Buildings)) && pipeline.Buildings != null)
                 foreach (ScanBuildings.Building building in pipeline.Buildings.Buildings)
                 {
@@ -101,7 +102,7 @@ internal sealed class TerrainCurveExtractionPreview(uint documentSerial, Guid? s
         for (int i = 0; i < points.Length; i++) points[i] = new Point3d(xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2]);
         return points;
     }
-    private static Curve Polyline(double[] xyz, bool closed)
+    internal static Curve Polyline(double[] xyz, bool closed)
     {
         var points = Points(xyz).ToList(); if (closed && points.Count > 0) points.Add(points[0]);
         return new PolylineCurve(points);

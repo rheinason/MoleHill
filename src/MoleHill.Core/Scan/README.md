@@ -22,6 +22,16 @@ building, raised ground, unsure, or unseen (scan end, stretched triangle). Only 
 25 m2 goes back into the terrain. The weights come from pieces labelled by eye on three scans. Tried and dropped, by
 measurement: wall faces and triangle size from the mesh, the share of edge joined smoothly to ground, and asking the
 sorter as well as the roof finder before a building counts as certain (it lost good ones and stopped almost no false ones).
+Pieces left out though they are likelier ground than not are outlined for the user (`Result.GroundToCheck`, shown yellow
+in the preview and kept on `Context::Ground to check`). Also tried and dropped: joining small unsure pieces to the house
+they lie against (it caught none of the labelled balconies).
+
+`ScanBuildings.Options.PartAtSteps` (off) parts touching buildings where the roof steps more than 1.8 m within a metre;
+putting parts too small to stand alone back on their house was tried and glued terraces and sheds onto good houses.
+Where neighbouring roofs cross in height, both get a corner at the crossing (`SplitWhereRoofsCross`): otherwise the wall
+between them folds over itself and Rhino cannot close the solid. A joined Brep is only checked in a live Rhino.
+
+The command turns all of the parts above on together with `ScanToTerrainSettings.NextMethod` (off, not in the panel).
 
 `ScanWallTracer` (`ScanWalls.Options.SeePast`, off) traces a wall as one centre line where the scan falls steepest,
 and reads the ground's level from up to 3 m either side, past a hedge or a parked car. `ScanAlignmentFitter.FitOffset`

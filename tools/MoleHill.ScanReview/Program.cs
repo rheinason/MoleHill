@@ -50,7 +50,7 @@ var options = new ScanTerrainPipeline.Options
     StandingObjectHeight = .4,
     StandingObjectMaximumHeight = 2.5,
     // The native command's defaults: 20 m2, 2 m, roof tolerance 0.3 m, 2 m roof detail, 12 roof faces.
-    Buildings = withBuildings ? new() { FindRoofs = args.Contains("--find-roofs"), MinimumArea = 20, MinimumHeight = 2, FootprintTolerance = .5, RoofTolerance = .3, MinimumRoofDetail = 2, MaximumRoofFaces = roofFaces, MinimumPlanarShare = planar, MinimumTurfPlanarShare = turfPlanar } : null,
+    Buildings = withBuildings ? new() { FindRoofs = args.Contains("--find-roofs"), PartAtSteps = args.Contains("--part"), MinimumArea = 20, MinimumHeight = 2, FootprintTolerance = .5, RoofTolerance = .3, MinimumRoofDetail = 2, MaximumRoofFaces = roofFaces, MinimumPlanarShare = planar, MinimumTurfPlanarShare = turfPlanar } : null,
     ReportProgress = stage => Console.WriteLine($"{timer.Elapsed.TotalSeconds:F1}s {stage}")
 };
 if (args.Contains("--review-ground"))
@@ -136,6 +136,11 @@ if (result.Buildings is ScanBuildings.Result buildings)
         for (int f = 0; f < solid.FaceCount; f++)
             obj.WriteLine($"f {solid.Faces[f * 3] + offset} {solid.Faces[f * 3 + 1] + offset} {solid.Faces[f * 3 + 2] + offset}");
         offset += solid.VertexCount;
+    }
+    if (result.Ground.Pieces != null)
+    {
+        File.WriteAllText(Path.Combine(folder, "pieces.json"), JsonSerializer.Serialize(result.Ground.Pieces));
+        File.WriteAllText(Path.Combine(folder, "ground-to-check.json"), JsonSerializer.Serialize(result.GroundToCheck));
     }
     Console.WriteLine($"{buildings.CandidateCount} raised candidates: {buildings.RejectedVegetation} rejected as vegetation, {buildings.RejectedGeometry} as geometry");
     foreach (var rejected in buildings.Rejections)

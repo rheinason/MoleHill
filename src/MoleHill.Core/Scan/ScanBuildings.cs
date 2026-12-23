@@ -27,6 +27,8 @@ public static partial class ScanBuildings
         /// <summary>Find roofs by shape and colour (<see cref="ScanRoofMask"/>) and fit them from few straight lines,
         /// instead of taking everything that stands above the ground.</summary>
         public bool FindRoofs { get; init; }
+        /// <summary>With <see cref="FindRoofs"/>, also part touching buildings where one stands a wall's height over the other.</summary>
+        public bool PartAtSteps { get; init; }
         /// <summary>One metre in model units, for the finder's own sizes.</summary>
         public double Metre { get; init; } = 1;
         /// <summary>Optional closed plan outlines as XY pairs in scan coordinates, without a repeated end.</summary>

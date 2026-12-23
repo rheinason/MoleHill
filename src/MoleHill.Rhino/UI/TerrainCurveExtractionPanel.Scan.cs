@@ -106,7 +106,8 @@ internal sealed partial class TerrainCurveExtractionPanel
             FormattableString.Invariant($"Noise adjustment ≤ {scan.FilterMaximumDisplacement:G3} {lengthUnit}; filled {scan.Ground.FilledShare:P0}") +
             (scan.LoweredObjectArea > 0
                 ? FormattableString.Invariant($"; small objects lowered over {scan.LoweredObjectArea:F0} {lengthUnit}² (≤ {scan.LoweredObjectHeight:G3} {lengthUnit}). ")
-                : ". ") + classes;
+                : ". ") + classes +
+            (scan.GroundToCheck.Count > 0 ? $"{Count(scan.GroundToCheck.Count, "place")} left out of the terrain may be raised ground: check the yellow outlines. " : string.Empty);
     }
 
     private static string SettingsHintSummary(MoleHill.Core.Scan.ScanBuildings.Result? result)

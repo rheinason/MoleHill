@@ -76,6 +76,44 @@ public class ScanPiecesTests
         Assert.Equal(site.Objects, objects);
     }
 
+    [Theory]
+    [InlineData(0.6, 1)]
+    [InlineData(0.4, 0)]
+    public void GroundToCheck_UnsurePiece_IsOutlinedWhenLikelierGroundThanNot(double chance, int outlines)
+    {
+        var site = Site((x, y) => House(x, y) || x is >= 22 and < 25 && y is >= 21 and < 24 ? (1.5, 0x5F7A45) : null);
+        ScanGround.Result ground = Result(site, new ScanPieceInfo(ScanPieceKind.Unsure, 70, 17, 17.5, .1, chance));
+
+        IReadOnlyList<double[]> found = ScanPieces.GroundToCheck(ground, null, 1, default);
+
+        Assert.Equal(outlines, found.Count);
+        foreach (double[] loop in found)
+        {
+            // Two blocks touching by a corner only: the loop goes round the larger.
+            Assert.InRange(loop.Length / 3, 4, 6);
+            double area = 0;
+            for (int i = 0, last = loop.Length - 3; i < loop.Length; last = i, i += 3)
+                area += (loop[last] * loop[i + 1] - loop[i] * loop[last + 1]) / 2;
+            Assert.InRange(area, 62, 76);
+            Assert.All(Enumerable.Range(0, loop.Length / 3), i => Assert.InRange(loop[i * 3 + 2], 51, 52));
+        }
+    }
+
+    [Fact]
+    public void GroundToCheck_Unsorted_IsEmpty()
+    {
+        ScanGround.Result unsorted = Result(Site((x, y) => House(x, y) ? (1.5, 0x5F7A45) : null), null);
+
+        Assert.Empty(ScanPieces.GroundToCheck(unsorted, null, 0, default));
+    }
+
+    private static ScanGround.Result Result((ScanGrid Surface, double[] Ground, bool[] Objects, int[] Colours) site, ScanPieceInfo? piece) => new()
+    {
+        Surface = site.Surface, Ground = site.Surface.WithValues(site.Ground), Domain = site.Objects.Select(_ => true).ToArray(), IsGround = site.Objects.Select(o => !o).ToArray(),
+        ObjectCount = 1, StepCount = 0, DomainArea = 1600, FilledArea = 0,
+        Pieces = piece == null ? null : new[] { piece }, PieceOf = piece == null ? null : site.Objects.Select(o => o ? 0 : -1).ToArray(),
+    };
+
     [Fact]
     public void FromSurface_SortingWithoutColours_IsTheCutAlone()
     {

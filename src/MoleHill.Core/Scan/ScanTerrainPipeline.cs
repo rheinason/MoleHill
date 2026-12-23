@@ -55,6 +55,8 @@ public static class ScanTerrainPipeline
         public int RejectedFeatureCount { get; init; }
         public double InferredFeatureLength { get; init; }
         public required IReadOnlyList<double[]> FixedBreaklines { get; init; }
+        /// <summary>Closed XYZ outlines of places left out of the terrain that may be raised ground; empty unless pieces were sorted.</summary>
+        public IReadOnlyList<double[]> GroundToCheck { get; init; } = Array.Empty<double[]>();
         /// <summary>Ground nodes whose surface the reconstruction filled rather than measured; null when unknown.</summary>
         public bool[]? Filled { get; init; }
 
@@ -142,6 +144,7 @@ public static class ScanTerrainPipeline
         IndexedTriMesh? originalReference = null;
         int filteredNodes = 0, rejectedFeatures = 0, loweredNodes = 0; double filterDisplacement = 0, loweredHeight = 0;
         bool[]? rough = null;
+        IReadOnlyList<double[]> groundToCheck = Array.Empty<double[]>();
         Result Snapshot() => new()
         {
             Ground = ground,
@@ -150,6 +153,7 @@ public static class ScanTerrainPipeline
             Roads = roads,
             Areas = areas,
             RoughGround = rough,
+            GroundToCheck = groundToCheck,
             Filled = filled,
             Buildings = buildings,
             FixedBreaklines = fixedLines.ToArray(),
@@ -171,6 +175,7 @@ public static class ScanTerrainPipeline
             buildings = ScanBuildings.Extract(scan, ground, colours, options.Buildings, classes, cloud);
             options.ReportPreview?.Invoke(Snapshot());
         }
+        groundToCheck = ScanPieces.GroundToCheck(ground, buildings, options.Ground.CutMetre, options.Ground.CancellationToken);
         options.ReportProgress?.Invoke("Tracing wall top and toe lines");
         walls = options.Walls == null ? Array.Empty<ScanWalls.Wall>() : ScanWalls.Trace(ground, options.Walls with
         { ReportRejected = reason => { rejectedFeatures++; options.Walls.ReportRejected?.Invoke(reason); } }, reference);

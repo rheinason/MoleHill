@@ -89,11 +89,9 @@ internal static partial class ScanToTerrainCommandService
         ScanTerrainPipeline.Result pipeline = prepared.Scan!;
         TerrainCurveRecovery.Result recovery = prepared.Recovery!;
         ScanToTerrainSettings accepted = (ScanToTerrainSettings)panel.Settings;
-        List<Brep> solids;
+        List<Brep?> solids;
         try { solids = BuildBuildingSolids(doc, pipeline.Buildings); }
         catch (OperationCanceledException) { return Result.Cancel; }
-        catch (InvalidOperationException error)
-        { RhinoApp.WriteLine($"Scan to terrain: {error.Message} No output was added."); return Result.Failure; }
         int added; string root;
         // Zone fills go beneath the whole source, whose skirts and fringes reach below the ground found in it.
         double? sourceBottom = source?.Geometry?.GetBoundingBox(true) is { IsValid: true } box ? box.Min.Z : null;
@@ -102,11 +100,14 @@ internal static partial class ScanToTerrainCommandService
             added = TerrainCurveExtractionOutput.Add(doc, recovery, sourceName, "Scan to Terrain",
                 onLayer => AddExtras(doc, pipeline, solids, accepted.AddGroundMesh, sourceBottom, onLayer), out root);
         }
-        finally { foreach (Brep solid in solids) solid.Dispose(); }
+        finally { foreach (Brep? solid in solids) solid?.Dispose(); }
         if (added > 0) accepted.Save(units);
         RhinoApp.WriteLine($"Scan to terrain: {pipeline.Buildings?.Buildings.Count ?? 0} buildings, " +
             $"{pipeline.Walls.Count} walls, {pipeline.Roads.Count} road/kerb stretches; " +
             $"{recovery.Contours.Count} contours and {recovery.SpotPointCount} spots. " + recovery.Diagnostic);
+        int meshes = solids.Count(solid => solid == null);
+        if (meshes > 0)
+            RhinoApp.WriteLine(meshes == 1 ? "1 building would not close as a solid and was added as a mesh." : $"{meshes} buildings would not close as solids and were added as meshes.");
         if (pipeline.Ground.ClassifiedGroundNodes > 0)
             RhinoApp.WriteLine(FormattableString.Invariant($"Used {pipeline.Ground.ClassifiedGroundNodes:N0} supplied ground cells; ") +
                 FormattableString.Invariant($"{pipeline.Ground.ClassifiedGroundDisagreements:N0} differ from the independent filter by more than its initial allowance."));
@@ -182,7 +183,7 @@ internal static partial class ScanToTerrainCommandService
     }
 
     private static IEnumerable<Guid> AddExtras(RhinoDoc doc, ScanTerrainPipeline.Result pipeline,
-        IReadOnlyList<Brep> buildingSolids, bool showGround, double? sourceBottom, Func<TerrainCurveExtractionStyle.Style, string, ObjectAttributes> onLayer)
+        IReadOnlyList<Brep?> buildingSolids, bool showGround, double? sourceBottom, Func<TerrainCurveExtractionStyle.Style, string, ObjectAttributes> onLayer)
     {
         foreach (ScanWalls.Wall wall in pipeline.Walls)
         {
@@ -203,6 +204,11 @@ internal static partial class ScanToTerrainCommandService
             yield return id;
         foreach (Guid id in AddBuildingOutput(doc, pipeline.Buildings, buildingSolids, onLayer))
             yield return id;
+        foreach (double[] outline in pipeline.GroundToCheck)
+        {
+            using Curve curve = TerrainCurveExtractionPreview.Polyline(outline, true);
+            yield return doc.Objects.AddCurve(curve, onLayer(TerrainCurveExtractionStyle.DoubtfulGround, TerrainCurveExtractionStyle.DoubtfulGround.Name));
+        }
         if (showGround)
             yield return AddGroundMesh(doc, pipeline.Reference, onLayer);
     }

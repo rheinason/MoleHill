@@ -11,7 +11,7 @@ public sealed class ScanRoofFinderTests
     private const int Tiles = 0xA06040, Leaves = 0x3C6E28, Lawn = 0x5A7846;
 
     /// <summary>A lawn 40 x 30 at height 1 with <paramref name="raised"/> standing on it; NaN where nothing does.</summary>
-    private static ScanBuildings.Result Extract(Func<double, double, (double Height, int Colour)> raised, double scale = 1, double originX = 0)
+    private static ScanBuildings.Result Extract(Func<double, double, (double Height, int Colour)> raised, double scale = 1, double originX = 0, bool part = false)
     {
         const double Cell = 0.25;
         const int Columns = 161, Rows = 121;
@@ -42,9 +42,23 @@ public sealed class ScanRoofFinderTests
             ObjectCount = 1, StepCount = 0, DomainArea = 1200 * scale * scale, FilledArea = 0,
         }, colours, new ScanBuildings.Options
         {
-            FindRoofs = true, Metre = scale, MinimumArea = 20 * scale * scale, MinimumHeight = 2 * scale,
+            FindRoofs = true, PartAtSteps = part, Metre = scale, MinimumArea = 20 * scale * scale, MinimumHeight = 2 * scale,
             FootprintTolerance = 0.5 * scale, RoofTolerance = 0.3 * scale, MaximumRoofFaces = 12,
         });
+    }
+
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(1000.0)]
+    public void Extract_HousesTouchingAtAStep_ArePartedOnlyWhenAsked(double scale)
+    {
+        static (double, int) Raised(double x, double y) => In(x, y, 8, 8, 18, 16) ? (6.2, 0x2E3034) : In(x, y, 18.1, 8, 28, 16) ? (4, 0x2E3034) : (double.NaN, Lawn);
+
+        Assert.Single(Extract(Raised, scale, 0).Buildings);
+        ScanBuildings.Result parted = Extract(Raised, scale, 0, part: true);
+
+        Assert.Equal(2, parted.Buildings.Count);
+        Assert.All(parted.Buildings, building => Assert.InRange(building.FootprintArea / (scale * scale), 60, 85));
     }
 
     private static bool In(double x, double y, double x0, double y0, double x1, double y1) => x >= x0 && x <= x1 && y >= y0 && y <= y1;

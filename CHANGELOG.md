@@ -13,6 +13,8 @@ beta prereleases. Earlier versions are recorded only in the git history.
 - Buildings the scan does not show clearly are yellow in the preview and are kept on their own layer,
   `Context::Buildings to check`.
 - Area outlines with an arc ending beside a step no longer stop the command with an error.
+- A building whose roofs cross in height no longer keeps **Keep** from adding anything. Should a building still not
+  close as a solid, it is added as a mesh and the command says so.
 
 ## 1.9.0-beta — 2026-12-21
 

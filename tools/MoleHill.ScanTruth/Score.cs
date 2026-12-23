@@ -21,6 +21,7 @@ public sealed class Score
 
     public static bool Cut { get; set; }
     public static bool Sort { get; set; }
+    public static bool Part { get; set; }
     public static bool SeePast { get; set; }
 
     public static ScanGround.Options GroundOptions => new()
@@ -36,7 +37,7 @@ public sealed class Score
         ScanGround.Result ground = ScanGround.FromSurface(grid, GroundOptions, site.Colours);
         ScanBuildings.Result buildings = ScanBuildings.Extract(site.Mesh(), ground, site.Colours, new ScanBuildings.Options
         {
-            FindRoofs = true, MinimumArea = 20, MinimumHeight = 2, FootprintTolerance = .5, RoofTolerance = .3, MaximumRoofFaces = 12,
+            FindRoofs = true, PartAtSteps = Part, MinimumArea = 20, MinimumHeight = 2, FootprintTolerance = .5, RoofTolerance = .3, MaximumRoofFaces = 12,
         });
         Score score = Measure(site, ground, buildings);
         score.AddWalls(site, ScanWalls.Trace(ground, WallOptions));

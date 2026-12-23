@@ -1,4 +1,5 @@
 using MoleHill.Core.Engine;
+using MoleHill.Core.Geometry;
 
 namespace MoleHill.Core.Scan;
 
@@ -113,7 +114,8 @@ public static class ScanBuildingFaces
                     valid = false;
                 loops.Add(loop);
             }
-            if (!valid)
+            // Where two roofs cross in height, the wall between them can run back over itself without repeating a corner.
+            if (!valid || Crosses(loops, groups[id][0]))
             {
                 AddTriangles(groups[id]);
                 continue;
@@ -147,6 +149,29 @@ public static class ScanBuildingFaces
                     return false;
             }
             return true;
+        }
+        // In the plane of the face, dropping the axis it faces most: any two edges that meet other than at a shared corner.
+        bool Crosses(List<List<int>> loops, int face)
+        {
+            double x = Math.Abs(normals[face * 3]), y = Math.Abs(normals[face * 3 + 1]), z = Math.Abs(normals[face * 3 + 2]);
+            int across = z >= x && z >= y ? 0 : y >= x ? 0 : 1, up = z >= x && z >= y ? 1 : 2;
+            (double U, double V) At(int vertex) => (mesh.Vertices[vertex * 3 + across], mesh.Vertices[vertex * 3 + up]);
+            var sides = loops.SelectMany(loop => loop.Select((vertex, i) => (From: vertex, To: loop[(i + 1) % loop.Count]))).ToArray();
+            for (int i = 0; i < sides.Length; i++)
+                for (int j = i + 1; j < sides.Length; j++)
+                {
+                    (int a, int b) = sides[i];
+                    (int c, int d) = sides[j];
+                    // Neighbours share a corner: only the far ends can lie on the other edge.
+                    if (a != c && a != d && Near(a, c, d) || b != c && b != d && Near(b, c, d) ||
+                        c != a && c != b && Near(c, a, b) || d != a && d != b && Near(d, a, b))
+                        return true;
+                    if (a != c && a != d && b != c && b != d && Geometry2D.SegmentsCrossStrictly(At(a).U, At(a).V, At(b).U, At(b).V, At(c).U, At(c).V, At(d).U, At(d).V))
+                        return true;
+                }
+            return false;
+
+            bool Near(int p, int a, int b) => Geometry2D.DistanceToSegment(At(p).U, At(p).V, At(a).U, At(a).V, At(b).U, At(b).V) <= tolerance;
         }
         bool Collinear(int a, int b, int c)
         {

@@ -6,12 +6,29 @@ public static partial class ScanBuildings
     /// <summary>Below this a region is foliage or ground; at <see cref="CertainRoof"/> it is a roof; between them someone should look.</summary>
     private const double PossibleRoof = 0.12, CertainRoof = 0.71, CertainDrop = 0.35;
 
-    /// <summary>Component labels of the roof mask, with houses joined only by a contact under 2.2 m given labels of their own.</summary>
+    /// <summary>Metres of rise across about a metre, more than a 60 degree pitch gives: the wall between two buildings that touch.</summary>
+    private const double WallStep = 1.8;
+
+    /// <summary>Component labels of the roof mask, with houses given labels of their own where they join by a contact
+    /// under 2.2 m or, with <see cref="Options.PartAtSteps"/>, where one stands a wall's height over the other.</summary>
     private static int[] PartedLabels(bool[] roof, ScanGrid surface, Options options, out List<int> sizes)
     {
         int columns = surface.Columns, rows = surface.Rows;
         double neck = 1.1 * options.Metre / surface.CellSize;
-        float[] depth = GridMorphology.SquaredDistance(node => !roof[node], columns, rows, options.CancellationToken);
+        int span = Math.Max(1, (int)Math.Round(0.5 * options.Metre / surface.CellSize));
+        double wall = WallStep * options.Metre;
+        double[] z = surface.Values;
+        var solid = new bool[roof.Length];
+        Parallel.For(0, rows, row =>
+        {
+            for (int column = 0; column < columns; column++)
+            {
+                int node = row * columns + column;
+                solid[node] = roof[node] && !(options.PartAtSteps && column >= span && row >= span && column + span < columns && row + span < rows &&
+                    (Math.Abs(z[node + span] - z[node - span]) > wall || Math.Abs(z[node + span * columns] - z[node - span * columns]) > wall));
+            }
+        });
+        float[] depth = GridMorphology.SquaredDistance(node => !solid[node], columns, rows, options.CancellationToken);
         int[] whole = GridMorphology.Label(roof, columns, rows, out _, out _);
         var core = new bool[roof.Length];
         for (int node = 0; node < core.Length; node++)
