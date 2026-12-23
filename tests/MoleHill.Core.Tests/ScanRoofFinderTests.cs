@@ -11,7 +11,7 @@ public sealed class ScanRoofFinderTests
     private const int Tiles = 0xA06040, Leaves = 0x3C6E28, Lawn = 0x5A7846;
 
     /// <summary>A lawn 40 x 30 at height 1 with <paramref name="raised"/> standing on it; NaN where nothing does.</summary>
-    private static ScanBuildings.Result Extract(Func<double, double, (double Height, int Colour)> raised, double scale = 1, double originX = 0, bool part = false)
+    private static ScanBuildings.Result Extract(Func<double, double, (double Height, int Colour)> raised, double scale = 1, double originX = 0, bool part = false, double? chance = null)
     {
         const double Cell = 0.25;
         const int Columns = 161, Rows = 121;
@@ -40,6 +40,8 @@ public sealed class ScanRoofFinderTests
         {
             Surface = surface, Ground = surface.WithValues(ground), Domain = Enumerable.Repeat(true, count).ToArray(), IsGround = known,
             ObjectCount = 1, StepCount = 0, DomainArea = 1200 * scale * scale, FilledArea = 0,
+            Pieces = chance is double c ? new[] { new ScanPieceInfo(ScanPieceKind.Unsure, 1, 0, 0, c, 0) } : null,
+            PieceOf = chance.HasValue ? known.Select(bare => bare ? -1 : 0).ToArray() : null,
         }, colours, new ScanBuildings.Options
         {
             FindRoofs = true, PartAtSteps = part, Metre = scale, MinimumArea = 20 * scale * scale, MinimumHeight = 2 * scale,
@@ -121,6 +123,31 @@ public sealed class ScanRoofFinderTests
     public void Extract_LoneTree_IsNeverACertainBuilding()
     {
         Assert.DoesNotContain(Extract((x, y) => (Crown(x, y, 20, 15, 5), Leaves)).Buildings, building => !building.NeedsReview);
+    }
+
+    [Fact]
+    public void Extract_DoubtfulRoof_IsDroppedOnlyWhereThePieceIsUnlikelyToo()
+    {
+        // A dome of rock: smooth enough to be asked about, no roof.
+        static (double, int) Rock(double x, double y)
+        {
+            double away = ((x - 20) * (x - 20) + (y - 15) * (y - 15)) / 36;
+            return away < 1 ? (1 + 3.5 * Math.Pow(1 - away, .35) + .12 * Math.Sin(2.3 * x) * Math.Sin(1.9 * y), 0x7A7A78) : (double.NaN, Lawn);
+        }
+
+        Assert.True(Assert.Single(Extract(Rock).Buildings).NeedsReview);
+        Assert.True(Assert.Single(Extract(Rock, chance: .8).Buildings).NeedsReview);
+        ScanBuildings.Result dropped = Extract(Rock, chance: .02);
+        Assert.Empty(dropped.Buildings);
+        Assert.Contains("looks like a building", Assert.Single(dropped.Rejections).Reason);
+    }
+
+    [Fact]
+    public void Extract_ClearRoof_IsKeptHoweverUnlikelyThePiece()
+    {
+        ScanBuildings.Result result = Extract((x, y) => In(x, y, 10, 10, 22, 18) ? (4 + .5 * (4 - Math.Abs(y - 14)), Tiles) : (double.NaN, Lawn), chance: 0);
+
+        Assert.False(Assert.Single(result.Buildings).NeedsReview);
     }
 
     [Fact]

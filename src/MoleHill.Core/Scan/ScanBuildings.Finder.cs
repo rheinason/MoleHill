@@ -196,6 +196,27 @@ public static partial class ScanBuildings
         return 1 / (1 + Math.Exp(-score));
     }
 
+    /// <summary>A doubtful roof and the piece it lies on are two opinions of one thing. Where their mean is lower than this it is rock,
+    /// foliage or raised ground; a fair roof outweighs an unlikely piece, as with a garage in a drive. Read off four scans.</summary>
+    private const double PossibleBuilding = 0.3;
+
+    /// <summary>How likely the pieces under the nodes are buildings, by their shape, colour and surroundings; 1 where the
+    /// ground was not sorted into pieces, or most of the nodes belong to none.</summary>
+    private static double BuildingChance(HashSet<int> nodes, ScanGround.Result ground)
+    {
+        if (ground.Pieces is not { } pieces || ground.PieceOf is not int[] pieceOf)
+            return 1;
+        double sum = 0;
+        int known = 0;
+        foreach (int node in nodes)
+            if (pieceOf[node] >= 0)
+            {
+                sum += pieces[pieceOf[node]].BuildingChance;
+                known++;
+            }
+        return known * 2 < nodes.Count ? 1 : sum / known;
+    }
+
     /// <summary>Share of the outline with a drop of a metre close outside it. A bank or a terrace, however smooth, runs
     /// out into the ground; a house drops on every side but the one dug into the hill.</summary>
     private static double DropShare(HashSet<int> nodes, ScanGrid surface, bool[] domain, Options options)

@@ -282,6 +282,12 @@ public static partial class ScanBuildings
                 rejection = Reject(greenCandidate, FormattableString.Invariant($"Not shaped like a roof ({roofness:P0} likely, {roofed.Count * surface.NodeArea:F0} of area left)"));
                 return null;
             }
+            double chance = roofness < CertainRoof ? BuildingChance(roofed, ground) : 1;
+            if ((roofness + chance) / 2 < PossibleBuilding)
+            {
+                rejection = Reject(greenCandidate, FormattableString.Invariant($"Neither its roof ({roofness:P0} likely) nor what stands there ({chance:P0}) looks like a building"));
+                return null;
+            }
             List<List<P2>> footprints = BuildFootprints(candidate, labels, surface, options, originX, originY, roofed,
                 out double facadeAngle, out HashSet<int> kept, options.FindRoofs ? RoofAxis(planes, FacadeAngle(candidate, surface, options, 0)) : null);
             if (footprints.Count == 0)
