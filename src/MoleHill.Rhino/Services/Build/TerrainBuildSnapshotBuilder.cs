@@ -52,7 +52,8 @@ internal static class TerrainBuildSnapshotBuilder
     public static TerrainBuildSnapshot Create(
         RhinoDoc doc,
         TerrainDefinition terrain,
-        IEnumerable<TerrainSectionReferenceSnapshot>? sectionTerrains = null)
+        IEnumerable<TerrainSectionReferenceSnapshot>? sectionTerrains = null,
+        SourceObjectCache? cache = null)
     {
         if (!ModelUnitGuard.TryGet(doc, out ModelUnitContext unitContext))
             throw new InvalidOperationException(ModelUnitGuard.RequiredMessage);
@@ -85,10 +86,15 @@ internal static class TerrainBuildSnapshotBuilder
             HatchPatterns = HatchPatternService.Capture(doc, EnumerateHatchPatternNames(terrainClone, layerRoles))
         };
 
+        // Only the ground's own sources: a planted object or block carries state its serial number says nothing about.
+        HashSet<SourceReferenceSet> groundSets = terrainClone.Modifiers
+            .SelectMany(modifier => modifier.EnumerateSourceSets())
+            .ToHashSet(ReferenceEqualityComparer<SourceReferenceSet>.Instance);
         foreach (var sourceSet in terrainClone.EnumerateSourceSets().Distinct(ReferenceEqualityComparer<SourceReferenceSet>.Instance))
         {
-            List<ResolvedSourceObject> resolvedObjects = RhinoSourceResolver.ResolveObjects(doc, sourceSet, out SourceResolutionDiagnostics diagnostics)
-                .Select(obj => CreateResolvedSourceObject(doc, obj))
+            SourceObjectCache? reusable = groundSets.Contains(sourceSet) ? cache : null;
+            List<ResolvedSourceObject> resolvedObjects = RhinoSourceResolver.ResolveObjects(doc, sourceSet, out SourceResolutionDiagnostics diagnostics, reusable)
+                .Select(obj => CreateResolvedSourceObject(doc, obj, reusable))
                 .Where(entry => entry != null)
                 .Cast<ResolvedSourceObject>()
                 .ToList();
@@ -98,6 +104,7 @@ internal static class TerrainBuildSnapshotBuilder
             snapshot.SourceDiagnostics[sourceSet] = diagnostics;
         }
 
+        cache?.Complete();
         PopulateDemSamples(doc, terrainClone, snapshot);
 
         PopulateBlockDefinitionBounds(doc, terrainClone, snapshot);
@@ -243,8 +250,21 @@ internal static class TerrainBuildSnapshotBuilder
         return clone;
     }
 
-    internal static ResolvedSourceObject? CreateResolvedSourceObject(RhinoDoc doc, RhinoObject obj)
+    internal static ResolvedSourceObject? CreateResolvedSourceObject(RhinoDoc doc, RhinoObject obj, SourceObjectCache? cache = null)
     {
+        if (cache?.Find(obj) is { } known)
+        {
+            string? layerPath = RhinoDocumentHelpers.GetLayerPath(doc, obj.Attributes.LayerIndex);
+            GeometryBase? current = known.Geometry is Point ? known.Geometry : obj.Geometry?.Duplicate();
+            if (current == null)
+                return null;
+
+            if (!ReferenceEquals(current, known.Geometry) || layerPath != known.LayerPath)
+                known = known.Again(current, layerPath);
+            cache.Keep(obj, known);
+            return known;
+        }
+
         var geometry = obj.Geometry?.Duplicate();
         if (geometry == null)
             return null;
@@ -270,7 +290,7 @@ internal static class TerrainBuildSnapshotBuilder
                 : geometry.GetBoundingBox(true);
         }
 
-        return new ResolvedSourceObject
+        var resolved = new ResolvedSourceObject
         {
             ObjectId = obj.Id,
             LayerPath = RhinoDocumentHelpers.GetLayerPath(doc, obj.Attributes.LayerIndex),
@@ -282,6 +302,8 @@ internal static class TerrainBuildSnapshotBuilder
             HasSourceTransform = hasSourceTransform,
             GeometryDataCrc = geometry.DataCRC(0u)
         };
+        cache?.Keep(obj, resolved);
+        return resolved;
     }
 
     private static bool TryGetInstanceDefinitionBoundingBox(InstanceDefinition? definition, out BoundingBox bbox)
@@ -345,7 +367,7 @@ internal static class TerrainBuildSnapshotBuilder
         return new BoundingBox(corners);
     }
 
-    private static ulong ComputeSourceSetFingerprint(SourceReferenceSet sourceSet, IReadOnlyList<ResolvedSourceObject> objects)
+    internal static ulong ComputeSourceSetFingerprint(SourceReferenceSet sourceSet, IReadOnlyList<ResolvedSourceObject> objects)
     {
         var builder = new FingerprintBuilder();
 
@@ -362,7 +384,7 @@ internal static class TerrainBuildSnapshotBuilder
             builder.Add((int)obj.Geometry.ObjectType);
             builder.Add(obj.LayerPath);
             builder.Add(obj.GeometryDataCrc);
-            builder.Add(ObjectPlacementGeometry.ReferenceFingerprint(obj.Geometry));
+            builder.Add(obj.PlacementFingerprint);
             AddBoundingBoxFingerprint(ref builder, obj.WorldBoundingBox);
         }
 

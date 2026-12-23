@@ -100,7 +100,10 @@ internal sealed partial class TerrainController
             .ToList();
 
         if (blockedIds.Count == 0)
+        {
+            WarmUpLiveDrag(e.Document, e.RhinoObjects);
             return;
+        }
 
         using var _ = new EventSuppression(this);
         foreach (var objectId in blockedIds)
@@ -290,14 +293,14 @@ internal sealed partial class TerrainController
         var rebuildState = GetRebuildState(key.docSerial, key.terrainId);
 
         switch (TerrainBuildSchedulingPolicy.DecideDispatch(
-                    ShouldDeferBuildForSculpt(key.terrainId),
+                    ShouldDeferBuildForSculpt(key.terrainId) || ShouldDeferBuildForLiveDrag(key.terrainId),
                     doc != null && terrain != null,
                     rebuildState.IsBuilding,
                     key.mode == TerrainBuildMode.Preview ? rebuildState.SkippedPreviewVersion : rebuildState.SkippedFinalVersion,
                     request.Version))
         {
             case TerrainDispatchOutcome.DeferForSculpt:
-                RecordDispatchBlocked(key, "sculpt stroke active");
+                RecordDispatchBlocked(key, "sculpt stroke or object drag active");
                 return; // an active sculpt stroke owns the preview mesh; dispatch between strokes instead
             case TerrainDispatchOutcome.DropTargetGone:
                 RemoveRebuildState(key.docSerial, key.terrainId);

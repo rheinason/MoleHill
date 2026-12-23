@@ -2338,6 +2338,50 @@ The rules that came out of it:
 - Do not optimize the panel further without a gesture trace showing it costs something; a single refresh
   now overlaps the build instead of queuing behind it.
 
+### Dragging source geometry
+
+While Rhino drags an object, a control point or the gumball, or runs an interactive Move, Copy, Rotate, Scale
+or Shear, terrains that use the object as a modifier source follow it. `Services/LiveDrag/` holds the parts;
+`TerrainController.LiveDrag.cs` runs them.
+
+- **The pose comes from Rhino.** No document event and no Idle arrives before the release, but
+  `RhinoObject.GetDynamicTransform` and `GripObject.CurrentLocation` are live. The pose is read at the start
+  of every redraw (`TerrainDisplayConduit.CalculateBoundingBox`) and by a 15 ms timer between redraws.
+  **Do not drop the redraw half:** Windows delivers timers last, and on a 221k-face terrain the timer did not
+  fire once in a whole drag.
+- **A frame is a `TerrainBuildMode.Drag` build** of the snapshot taken when the drag began, with only the
+  dragged sources replaced (`TerrainBuildSnapshot.WithMovedSources`). It reads the final stage cache through a
+  worker copy that is thrown away, so untouched cards are cache hits and touched ones run their real code. A
+  stage may ask whether a build is `Preview`, never whether it is `Final`: Grade Path once did, and drew paths
+  crossing a pad's slope up to 2.4 m off until the release (`LiveDragTests` guards it). It builds no analyses, labels, zones or scatter.
+- **Refinement cards are carried, not run.** A Remesh, Retopo or Simplify (`ModifierTypeDescriptor.CarriesDrag`)
+  whose settled result is over `DragRefinementFaceLimit` is skipped with everything below it: Core's
+  `SurfaceHeightChange` measures what moved above the card and lifts the finished mesh by it. That part of a
+  frame is approximate (the finished mesh keeps its triangles, so a moved edge is as sharp as its density);
+  the release build is exact. Zone meshes follow the same way.
+- **Copies add, they do not replace.** Copy, and Rotate, Scale or Shear with Copy=Yes, leave the original
+  where it is and put the copy on its layer. A source set that takes that layer gets original and copy
+  (`LiveDragPose.LeavesOriginals`); one that names the object alone does not change. The copy goes *first* in
+  the set, where Rhino lists a new object: where breaklines cross, the order decides whose height counts. The
+  command goes on after each copy, so the session starts over from the document each time one is put down.
+- **The first frame is prepared.** A drag starts from the snapshot of the last build when nothing was
+  requested since (`TerrainRebuildState.LastSnapshot`). Selecting a source makes throwaway frames on a worker
+  (`WarmUpLiveDrag`), which compiles the code and fills `LiveDragBaselines`, the settled meshes read and
+  indexed once per drag.
+- **Colours and contours** come from `LiveDragDressing`: Slope, Elevation and Cut/Fill in the range already on
+  screen, contours traced without labels. Shading, contours and
+  zones are made in parallel. Any other colouring analysis draws the frame plain.
+- **A frame is only drawn.** It hangs on `TerrainDisplayState.DragFrame` over the untouched published state, so
+  bake, render, analyses and Grasshopper never see one, and Esc restores the terrain by dropping it. A drag
+  that changed the document keeps its last frame until the real build publishes.
+- One frame is built at a time, always for the newest pose. Frames do not touch the request versions, the
+  queue or the merged caches; real builds of a followed terrain wait for the release.
+- Not followed: a terrain with Live Update off, during a sculpt session, edit points and surface or mesh
+  control points, and Array and the like (`LiveDragCommands`). Rotate, Scale and Shear show Copy=Yes
+  only in Rhino's prompt, so just an English Rhino is recognised there; in another language the terrain
+  follows the copy as if it were the original until the command ends. Alt-dragging a duplicate runs as `Drag`, so the
+  terrain follows the copy until release and then settles right.
+
 ### Publishing geometry before its outputs
 
 `Build` hands the finished mesh over before the output stages run, and
@@ -2347,8 +2391,32 @@ stale (`HasDeferredOutputs`, plus `GeometryRevision`/`OutputsRevision` on `Terra
 (see [build-result-ownership.md](build-result-ownership.md)).
 [`TerrainInterimPublishPolicy`](../src/MoleHill.Rhino/Services/Controller/TerrainInterimPublishPolicy.cs) gates
 it on the **peak** dependent-output cost seen for the terrain, not the last (one all-cache-hit rebuild
-would otherwise switch it off before the next expensive edit). An interim frame previews **plain**: the
-previous analysis colouring belongs to a different face set.
+would otherwise switch it off before the next expensive edit). An interim frame brings its own analysis
+colours; a superseded build brings none and is shown plain.
+
+### Nothing slow on Rhino's thread
+
+What a finished build shows is made on its worker, and the UI thread only assigns it. On a 528k-face terrain
+colouring there held Rhino up for 0.8 s after every edit.
+
+- **Colours.** `TerrainColoring.Prepare` colours the finished mesh, makes its shading copy and measures its
+  bounds while the output stages run. `TerrainAnalysisPreviewBuilder.Color` reads no document:
+  `TerrainColoringInputs` hands it curves, reference meshes, north and tolerance, from the build snapshot or, for
+  a colour edit without a rebuild, from the document. The result carries a key of every setting it shows
+  (`TerrainColoring.KeyOf`); when that no longer matches, a colour edit overtook the build and the terrain is coloured again.
+  A new input to the colours belongs in the key. An analysis whose colours read other geometry says so with
+  `ColoringReadsOtherGeometry` and is coloured before the output stages start, not beside them.
+- **Colour edits** (`TerrainController.Coloring.cs`) are made on a worker from a copy of the card, one at a time
+  per terrain and always ending on the newest setting, while the earlier colours stay on screen. The legend and
+  the card's range change with the colours. A redraw that changes no colours makes none, except for a card that
+  reads other geometry. What reads the coloured mesh at once, Bake and the start of a sculpt session, calls
+  `FinishColoring` first. The worker is listed in `RetiredWorkers`, so no build disposes a mesh it reads.
+- **Drawing.** Coloured meshes are drawn with `DrawMeshShaded` and a white material. `DrawMeshFalseColors` sends
+  the whole mesh to the graphics card on every pass: 61 ms of every frame on 130k faces, orbiting included, and
+  123 ms when semi-transparent, against 2-3 ms.
+- **Snapshots.** `SourceObjectCache` keeps what the last snapshot measured, by object id and runtime serial
+  number, for modifier sources only. Points are shared between snapshots; other geometry is copied each time,
+  because Rhino curves must not be queried from two threads.
 
 Open: `TerrainBuildMode.Preview` (fewer remesh iterations, coarser target) exists and is refused by bake
 and the bridges, but the edit path always queues `Final`, so a gesture never gets a cheaper preview

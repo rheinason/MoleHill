@@ -3,6 +3,20 @@
 Released through Rhino's Package Manager (Yak) as `MoleHill`. Versions before 1.0.0 were
 beta prereleases. Earlier versions are recorded only in the git history.
 
+## Unreleased
+
+**The terrain follows while you drag**
+- Drag a survey point, pad outline, wall curve or any other modifier source, move its control points, use the
+  gumball, or run Move, Copy, Rotate, Scale or Shear: the terrain, its slope, elevation or cut/fill colours and its
+  contours move with it. The exact terrain is built when you let go, and Esc leaves everything as it was.
+- Copying shows the original and the copy when the source is assigned by layer.
+- Orbiting and panning a terrain with analysis colours is much faster, and dragging a colour stop or range no longer
+  makes Rhino stutter.
+- The opacity setting now also works in Shaded views while analysis colours are on.
+- Rhino no longer freezes for a moment when a large, coloured terrain finishes building.
+- On a large remeshed terrain the picture during the drag is approximate along sharp edges.
+- It works on terrains with **Live** ticked.
+
 ## 1.9.0-beta — 2026-12-21
 
 **LandXML export** (`mhExportLandXml`)

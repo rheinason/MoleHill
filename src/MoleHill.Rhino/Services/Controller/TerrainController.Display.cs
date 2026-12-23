@@ -55,7 +55,7 @@ internal sealed partial class TerrainController
         }
         displayState.IncludePreviousPreviewBounds(previousPreviewBounds);
         runtimeCache.DisplayState = displayState;
-        UpdateRuntimePreview(doc, terrain, runtimeCache);
+        UpdateRuntimePreview(doc, terrain, runtimeCache, build.Coloring);
         NotifyRenderMeshesChanged(doc);
     }
 
@@ -73,7 +73,8 @@ internal sealed partial class TerrainController
         long buildVersion,
         long buildGeneration,
         Mesh interimMesh,
-        Mesh? interimBaseMesh)
+        Mesh? interimBaseMesh,
+        TerrainColoring coloring)
     {
         TerrainLatencyTrace.Record(
             docSerial,
@@ -128,7 +129,7 @@ internal sealed partial class TerrainController
         displayState.IncludePreviousPreviewBounds(previousPreviewBounds);
         runtimeCache.DisplayState = displayState;
         TerrainLatencyTrace.Record(docSerial, terrainId, buildVersion, buildGeneration, TerrainBuildMode.Final, TerrainLatencyPhase.InterimCloned);
-        UpdateRuntimePreview(doc, terrain, runtimeCache);
+        UpdateRuntimePreview(doc, terrain, runtimeCache, coloring);
         TerrainLatencyTrace.Record(docSerial, terrainId, buildVersion, buildGeneration, TerrainBuildMode.Final, TerrainLatencyPhase.InterimPreview);
         NotifyRenderMeshesChanged(doc);
         terrain.LastBuildMessage =
@@ -260,7 +261,8 @@ internal sealed partial class TerrainController
 #pragma warning restore CS0612
     }
 
-    private void UpdateRuntimePreview(RhinoDoc doc, TerrainDefinition terrain, TerrainRuntimeCache runtimeCache)
+    private void UpdateRuntimePreview(
+        RhinoDoc doc, TerrainDefinition terrain, TerrainRuntimeCache runtimeCache, TerrainColoring? prepared = null)
     {
         if (runtimeCache.DisplayState == null)
             return;
@@ -272,41 +274,43 @@ internal sealed partial class TerrainController
 
         if (runtimeCache.DisplayState.IsPreview)
         {
-            runtimeCache.DisplayState.PreviewTerrainMesh = runtimeCache.DisplayState.TerrainMesh;
-            runtimeCache.DisplayState.ActiveAnalysisId = null;
-            runtimeCache.DisplayState.ActiveAnalysisLabel = null;
-            runtimeCache.DisplayState.ActiveAnalysisRange = null;
-            runtimeCache.DisplayState.ActiveAnalysisDistribution = null;
+            runtimeCache.DisplayState.ShowColoring(null);
             RefreshLegends(doc, terrain, runtimeCache.DisplayState);
             terrain.LastAnalysisResults.Clear();
             return;
         }
 
+        string key = TerrainColoring.KeyOf(terrain, DocumentNorth.AzimuthDegrees(doc), doc.ModelAbsoluteTolerance);
         if (runtimeCache.DisplayState.OutputsAreStale)
         {
-            // An interim publication shows new geometry beside the previous build's analyses. There is
-            // no analysis for *this* mesh yet, and the previous one was computed against a different
-            // face set - colouring these faces from it is meaningless as well as expensive (measured
-            // 692 ms on 244k faces, on the UI thread, in the publication whose whole point is to be
-            // quick). So preview plain until the real analysis lands, which is also the honest picture:
-            // the colouring is not stale, it is absent.
-            runtimeCache.DisplayState.PreviewTerrainMesh = runtimeCache.DisplayState.TerrainMesh;
-            runtimeCache.DisplayState.ActiveAnalysisId = null;
-            runtimeCache.DisplayState.ActiveAnalysisLabel = null;
-            runtimeCache.DisplayState.ActiveAnalysisRange = null;
-            runtimeCache.DisplayState.ActiveAnalysisDistribution = null;
+            // An interim publication shows new geometry beside the previous build's analyses, which measured
+            // another mesh. Its colours come with it from the worker. A superseded build brings none, or a
+            // colour setting may have changed since; then the terrain is plain until the next build rather
+            // than coloured here, which took 692 ms of Rhino's thread on 244k faces.
+            prepared ??= runtimeCache.DisplayState.Coloring;
+            runtimeCache.DisplayState.ShowColoring(prepared?.Key == key ? prepared : null);
             RefreshLegends(doc, terrain, runtimeCache.DisplayState);
             return;
         }
 
-        TerrainAnalysisPreviewBuilder.UpdatePreviewMesh(
-            doc,
-            terrain,
-            runtimeCache.DisplayState,
-            referenceTerrainId => GetFinalTerrainMesh(doc, referenceTerrainId));
-        terrain.LastAnalysisResults = TerrainRuntimeCacheCloner.CloneAnalyses(runtimeCache.DisplayState.AnalysisResults);
-        StampActiveAnalysisRange(terrain, runtimeCache.DisplayState);
-        RefreshLegends(doc, terrain, runtimeCache.DisplayState);
+        TerrainDisplayState state = runtimeCache.DisplayState;
+        if (prepared != null || state.PreviewTerrainMesh == null)
+            state.ShowColoring(prepared);
+
+        // The key cannot tell whether geometry the card compares with has changed, so such a card is coloured
+        // on every request that does not come from a build.
+        bool isCurrent = prepared != null
+            ? prepared.Key == key
+            : state.Shows(key) && !TerrainColoring.ReadsOtherGeometry(terrain);
+        if (!isCurrent && !TerrainColoring.HasColors(terrain))
+        {
+            state.ShowColoring(TerrainColoring.Plain(key, state.DrainagePreview));
+            isCurrent = true;
+        }
+
+        DescribeColoring(doc, terrain, state);
+        if (!isCurrent)
+            RequestColoring(doc, terrain, state);
     }
 
     /// <summary>
@@ -1051,7 +1055,9 @@ internal sealed partial class TerrainController
             RefreshTerrainDisplay(doc, terrainId);
     }
 
-    public void RefreshTerrainDisplay(RhinoDoc doc, Guid terrainId)
+    /// <param name="updatesCard">False while a control on the card is being dragged; see
+    /// <see cref="_coloringUpdatesCard"/>.</param>
+    public void RefreshTerrainDisplay(RhinoDoc doc, Guid terrainId, bool updatesCard = true)
     {
         var state = GetState(doc);
         var terrain = state.Terrains.FirstOrDefault(t => t.TerrainId == terrainId);
@@ -1059,8 +1065,13 @@ internal sealed partial class TerrainController
             return;
 
         UpdateRuntimePreview(doc, terrain, GetRuntimeCache(doc.RuntimeSerialNumber, terrainId));
+        bool coloring = _coloringWork.ContainsKey((doc.RuntimeSerialNumber, terrainId));
+        if (updatesCard && coloring)
+            _coloringUpdatesCard.Add((doc.RuntimeSerialNumber, terrainId));
         InvalidateTerrainRenderMeshes(doc, terrainId);
         ApplyDisplayState(doc, terrain);
-        doc.Views.Redraw();
+        // The views are drawn once, when the colours are there.
+        if (!coloring)
+            doc.Views.Redraw();
     }
 }

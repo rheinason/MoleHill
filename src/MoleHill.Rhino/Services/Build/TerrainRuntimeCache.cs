@@ -50,6 +50,12 @@ internal sealed class TerrainRuntimeCache
 
     public TerrainDisplayState? DisplayState { get; set; }
 
+    /// <summary>On the worker copy of a drag frame only: what the frames of that drag share.</summary>
+    public LiveDragBaselines? DragBaselines { get; set; }
+
+    /// <summary>What the last snapshot read from the document. The UI thread's alone; workers never see it.</summary>
+    public SourceObjectCache SourceObjects { get; } = new();
+
     /// <summary>
     /// Session-only UI preference. Worker copies and cache merges intentionally leave this set on
     /// the UI-owned cache so a background build cannot reset what the user chose to inspect.

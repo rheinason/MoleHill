@@ -17,7 +17,8 @@ internal static class RhinoSourceResolver
     public static List<RhinoObject> ResolveObjects(
         RhinoDoc doc,
         SourceReferenceSet sourceSet,
-        out SourceResolutionDiagnostics diagnostics)
+        out SourceResolutionDiagnostics diagnostics,
+        SourceObjectCache? cache = null)
     {
         var objectsById = new Dictionary<Guid, RhinoObject>();
         var candidateIds = new HashSet<Guid>();
@@ -48,13 +49,14 @@ internal static class RhinoSourceResolver
 
             // Rhino's transient instance overload excludes objects from saving, but on Rhino 8
             // those instances can still report IsReference == false.
-            if (obj.IsReference || obj.Attributes.GetUserString(ScatterPreviewKey) != null)
+            ObjectAttributes attributes = obj.Attributes;
+            if (obj.IsReference || attributes.GetUserString(ScatterPreviewKey) != null)
             {
                 resultDiagnostics.RejectedReferenceObjects++;
                 return;
             }
 
-            if (!IsSupportedSourceSpace(obj.Attributes.Space))
+            if (!IsSupportedSourceSpace(attributes.Space))
             {
                 resultDiagnostics.RejectedPageSpaceObjects++;
                 return;
@@ -70,7 +72,7 @@ internal static class RhinoSourceResolver
             if (obj.IsSelectable())
                 resultDiagnostics.AcceptedSelectableObjects++;
 
-            BoundingBox objectBounds = obj.Geometry?.GetBoundingBox(true) ?? BoundingBox.Empty;
+            BoundingBox objectBounds = cache?.Find(obj)?.LocalBoundingBox ?? obj.Geometry?.GetBoundingBox(true) ?? BoundingBox.Empty;
             if (objectBounds.IsValid)
             {
                 if (resultDiagnostics.AcceptedBounds.IsValid)

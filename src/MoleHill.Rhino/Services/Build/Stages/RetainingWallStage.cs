@@ -71,7 +71,7 @@ internal static partial class RetainingWallStage
         // Only Final mode publishes the wall solids (see the AuxiliaryObjects add below). Preview
         // discarded them, so it no longer asks for them: the rails, pairing and constraints are
         // identical either way, and the Brep loft is the expensive half of BuildWalls.
-        bool buildWallSolids = mode == TerrainBuildMode.Final;
+        bool buildWallSolids = mode != TerrainBuildMode.Preview;
 
         // Planning reads the wall curves and the wall tolerances and nothing else — not the terrain.
         // The wall stage's own fingerprint includes the upstream mesh, so an upstream Z edit misses
@@ -160,7 +160,7 @@ internal static partial class RetainingWallStage
             usableWallCount++;
 
             wallOutputTimer.Start();
-            if (mode == TerrainBuildMode.Final)
+            if (buildWallSolids)
             {
                 for (int piece = 0; piece < wall.Breps.Count; piece++)
                 {

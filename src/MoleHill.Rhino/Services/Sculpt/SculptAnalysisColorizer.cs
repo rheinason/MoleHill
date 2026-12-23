@@ -30,8 +30,10 @@ internal sealed class SculptAnalysisColorizer
 
     private readonly AnalysisColorMapper.Mode _colorMode;
     private readonly byte _alpha;
-    private readonly RhinoMesh? _referenceMesh;
-    private readonly MeshHeightProjector? _referenceProjector;
+    private RhinoMesh? _referenceMesh;
+    private MeshHeightProjector? _referenceProjector;
+    private ulong? _baseFingerprint;
+    private bool _measuresAgainstBase;
     private readonly IReadOnlyList<Curve> _boundaries;
     private readonly double _tolerance;
 
@@ -142,6 +144,79 @@ internal sealed class SculptAnalysisColorizer
             default:
                 return null;
         }
+    }
+
+    /// <summary>
+    /// For the frames of a drag: colours whole meshes against a range already on screen, without measuring a
+    /// terrain first. Null when the active analysis has no live colouring, or when a cut/fill boundary would
+    /// have to be tested at every vertex of every frame.
+    /// </summary>
+    public static SculptAnalysisColorizer? TryCreatePinned(
+        RhinoDoc doc,
+        TerrainDefinition terrain,
+        AnalysisRange range,
+        Func<Guid, RhinoMesh?> resolveReferenceTerrainMesh)
+    {
+        if (!terrain.ShowAnalysisOutputs)
+            return null;
+
+        byte alpha = System.Drawing.Color.FromArgb(terrain.TerrainColorArgb).A;
+        switch (TerrainAnalysisPreviewBuilder.FindColoringAnalysis(terrain))
+        {
+            case SlopeAnalysisDefinition slope:
+                return new SculptAnalysisColorizer(
+                    slope, Mode.Slope, slope.Unit, slope.ResolveRamp().Stops.ToArray(), range, slope.ColorMode, slope.ColorInterval, alpha);
+
+            case ElevationAnalysisDefinition elevation:
+                return new SculptAnalysisColorizer(
+                    elevation, Mode.Elevation, default, elevation.ResolveRamp().Stops.ToArray(), range,
+                    elevation.ColorMode, elevation.ColorInterval, alpha);
+
+            case CutFillAnalysisDefinition cutFill when !cutFill.Boundary.HasReferences:
+            {
+                RhinoMesh? reference = TerrainAnalysisPreviewBuilder.ResolveReferenceMesh(doc, cutFill.Reference)
+                    ?? (cutFill.ReferenceTerrainId is { } referenceId ? resolveReferenceTerrainMesh(referenceId) : null);
+                return new SculptAnalysisColorizer(
+                    cutFill, Mode.CutFill, default, cutFill.ResolveRamp().Stops.ToArray(), range,
+                    cutFill.ColorMode, cutFill.ColorInterval, alpha, reference,
+                    reference == null ? null : TerrainAnalysisPreviewBuilder.CreateReferenceProjector(reference),
+                    tolerance: doc.ModelAbsoluteTolerance)
+                {
+                    _measuresAgainstBase = reference == null
+                };
+            }
+
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>
+    /// Colours one drag frame. Cut/fill with no reference of its own measures against the terrain's base
+    /// surface, which a dragged survey object moves too, so it follows <paramref name="baseFingerprint"/>.
+    /// </summary>
+    public void ColorFrame(RhinoMesh mesh, RhinoMesh? baseMesh, ulong baseFingerprint)
+    {
+        if (_mode == Mode.CutFill)
+        {
+            if (_measuresAgainstBase && _baseFingerprint != baseFingerprint)
+            {
+                _referenceMesh = baseMesh;
+                _referenceProjector = baseMesh == null ? null : TerrainAnalysisPreviewBuilder.CreateReferenceProjector(baseMesh);
+                _baseFingerprint = baseFingerprint;
+            }
+
+            if (_referenceMesh == null)
+                return;
+
+            Point3d[] points = mesh.Vertices.ToPoint3dArray();
+            var vertices = new double[points.Length * 3];
+            for (int i = 0; i < points.Length; i++)
+                (vertices[i * 3], vertices[(i * 3) + 1], vertices[(i * 3) + 2]) = (points[i].X, points[i].Y, points[i].Z);
+            _measuredCutFill = MeasureCutFill(_referenceMesh, _referenceProjector, _boundaries, vertices, _tolerance);
+        }
+
+        ColorAll(mesh);
     }
 
     /// <summary>What the legend and the card say about these colours: the pinned range, and how the ground is

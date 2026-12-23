@@ -20,60 +20,40 @@ internal static class TerrainAnalysisPreviewBuilder
     /// mesh) are drawn in this neutral grey.</summary>
     private static readonly SlopeAnalyzer.ColorStop UnmappedColor = new(0.0, 130, 130, 130);
 
-    public static void UpdatePreviewMesh(
-        RhinoDoc doc,
+    /// <summary>The terrain mesh in the colours of its active analysis. Reads no document, so a build's worker
+    /// can call it.</summary>
+    public static TerrainColoring Color(
         TerrainDefinition terrain,
-        TerrainDisplayState state,
-        Func<Guid, RhinoMesh?>? resolveReferenceTerrainMesh = null)
+        RhinoMesh terrainMesh,
+        RhinoMesh? baseMesh,
+        DrainagePreviewCache drainage,
+        TerrainColoringInputs inputs)
     {
-        state.ActiveAnalysisId = null;
-        state.ActiveAnalysisLabel = null;
-        state.ActiveAnalysisRange = null;
-        state.ActiveAnalysisDistribution = null;
-
-        if (state.TerrainMesh == null)
-        {
-            state.PreviewTerrainMesh = null;
-            return;
-        }
-
-        if (!terrain.ShowAnalysisOutputs)
-        {
-            state.PreviewTerrainMesh = state.TerrainMesh;
-            return;
-        }
-
-        AnalysisDefinition? activeAnalysis = FindColoringAnalysis(terrain);
+        string key = TerrainColoring.KeyOf(terrain, inputs.NorthAzimuthDegrees, inputs.Tolerance);
+        AnalysisDefinition? activeAnalysis = TerrainColoring.HasColors(terrain) ? FindColoringAnalysis(terrain) : null;
         if (activeAnalysis == null)
-        {
-            state.PreviewTerrainMesh = state.TerrainMesh;
-            return;
-        }
+            return TerrainColoring.Plain(key, drainage);
 
         byte alpha = GetAlpha(terrain.TerrainColorArgb);
-        AnalysisRange? resolvedRange = null;
+        AnalysisRange? range = null;
         double[]? distribution = null;
         RhinoMesh? previewMesh = activeAnalysis switch
         {
-            SlopeAnalysisDefinition slope => BuildSlopePreviewMesh(state.TerrainMesh, slope, alpha, out resolvedRange, out distribution),
-            AspectAnalysisDefinition aspect => BuildAspectPreviewMesh(doc, state.TerrainMesh, aspect, alpha, out resolvedRange, out distribution),
-            ElevationAnalysisDefinition elevation => BuildElevationPreviewMesh(state.TerrainMesh, elevation, alpha, out resolvedRange, out distribution),
-            CutFillAnalysisDefinition cutFill => BuildCutFillPreviewMesh(doc, terrain, state, cutFill, alpha, resolveReferenceTerrainMesh, out resolvedRange, out distribution),
-            CatchmentAnalysisDefinition catchment => BuildCatchmentPreviewMesh(state.TerrainMesh, state.DrainagePreview, catchment, alpha),
-            PondingAnalysisDefinition ponding => BuildPondingPreviewMesh(state.TerrainMesh, state.DrainagePreview, ponding, alpha, out resolvedRange, out distribution),
-            GradientComplianceAnalysisDefinition compliance => BuildGradientCompliancePreviewMesh(doc, state.TerrainMesh, compliance, alpha),
-            CurvatureAnalysisDefinition curvature => BuildCurvaturePreviewMesh(state.TerrainMesh, state.DrainagePreview, curvature, alpha, out resolvedRange, out distribution),
-            _ => state.TerrainMesh
+            SlopeAnalysisDefinition slope => BuildSlopePreviewMesh(terrainMesh, slope, alpha, out range, out distribution),
+            AspectAnalysisDefinition aspect => BuildAspectPreviewMesh(inputs.NorthAzimuthDegrees, terrainMesh, aspect, alpha, out range, out distribution),
+            ElevationAnalysisDefinition elevation => BuildElevationPreviewMesh(terrainMesh, elevation, alpha, out range, out distribution),
+            CutFillAnalysisDefinition cutFill => BuildCutFillPreviewMesh(terrainMesh, baseMesh, cutFill, alpha, inputs, out range, out distribution),
+            CatchmentAnalysisDefinition catchment => BuildCatchmentPreviewMesh(terrainMesh, drainage, catchment, alpha),
+            PondingAnalysisDefinition ponding => BuildPondingPreviewMesh(terrainMesh, drainage, ponding, alpha, out range, out distribution),
+            GradientComplianceAnalysisDefinition compliance => BuildGradientCompliancePreviewMesh(inputs, terrainMesh, compliance, alpha),
+            CurvatureAnalysisDefinition curvature => BuildCurvaturePreviewMesh(terrainMesh, drainage, curvature, alpha, out range, out distribution),
+            _ => null
         };
 
-        state.PreviewTerrainMesh = previewMesh ?? state.TerrainMesh;
-        state.ActiveAnalysisId = activeAnalysis.Id;
-        state.ActiveAnalysisLabel = activeAnalysis.Label;
-
-        // The legend reads this back, so it always describes the mesh currently on screen — colour edits
-        // recolour without a rebuild, and the last build's summary would otherwise be stale.
-        state.ActiveAnalysisRange = resolvedRange;
-        state.ActiveAnalysisDistribution = distribution;
+        // The legend reads the range back, so it always describes the mesh on screen: colour edits recolour
+        // without a rebuild, and the last build's summary would otherwise be stale.
+        return new TerrainColoring(
+            key, previewMesh, activeAnalysis.Id, activeAnalysis.Label, range, distribution, drainage);
     }
 
     /// <summary>The range an analysis maps across its palette, resolved the same way the preview mesh
@@ -119,7 +99,7 @@ internal static class TerrainAnalysisPreviewBuilder
     /// old way and are not a template.
     /// </summary>
     private static RhinoMesh? BuildAspectPreviewMesh(
-        RhinoDoc doc,
+        double northAzimuthDegrees,
         RhinoMesh mesh,
         AspectAnalysisDefinition analysis,
         byte alpha,
@@ -132,7 +112,7 @@ internal static class TerrainAnalysisPreviewBuilder
             return null;
 
         (double[] vertices, _, int[] faces, int faceCount) = extracted;
-        var aspect = AspectAnalyzer.Analyze(extracted, DocumentNorth.AzimuthDegrees(doc), SlopeAnalyzer.ConvertUnitToRatio(analysis.FlatSlopeThresholdDegrees, SlopeAnalyzer.SlopeUnit.Degrees), analysis.ResolveRamp().Stops, analysis.ColorMode, analysis.ColorInterval, UnmappedColor);
+        var aspect = AspectAnalyzer.Analyze(extracted, northAzimuthDegrees, SlopeAnalyzer.ConvertUnitToRatio(analysis.FlatSlopeThresholdDegrees, SlopeAnalyzer.SlopeUnit.Degrees), analysis.ResolveRamp().Stops, analysis.ColorMode, analysis.ColorInterval, UnmappedColor);
 
         range = aspect.Range;
 
@@ -337,7 +317,7 @@ internal static class TerrainAnalysisPreviewBuilder
     /// through <see cref="GradientComplianceEvaluator"/>, so the colours and the card's figures agree.
     /// </remarks>
     private static RhinoMesh? BuildGradientCompliancePreviewMesh(
-        RhinoDoc doc,
+        TerrainColoringInputs inputs,
         RhinoMesh mesh,
         GradientComplianceAnalysisDefinition analysis,
         byte alpha)
@@ -348,10 +328,10 @@ internal static class TerrainAnalysisPreviewBuilder
 
         var evaluation = GradientComplianceEvaluator.Evaluate(
             new IndexedTriMesh(vertices, vertexCount, faces, faceCount),
-            RhinoSourceResolver.ResolveCurves(doc, analysis.LevelAreas),
-            RhinoSourceResolver.ResolveCurves(doc, analysis.Routes),
+            inputs.ResolveCurves(analysis.LevelAreas),
+            inputs.ResolveCurves(analysis.Routes),
             analysis,
-            doc.ModelAbsoluteTolerance);
+            inputs.Tolerance);
         byte[] colors = GradientComplianceEvaluator.BuildFaceColors(evaluation, analysis.Rules);
         return BuildFaceColorMesh(vertices, faces, faceCount, colors, alpha);
     }
@@ -537,31 +517,29 @@ internal static class TerrainAnalysisPreviewBuilder
     }
 
     private static RhinoMesh? BuildCutFillPreviewMesh(
-        RhinoDoc doc,
-        TerrainDefinition terrain,
-        TerrainDisplayState state,
+        RhinoMesh terrainMesh,
+        RhinoMesh? baseMesh,
         CutFillAnalysisDefinition analysis,
         byte alpha,
-        Func<Guid, RhinoMesh?>? resolveReferenceTerrainMesh,
+        TerrainColoringInputs inputs,
         out AnalysisRange? range,
         out double[]? distribution)
     {
         range = null;
         distribution = null;
-        RhinoMesh? terrainMesh = state.TerrainMesh;
-        if (terrainMesh == null || !RhinoGeometryConversions.TryExtractMeshData(
+        if (!RhinoGeometryConversions.TryExtractMeshData(
                 terrainMesh, out var vertices, out _, out var faces, out int faceCount, out _))
             return null;
 
         RhinoMesh? referenceTerrainMesh = analysis.ReferenceTerrainId is { } referenceTerrainId
-            ? resolveReferenceTerrainMesh?.Invoke(referenceTerrainId)
+            ? inputs.ResolveReferenceTerrain(referenceTerrainId)
             : null;
-        RhinoMesh? referenceMesh = ResolveReferenceMesh(doc, analysis.Reference) ?? referenceTerrainMesh ?? state.BaseTerrainMesh;
+        RhinoMesh? referenceMesh = CombineReferenceMeshes(inputs.ResolveMeshes(analysis.Reference)) ?? referenceTerrainMesh ?? baseMesh;
         if (referenceMesh == null)
-            return terrainMesh;
+            return null;
 
         MeshHeightProjector? referenceProjector = CreateReferenceProjector(referenceMesh);
-        var boundaries = RhinoSourceResolver.ResolveCurves(doc, analysis.Boundary);
+        var boundaries = inputs.ResolveCurves(analysis.Boundary);
         var values = new double[faceCount];
         var areas = new double[faceCount];
 
@@ -582,14 +560,14 @@ internal static class TerrainAnalysisPreviewBuilder
                 centroidZ);
 
             values[faceIndex] = 0.0;
-            if (!IsInsideBoundaries(centroid, boundaries))
+            if (!IsInsideBoundaries(centroid, boundaries, inputs.Tolerance))
                 continue;
 
             if (!TryProjectReferencePoint(
                     referenceMesh,
                     referenceProjector,
                     centroid,
-                    doc.ModelAbsoluteTolerance,
+                    inputs.Tolerance,
                     out Point3d referencePoint))
                 continue;
 
@@ -748,9 +726,11 @@ internal static class TerrainAnalysisPreviewBuilder
         return false;
     }
 
-    internal static RhinoMesh? ResolveReferenceMesh(RhinoDoc doc, SourceReferenceSet referenceSet)
+    internal static RhinoMesh? ResolveReferenceMesh(RhinoDoc doc, SourceReferenceSet referenceSet) =>
+        CombineReferenceMeshes(RhinoSourceResolver.ResolveMeshes(doc, referenceSet));
+
+    private static RhinoMesh? CombineReferenceMeshes(List<RhinoMesh> meshes)
     {
-        var meshes = RhinoSourceResolver.ResolveMeshes(doc, referenceSet);
         if (meshes.Count == 0)
             return null;
         if (meshes.Count == 1)
@@ -762,9 +742,6 @@ internal static class TerrainAnalysisPreviewBuilder
         RhinoGeometryConversions.NormalizeMeshInPlace(combined);
         return combined;
     }
-
-    internal static bool IsInsideBoundaries(Point3d point, IReadOnlyList<Curve> boundaries) =>
-        IsInsideBoundaries(point, boundaries, RhinoDoc.ActiveDoc?.ModelAbsoluteTolerance ?? 1e-6);
 
     /// <summary>
     /// True when <paramref name="point"/> lies inside or on any boundary in plan, or when there are no
@@ -785,37 +762,36 @@ internal static class TerrainAnalysisPreviewBuilder
         return false;
     }
 
+    /// <summary>
+    /// The terrain with every face its own three vertices and one colour. The arrays come from a normalized
+    /// mesh, whose winding is already consistent, so the copy needs normals but no unifying; unifying half a
+    /// million loose faces took longer than everything else here together.
+    /// </summary>
     private static RhinoMesh BuildFaceColorMesh(double[] vertices, int[] faces, int faceCount, byte[] colors, byte alpha)
     {
-        var coloredMesh = new RhinoMesh();
-        coloredMesh.Vertices.Capacity = faceCount * 3;
-        coloredMesh.Faces.Capacity = faceCount;
-        coloredMesh.VertexColors.Capacity = faceCount * 3;
-
-        for (int faceIndex = 0; faceIndex < faceCount; faceIndex++)
+        var points = new Point3d[faceCount * 3];
+        var meshFaces = new MeshFace[faceCount];
+        var vertexColors = new System.Drawing.Color[faceCount * 3];
+        Parallel.For(0, faceCount, f =>
         {
-            int i0 = faces[faceIndex * 3];
-            int i1 = faces[faceIndex * 3 + 1];
-            int i2 = faces[faceIndex * 3 + 2];
-            int vertexIndex = coloredMesh.Vertices.Count;
+            int first = f * 3;
+            var color = System.Drawing.Color.FromArgb(alpha, colors[first], colors[first + 1], colors[first + 2]);
+            for (int corner = first; corner < first + 3; corner++)
+            {
+                int v = faces[corner] * 3;
+                points[corner] = new Point3d(vertices[v], vertices[v + 1], vertices[v + 2]);
+                vertexColors[corner] = color;
+            }
 
-            coloredMesh.Vertices.Add(vertices[i0 * 3], vertices[i0 * 3 + 1], vertices[i0 * 3 + 2]);
-            coloredMesh.Vertices.Add(vertices[i1 * 3], vertices[i1 * 3 + 1], vertices[i1 * 3 + 2]);
-            coloredMesh.Vertices.Add(vertices[i2 * 3], vertices[i2 * 3 + 1], vertices[i2 * 3 + 2]);
-            coloredMesh.Faces.AddFace(vertexIndex, vertexIndex + 1, vertexIndex + 2);
+            meshFaces[f] = new MeshFace(first, first + 1, first + 2);
+        });
 
-            var color = System.Drawing.Color.FromArgb(
-                alpha,
-                colors[faceIndex * 3],
-                colors[faceIndex * 3 + 1],
-                colors[faceIndex * 3 + 2]);
-            coloredMesh.VertexColors.Add(color);
-            coloredMesh.VertexColors.Add(color);
-            coloredMesh.VertexColors.Add(color);
-        }
-
-        MeshNormalOrientation.UnifyAndComputeNormals(coloredMesh);
-        coloredMesh.Compact();
+        var coloredMesh = new RhinoMesh();
+        coloredMesh.Vertices.AddVertices(points);
+        coloredMesh.Faces.AddFaces(meshFaces);
+        coloredMesh.VertexColors.SetColors(vertexColors);
+        MeshNormalOrientation.ComputeNormalsConsistentlyWound(coloredMesh);
+        TerrainPresentationMesh.MarkReadyToShade(coloredMesh);
         return coloredMesh;
     }
 

@@ -54,7 +54,7 @@ internal static class TerrainBuildHeuristics
         bool hasInteractingHardConstraints,
         int faceCount)
     {
-        return mode == TerrainBuildMode.Final &&
+        return mode != TerrainBuildMode.Preview &&
                hasInteractingHardConstraints &&
                faceCount >= MinSplitKeepPreferredFaces;
     }

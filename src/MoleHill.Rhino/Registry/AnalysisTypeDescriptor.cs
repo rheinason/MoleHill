@@ -80,6 +80,12 @@ internal abstract class AnalysisTypeDescriptor
     public virtual string Summarize(TerrainDefinition terrain, AnalysisDefinition definition, TerrainAnalysisSummary? summary, ResultFormatter format) =>
         string.Empty;
 
+    /// <summary>
+    /// True when colouring the terrain by this analysis reads geometry besides the terrain. The build's own
+    /// analysis stage may be reading the same objects, so the two are then not run at once.
+    /// </summary>
+    public virtual bool ColoringReadsOtherGeometry => false;
+
     /// <summary>Whether the card's Results section starts open (until the user opens or closes it).</summary>
     public virtual bool ResultsExpandedByDefault => true;
 

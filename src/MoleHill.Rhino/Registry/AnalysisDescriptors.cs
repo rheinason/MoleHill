@@ -264,6 +264,7 @@ internal sealed class CutFillAnalysisDescriptor : AnalysisTypeDescriptor
             : $"{SummaryText.Sources(cutFill.Reference)} · {Refs(cutFill.Boundary)} bounds";
     }
     public override Type DefinitionType => typeof(CutFillAnalysisDefinition);
+    public override bool ColoringReadsOtherGeometry => true;
     public override string TypeLabel => "Cut / Fill";
     public override string MenuLabel => "Cut / Fill";
     public override string IconLabel => "+/-";
@@ -704,6 +705,7 @@ internal sealed class GradientComplianceAnalysisDescriptor : AnalysisTypeDescrip
 {
     public override string Kind => "gradient-compliance";
     public override Type DefinitionType => typeof(GradientComplianceAnalysisDefinition);
+    public override bool ColoringReadsOtherGeometry => true;
     public override string TypeLabel => "Gradient Compliance";
     public override string MenuLabel => "Gradient Compliance";
     public override string IconLabel => "GC";

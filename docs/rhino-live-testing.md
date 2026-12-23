@@ -11,6 +11,37 @@ genuine pointer gestures only — they are blind, focus-dependent, and cannot re
 
 ## 0. Pending live checks
 
+Live drag, 2026-12-23 (Rhino 8, own slot, worktree build in its own load context, mouse messages posted to the
+slot's viewport). Fixture: 3,721 points, wall, pad, Remesh, Slope colours, contours. Object drag at 55k faces:
+frame builds 19 to 123 ms, about 18 frames a second. At 221k faces: control point 49 to 83 ms after a 293 ms
+first frame, gumball 40 to 59 ms, interactive Move 37 to 80 ms, survey point 48 to 95 ms, 10 to 15 frames a
+second. Esc left the curve and build count unchanged; Undo of a Move rebuilt. These are single runs, not
+baselines. Cut/fill colours were seen to follow on the 52k-face fixture.
+Larger pass the same day: locked survey points every 2 m on a layer, ridge, outer boundary, wall pair, pad, path, stair
+surface, Smooth, Remesh 0.6, two zones and labelled 0.5 m contours, each held frame compared with the build after
+the release. At 128k faces 8 to 12 frames a second (stair surface 19), exact terrain 0.5 to 1.2 s after the release;
+at 528k faces 3.5 to 4 a second and 2.5 to 3.2 s, with at most 81 ms between Rhino redraws. Every card above Remesh
+matched the exact build bit for bit; after Remesh the median error was 0 to 6 mm and 95% was within 17 cm, with
+up to 2 m in a few spots on steep edges (moved wall, path through a pad slope). Held: Rotate, Scale2D, Shear,
+elevation/slope/cut-fill/aspect colours, zones, four viewports, two terrains on one pad, three control points, 25
+survey points, Esc, Undo, Live off, Copy and Rotate Copy=Yes of an object taken by name ignored, memory level over four long drags.
+Latency pass the same day, after the colours moved to the worker. "Held" is the longest time Rhino's message loop
+did not answer a probe sent every 2 ms. 528k faces: after the release 921-923 ms before, 47-84 ms after; during the
+drag 145-160 ms before, 33-48 ms after (77 ms in the first drag of a session), where 32-48 ms is Rhino itself with
+Live off. 128k faces: 195-200 ms before, 19-27 ms after. First frame at 528k 508-611 ms before, about 210 ms
+(pad) and 300-340 ms (ridge) after; the first drag in a fresh Rhino is slower, 625 ms. Worker colours equal the
+document's for all eight colouring analyses. Copy by layer (one, two in a row, Esc, Rotate Copy=Yes, a pad) showed
+original and copy, every card above Remesh identical to the build in all but one Rotate run; a copy of an object
+taken by name changed nothing. Rhino remembers Copy=Yes between commands, so a scripted Rotate must say which it wants.
+Colour edits at 128k faces, four views: 91-155 ms of Rhino's thread per edit before; after, the call takes 1-5 ms
+and Rhino is held for at most 37 ms (one redraw), with the colours there after 53-111 ms. A redraw of the coloured
+terrain in four views went from 77 to 10 ms, the same as uncoloured. All eight analyses end on the same colours,
+range and legend values as colouring from the document; Bake straight after an edit bakes the new colours.
+Not checked: a colour edit made with the mouse on the card itself, and starting a sculpt session during one.
+**Not checked:** a real mouse by hand and Alt-duplicate (a posted Alt tap does not reach Rhino). Traps: a
+posted drag can start late or show one pose near the real cursor; a drag re-lists edited points in another order,
+so a regular grid may triangulate the other way after the release.
+
 Scatter stress, 2026-11-07: `HostedScatterStressTests` exercised a three-level block containing
 80 nested mesh leaves (40,960 canopy faces) plus a Brep trunk on a 12,800-triangle terrain. Counts
 10,000 and 50,000 built and baked as block references; 200,000 built with capped point preview.

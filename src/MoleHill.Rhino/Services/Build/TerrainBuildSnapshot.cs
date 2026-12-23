@@ -82,8 +82,75 @@ internal sealed class TerrainBuildSnapshot
     /// </summary>
     public Dictionary<Guid, ulong> ReferencedTerrainFingerprints { get; } = new();
 
+    /// <summary>
+    /// This snapshot with the dragged objects where <paramref name="pose"/> has them, sharing everything else.
+    /// Null when the pose moves nothing this terrain can show moved. A pose that leaves the originals behind adds
+    /// a moved copy to every set that takes the object's layer, which is where Rhino will put the copy; a set
+    /// that names the object alone does not get one.
+    /// </summary>
+    public TerrainBuildSnapshot? WithMovedSources(LiveDragPose pose)
+    {
+        var moved = new TerrainBuildSnapshot
+        {
+            Terrain = Terrain,
+            ModelAbsoluteTolerance = ModelAbsoluteTolerance,
+            ModelUnitSystem = ModelUnitSystem,
+            UnitContext = UnitContext,
+            NorthAzimuthDegrees = NorthAzimuthDegrees,
+            AnnotationStyle = AnnotationStyle,
+            HatchPatterns = HatchPatterns,
+            LayerRoles = LayerRoles
+        };
+        bool any = false;
+        foreach ((SourceReferenceSet set, List<ResolvedSourceObject> objects) in SourceObjects)
+        {
+            if (!objects.Any(source => pose.Moves(source.ObjectId)))
+            {
+                moved.SourceObjects[set] = objects;
+                moved.SourceFingerprints[set] = SourceFingerprints[set];
+                continue;
+            }
+
+            // Copies first: Rhino lists the newest object of a layer first, and where two breaklines cross the
+            // order decides whose height counts.
+            List<ResolvedSourceObject> posed = pose.LeavesOriginals
+                ? objects
+                    .Where(source => pose.ObjectIds.Contains(source.ObjectId) &&
+                        set.LayerPaths.Contains(source.LayerPath ?? "", StringComparer.OrdinalIgnoreCase))
+                    .Select(pose.CopyOf).OfType<ResolvedSourceObject>().Concat(objects).ToList()
+                : objects.Select(source => pose.Moves(source.ObjectId) ? pose.Apply(source) ?? source : source).ToList();
+            any |= !posed.SequenceEqual(objects);
+            moved.SourceObjects[set] = posed;
+            moved.SourceFingerprints[set] = TerrainBuildSnapshotBuilder.ComputeSourceSetFingerprint(set, posed);
+        }
+
+        if (!any)
+            return null;
+
+        Copy(SourceDiagnostics, moved.SourceDiagnostics);
+        Copy(DemPoints, moved.DemPoints);
+        Copy(DemFingerprints, moved.DemFingerprints);
+        Copy(DemDiagnostics, moved.DemDiagnostics);
+        Copy(BlockDefinitionBounds, moved.BlockDefinitionBounds);
+        Copy(BlockTextHeights, moved.BlockTextHeights);
+        Copy(SectionTerrains, moved.SectionTerrains);
+        Copy(ReferencedTerrainFingerprints, moved.ReferencedTerrainFingerprints);
+        return moved;
+
+        static void Copy<TKey, TValue>(Dictionary<TKey, TValue> from, Dictionary<TKey, TValue> to) where TKey : notnull
+        {
+            foreach ((TKey key, TValue value) in from)
+                to[key] = value;
+        }
+    }
+
+    /// <summary>The build that owned this snapshot freed the terrains it compared with, so only a build that
+    /// needs none can use it again.</summary>
+    public bool LostReferenceTerrains { get; private set; }
+
     public void DisposeSectionTerrainMeshes()
     {
+        LostReferenceTerrains |= SectionTerrains.Count > 0;
         foreach (TerrainSectionReferenceSnapshot reference in SectionTerrains.Values)
             reference.Mesh.Dispose();
         SectionTerrains.Clear();

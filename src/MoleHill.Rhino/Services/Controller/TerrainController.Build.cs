@@ -299,7 +299,10 @@ internal sealed partial class TerrainController
             RetireRunningWorker(rebuildState, invalidateGeneration: true);
 
         if (!ConfirmLongRunningBuild(doc, terrain, GetRuntimeCache(doc.RuntimeSerialNumber, terrain.TerrainId), rebuildState, mode, buildVersion))
+        {
+            DropDragFrame(doc.RuntimeSerialNumber, terrain.TerrainId);
             return;
+        }
 
         if (mode == TerrainBuildMode.Final)
             ClearUnbuiltEdits(doc.RuntimeSerialNumber, terrain.TerrainId);
@@ -323,6 +326,8 @@ internal sealed partial class TerrainController
             terrain,
             includeSectionTerrains: mode == TerrainBuildMode.Final);
         snapshotTimer.Stop();
+        ForgetWarmUp();
+        rebuildState.LastSnapshot = mode == TerrainBuildMode.Final ? (buildVersion, snapshot) : null;
         latency.Mark(TerrainLatencyPhase.SnapshotEnd);
 
         var workerCacheTimer = Stopwatch.StartNew();
@@ -346,23 +351,27 @@ internal sealed partial class TerrainController
         TerrainRuntimeCache uiCache = GetRuntimeCache(doc.RuntimeSerialNumber, terrain.TerrainId);
         uint docSerial = doc.RuntimeSerialNumber;
         Guid interimTerrainId = terrain.TerrainId;
-        Action<Mesh, Mesh?>? publishInterimGeometry = null;
+        Action<Mesh, Mesh?, TerrainColoring>? publishInterimGeometry = null;
         if (TerrainInterimPublishPolicy.ShouldPublishGeometryEarly(
                 mode,
                 uiCache.PeakDependentOutputsDuration,
                 uiCache.DisplayState != null))
         {
-            publishInterimGeometry = (primary, baseMesh) =>
+            publishInterimGeometry = (primary, baseMesh, coloring) =>
             {
                 Mesh primaryCopy = primary.DuplicateMesh();
                 Mesh? baseCopy = ReferenceEquals(baseMesh, primary) ? primaryCopy : baseMesh?.DuplicateMesh();
+                if (coloring.PreviewMesh == null)
+                    TerrainColoring.ReadyForDrawing(primaryCopy);
+                latency.Mark(TerrainLatencyPhase.InterimPublished);
                 RhinoApp.InvokeOnUiThread((Action)(() => PublishInterimGeometry(
                     docSerial,
                     interimTerrainId,
                     buildVersion,
                     buildGeneration,
                     primaryCopy,
-                    baseCopy)));
+                    baseCopy,
+                    coloring)));
             };
         }
 
@@ -549,10 +558,23 @@ internal sealed partial class TerrainController
         CancellationToken cancellationToken,
         Action<TerrainBuildProgress>? reportProgress = null,
         TerrainLatencyScope? latency = null,
-        Action<Mesh, Mesh?>? publishInterimGeometry = null)
+        Action<Mesh, Mesh?, TerrainColoring>? publishInterimGeometry = null)
     {
         var timer = Stopwatch.StartNew();
         latency?.Mark(TerrainLatencyPhase.WorkerStart);
+        Task<TerrainColoring>? coloring = null;
+        ulong primaryFingerprint = 0;
+        void ColorGeometry(Mesh primary, Mesh? baseMesh)
+        {
+            // Reads the arrays once here, so the colouring and the output stages share them.
+            primaryFingerprint = TerrainBuildService.ComputeMeshFingerprint(primary);
+            if (TerrainColoring.ReadsOtherGeometry(snapshot.Terrain))
+                coloring = Task.FromResult(TerrainColoring.Prepare(snapshot, primary, baseMesh ?? primary));
+            else
+                coloring = Task.Run(() => TerrainColoring.Prepare(snapshot, primary, baseMesh ?? primary));
+            publishInterimGeometry?.Invoke(primary, baseMesh, coloring.GetAwaiter().GetResult());
+        }
+
         try
         {
             TerrainBuildResult build = _buildService.Build(
@@ -562,7 +584,9 @@ internal sealed partial class TerrainController
                 () => cancellationToken.IsCancellationRequested,
                 reportProgress,
                 latency,
-                publishInterimGeometry);
+                mode == TerrainBuildMode.Final ? ColorGeometry : null);
+            build.PrimaryMeshFingerprint = primaryFingerprint;
+            build.Coloring = coloring?.GetAwaiter().GetResult();
             build.ReferencedTerrainFingerprints = new Dictionary<Guid, ulong>(snapshot.ReferencedTerrainFingerprints);
             timer.Stop();
             latency?.Mark(TerrainLatencyPhase.WorkerEnd, "ok");
@@ -615,6 +639,8 @@ internal sealed partial class TerrainController
         }
         finally
         {
+            // A build that was cancelled or failed must still let go of the mesh before its cache is freed.
+            _ = coloring == null ? null : Task.WhenAny(coloring).GetAwaiter().GetResult().Exception;
             snapshot.DisposeSectionTerrainMeshes();
         }
     }
@@ -689,6 +715,7 @@ internal sealed partial class TerrainController
                 return;
 
             case TerrainCompletionOutcome.Cancelled:
+                DropDragFrame(doc.RuntimeSerialNumber, terrain.TerrainId);
                 if (result.Mode == TerrainBuildMode.Final)
                     terrain.LastBuildUtc = DateTimeOffset.UtcNow;
 
@@ -700,6 +727,7 @@ internal sealed partial class TerrainController
                 return;
 
             case TerrainCompletionOutcome.Failed:
+                DropDragFrame(doc.RuntimeSerialNumber, terrain.TerrainId);
                 if (result.Mode == TerrainBuildMode.Final)
                     terrain.LastBuildUtc = DateTimeOffset.UtcNow;
 
@@ -766,7 +794,7 @@ internal sealed partial class TerrainController
         bool sectionReferenceMeshChanged = false;
         if (result.Mode == TerrainBuildMode.Final)
         {
-            ulong finalMeshFingerprint = TerrainBuildService.ComputeMeshFingerprintForDiagnostics(build.PrimaryMesh);
+            ulong finalMeshFingerprint = build.PrimaryMeshFingerprint;
             sectionReferenceMeshChanged = finalMeshFingerprint != runtimeCache.LastFinalMeshFingerprint;
             runtimeCache.LastFinalMeshFingerprint = finalMeshFingerprint;
             runtimeCache.ReferencedTerrainFingerprints = build.ReferencedTerrainFingerprints;
