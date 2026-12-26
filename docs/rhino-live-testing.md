@@ -76,6 +76,13 @@ to 229 ms, ridge 731 to 650 ms. All 15 finished meshes had the same hash on both
 What is left of a pad frame is spread thin: Grade Path about 150 ms, because its path crosses the site and so shares
 its window with the pad, Grade Pad 60, trim 37, stair 20, Smooth 20.
 
+2026-12-26, breakline drags: every frame of a dragged breakline still re-triangulates the whole survey, but the
+exact predicates no longer allocate (458 MB per 91k-point triangulation before), triangles are reused between
+rebuilds, and the divide-and-conquer halves run in parallel. Full drag builds, 91k points, old / new / old / new in
+one slot, medians of 5: ridge 640 / 518 / 691 / 523 ms; pad and path unchanged. All 15 mesh hashes identical.
+Scripted builds, not a real mouse. Re-triangulating only around the line was not done: on a gridded survey the
+diagonals are ties, so a local result could differ from the build on release.
+
 Scatter stress, 2026-11-07: `HostedScatterStressTests` exercised a three-level block containing
 80 nested mesh leaves (40,960 canopy faces) plus a Brep trunk on a 12,800-triangle terrain. Counts
 10,000 and 50,000 built and baked as block references; 200,000 built with capped point preview.

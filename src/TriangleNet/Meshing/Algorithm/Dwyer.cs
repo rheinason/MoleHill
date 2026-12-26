@@ -3,12 +3,14 @@
 // Triangle Copyright (c) 1993, 1995, 1997, 1998, 2002, 2005 Jonathan Richard Shewchuk
 // Triangle.NET code by Christian Woltering
 // </copyright>
+// Modified for MoleHill: the halves of a large problem are triangulated in parallel, with an identical result. See LICENSES/TriangleNet.md.
 // -----------------------------------------------------------------------
 
 namespace TriangleNet.Meshing.Algorithm
 {
     using System;
     using System.Collections.Generic;
+    using System.Threading.Tasks;
     using TriangleNet.Geometry;
     using TriangleNet.Tools;
     using TriangleNet.Topology;
@@ -53,8 +55,53 @@ namespace TriangleNet.Meshing.Algorithm
         /// </summary>
         public bool UseDwyer = true;
 
+        /// <summary>
+        /// Vertex count from which the two halves of a (sub)problem run in parallel; 0 never does. The result
+        /// is the same, down to the triangle ids. Must otherwise be at least 4.
+        /// </summary>
+        public int ParallelThreshold = 4096;
+
         Vertex[] sortarray;
         Mesh mesh;
+
+        /// <summary>
+        /// What one thread of the recursion owns: its predicates (which have a workspace) and the next of its
+        /// reserved triangles.
+        /// </summary>
+        sealed class Branch
+        {
+            readonly Mesh mesh;
+
+            public readonly IPredicates predicates;
+            public readonly bool reserved;
+            public int next;
+
+            public Branch(Mesh mesh, IPredicates predicates)
+            {
+                this.mesh = mesh;
+                this.predicates = predicates;
+            }
+
+            public Branch(Mesh mesh, int next)
+            {
+                this.mesh = mesh;
+                this.next = next;
+                predicates = new RobustPredicates();
+                reserved = true;
+            }
+
+            public void MakeTriangle(ref Otri newotri)
+            {
+                if (reserved)
+                {
+                    mesh.InitializeTriangle(mesh.triangles.Take(next++), ref newotri);
+                }
+                else
+                {
+                    mesh.MakeTriangle(ref newotri);
+                }
+            }
+        }
 
         /// <summary>
         /// Compute a Delaunay triangulation by the divide-and-conquer method.
@@ -113,7 +160,11 @@ namespace TriangleNet.Meshing.Algorithm
             }
 
             // Form the Delaunay triangulation.
-            DivconqRecurse(0, i - 1, 0, ref hullleft, ref hullright);
+            // Branches need predicates of their own, so only the known implementation runs in parallel.
+            bool parallel = ParallelThreshold > 0 && i >= ParallelThreshold && predicates is RobustPredicates
+                && mesh.triangles.TryReserve(2 * i - 2);
+            var root = parallel ? new Branch(mesh, 0) : new Branch(mesh, predicates);
+            DivconqRecurse(0, i - 1, 0, ref hullleft, ref hullright, root);
 
             mesh.hullsize = RemoveGhosts(ref hullleft);
 
@@ -158,7 +209,7 @@ namespace TriangleNet.Meshing.Algorithm
         /// vertex.
         /// </remarks>
         void MergeHulls(ref Otri farleft, ref Otri innerleft, ref Otri innerright,
-                        ref Otri farright, int axis)
+                        ref Otri farright, int axis, Branch branch)
         {
             Otri leftcand = default(Otri), rightcand = default(Otri);
             Otri nextedge = default(Otri);
@@ -232,7 +283,7 @@ namespace TriangleNet.Meshing.Algorithm
             {
                 changemade = false;
                 // Make innerleftdest the "bottommost" vertex of the left hull.
-                if (predicates.CounterClockwise(innerleftdest, innerleftapex, innerrightorg) > 0.0)
+                if (branch.predicates.CounterClockwise(innerleftdest, innerleftapex, innerrightorg) > 0.0)
                 {
                     innerleft.Lprev();
                     innerleft.Sym();
@@ -241,7 +292,7 @@ namespace TriangleNet.Meshing.Algorithm
                     changemade = true;
                 }
                 // Make innerrightorg the "bottommost" vertex of the right hull.
-                if (predicates.CounterClockwise(innerrightapex, innerrightorg, innerleftdest) > 0.0)
+                if (branch.predicates.CounterClockwise(innerrightapex, innerrightorg, innerleftdest) > 0.0)
                 {
                     innerright.Lnext();
                     innerright.Sym();
@@ -255,7 +306,7 @@ namespace TriangleNet.Meshing.Algorithm
             innerleft.Sym(ref leftcand);
             innerright.Sym(ref rightcand);
             // Create the bottom new bounding triangle.
-            mesh.MakeTriangle(ref baseedge);
+            branch.MakeTriangle(ref baseedge);
             // Connect it to the bounding boxes of the left and right triangulations.
             baseedge.Bond(ref innerleft);
             baseedge.Lnext();
@@ -289,12 +340,12 @@ namespace TriangleNet.Meshing.Algorithm
                 // because even though the left triangulation might seem finished now,
                 // moving up on the right triangulation might reveal a new vertex of
                 // the left triangulation. And vice-versa.)
-                leftfinished = predicates.CounterClockwise(upperleft, lowerleft, lowerright) <= 0.0;
-                rightfinished = predicates.CounterClockwise(upperright, lowerleft, lowerright) <= 0.0;
+                leftfinished = branch.predicates.CounterClockwise(upperleft, lowerleft, lowerright) <= 0.0;
+                rightfinished = branch.predicates.CounterClockwise(upperright, lowerleft, lowerright) <= 0.0;
                 if (leftfinished && rightfinished)
                 {
                     // Create the top new bounding triangle.
-                    mesh.MakeTriangle(ref nextedge);
+                    branch.MakeTriangle(ref nextedge);
                     nextedge.SetOrg(lowerleft);
                     nextedge.SetDest(lowerright);
                     // Apex is intentionally left NULL.
@@ -347,7 +398,7 @@ namespace TriangleNet.Meshing.Algorithm
                     if (nextapex != null)
                     {
                         // Check whether the edge is Delaunay.
-                        badedge = predicates.InCircle(lowerleft, lowerright, upperleft, nextapex) > 0.0;
+                        badedge = branch.predicates.InCircle(lowerleft, lowerright, upperleft, nextapex) > 0.0;
                         while (badedge)
                         {
                             // Eliminate the edge with an edge flip.  As a result, the
@@ -377,7 +428,7 @@ namespace TriangleNet.Meshing.Algorithm
                             if (nextapex != null)
                             {
                                 // Check whether the edge is Delaunay.
-                                badedge = predicates.InCircle(lowerleft, lowerright, upperleft, nextapex) > 0.0;
+                                badedge = branch.predicates.InCircle(lowerleft, lowerright, upperleft, nextapex) > 0.0;
                             }
                             else
                             {
@@ -399,7 +450,7 @@ namespace TriangleNet.Meshing.Algorithm
                     if (nextapex != null)
                     {
                         // Check whether the edge is Delaunay.
-                        badedge = predicates.InCircle(lowerleft, lowerright, upperright, nextapex) > 0.0;
+                        badedge = branch.predicates.InCircle(lowerleft, lowerright, upperright, nextapex) > 0.0;
                         while (badedge)
                         {
                             // Eliminate the edge with an edge flip.  As a result, the
@@ -429,7 +480,7 @@ namespace TriangleNet.Meshing.Algorithm
                             if (nextapex != null)
                             {
                                 // Check whether the edge is Delaunay.
-                                badedge = predicates.InCircle(lowerleft, lowerright, upperright, nextapex) > 0.0;
+                                badedge = branch.predicates.InCircle(lowerleft, lowerright, upperright, nextapex) > 0.0;
                             }
                             else
                             {
@@ -440,7 +491,7 @@ namespace TriangleNet.Meshing.Algorithm
                     }
                 }
                 if (leftfinished || (!rightfinished &&
-                       (predicates.InCircle(upperleft, lowerleft, lowerright, upperright) > 0.0)))
+                       (branch.predicates.InCircle(upperleft, lowerleft, lowerright, upperright) > 0.0)))
                 {
                     // Knit the triangulations, adding an edge from 'lowerleft'
                     // to 'upperright'.
@@ -485,7 +536,7 @@ namespace TriangleNet.Meshing.Algorithm
         /// lowest rightmost vertex).
         /// </remarks>
         void DivconqRecurse(int left, int right, int axis,
-                            ref Otri farleft, ref Otri farright)
+                            ref Otri farleft, ref Otri farright, Branch branch)
         {
             Otri midtri = default(Otri);
             Otri tri1 = default(Otri);
@@ -500,11 +551,11 @@ namespace TriangleNet.Meshing.Algorithm
             {
                 // The triangulation of two vertices is an edge.  An edge is
                 // represented by two bounding triangles.
-                mesh.MakeTriangle(ref farleft);
+                branch.MakeTriangle(ref farleft);
                 farleft.SetOrg(sortarray[left]);
                 farleft.SetDest(sortarray[left + 1]);
                 // The apex is intentionally left NULL.
-                mesh.MakeTriangle(ref farright);
+                branch.MakeTriangle(ref farright);
                 farright.SetOrg(sortarray[left + 1]);
                 farright.SetDest(sortarray[left]);
                 // The apex is intentionally left NULL.
@@ -525,11 +576,11 @@ namespace TriangleNet.Meshing.Algorithm
                 // The triangulation of three vertices is either a triangle (with
                 // three bounding triangles) or two edges (with four bounding
                 // triangles).  In either case, four triangles are created.
-                mesh.MakeTriangle(ref midtri);
-                mesh.MakeTriangle(ref tri1);
-                mesh.MakeTriangle(ref tri2);
-                mesh.MakeTriangle(ref tri3);
-                area = predicates.CounterClockwise(sortarray[left], sortarray[left + 1], sortarray[left + 2]);
+                branch.MakeTriangle(ref midtri);
+                branch.MakeTriangle(ref tri1);
+                branch.MakeTriangle(ref tri2);
+                branch.MakeTriangle(ref tri3);
+                area = branch.predicates.CounterClockwise(sortarray[left], sortarray[left + 1], sortarray[left + 2]);
                 if (area == 0.0)
                 {
                     // Three collinear vertices; the triangulation is two edges.
@@ -625,11 +676,34 @@ namespace TriangleNet.Meshing.Algorithm
                 divider = vertices >> 1;
 
                 // Recursively triangulate each half.
-                DivconqRecurse(left, left + divider - 1, 1 - axis, ref farleft, ref innerleft);
-                DivconqRecurse(left + divider, right, 1 - axis, ref innerright, ref farright);
+                if (branch.reserved && vertices >= ParallelThreshold)
+                {
+                    // The halves share nothing. A triangulation of k vertices always makes 2k - 2 triangles
+                    // (two per edge, four per triple, two per merge), so the right half knows its first index
+                    // without waiting for the left, and every triangle gets the index it has when run in turn.
+                    var leftbranch = new Branch(mesh, branch.next);
+                    var rightbranch = new Branch(mesh, branch.next + 2 * divider - 2);
+                    Otri outerleft = default(Otri), outerright = default(Otri);
+                    Otri centerleft = default(Otri), centerright = default(Otri);
+
+                    Parallel.Invoke(
+                        () => DivconqRecurse(left, left + divider - 1, 1 - axis, ref outerleft, ref centerleft, leftbranch),
+                        () => DivconqRecurse(left + divider, right, 1 - axis, ref centerright, ref outerright, rightbranch));
+
+                    farleft = outerleft;
+                    farright = outerright;
+                    innerleft = centerleft;
+                    innerright = centerright;
+                    branch.next = rightbranch.next;
+                }
+                else
+                {
+                    DivconqRecurse(left, left + divider - 1, 1 - axis, ref farleft, ref innerleft, branch);
+                    DivconqRecurse(left + divider, right, 1 - axis, ref innerright, ref farright, branch);
+                }
 
                 // Merge the two triangulations into one.
-                MergeHulls(ref farleft, ref innerleft, ref innerright, ref farright, axis);
+                MergeHulls(ref farleft, ref innerleft, ref innerright, ref farright, axis, branch);
             }
         }
 

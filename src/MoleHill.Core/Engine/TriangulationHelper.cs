@@ -37,10 +37,29 @@ public static class TriangulationHelper
         ConstraintOptions options,
         QualityOptions? qualityOptions = null)
     {
+        return TriangulatePolygon(polygon, options, qualityOptions, pool: null);
+    }
+
+    /// <summary>
+    /// As the public overload, but building the mesh from the triangles in <paramref name="pool"/>, which ends
+    /// the life of any mesh built from it before. A large mesh is several objects per triangle, and having the
+    /// garbage collector trace them all afresh costs more than triangulating does.
+    /// </summary>
+    internal static IMesh TriangulatePolygon(
+        Polygon polygon,
+        ConstraintOptions options,
+        QualityOptions? qualityOptions,
+        TriangleNet.TrianglePool? pool)
+    {
+        GenericMesher mesher = pool == null
+            ? new GenericMesher()
+            : new GenericMesher(new TriangleNet.Configuration(
+                () => TriangleNet.RobustPredicates.Default, () => pool.Restart()));
+
         // Null quality is the vendor's "no refinement" sentinel; TriangleNet's signature predates
         // nullable annotations, so the argument is forgiven rather than defaulted.
         lock (TriangulateLock)
-            return new GenericMesher().Triangulate(polygon, options, qualityOptions!);
+            return mesher.Triangulate(polygon, options, qualityOptions!);
     }
 
     /// <summary>

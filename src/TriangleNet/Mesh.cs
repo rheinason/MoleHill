@@ -622,7 +622,14 @@ namespace TriangleNet
         /// <param name="newotri">Reference to the new triangle.</param>
         internal void MakeTriangle(ref Otri newotri)
         {
-            Triangle tri = triangles.Get();
+            InitializeTriangle(triangles.Get(), ref newotri);
+        }
+
+        /// <summary>
+        /// As <see cref="MakeTriangle"/>, with a triangle already taken from the pool.
+        /// </summary>
+        internal void InitializeTriangle(Triangle tri, ref Otri newotri)
+        {
 
             //tri.id = tri.hash;
 

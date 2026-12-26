@@ -3,11 +3,13 @@
 // Triangle Copyright (c) 1993, 1995, 1997, 1998, 2002, 2005 Jonathan Richard Shewchuk
 // Triangle.NET code by Christian Woltering
 // </copyright>
+// Modified for MoleHill: `Alternate` partitions the halves of a large array in parallel. See LICENSES/TriangleNet.md.
 // -----------------------------------------------------------------------
 
 namespace TriangleNet.Tools
 {
     using System;
+    using System.Threading.Tasks;
     using TriangleNet.Geometry;
 
     /// <summary>
@@ -45,6 +47,10 @@ namespace TriangleNet.Tools
         /// <param name="array">The vertex array.</param>
         /// <param name="length">The number of vertices to sort.</param>
         /// <param name="seed">Random seed used for pivoting.</param>
+        /// <remarks>
+        /// With no two vertices equal, the order is fixed by the coordinates alone: the pivots, and so the
+        /// thread a part runs on, only decide how it is reached.
+        /// </remarks>
         public static void Alternate(Vertex[] array, int length, int seed = RANDOM_SEED)
         {
             var qs = new VertexSorter(array, seed);
@@ -189,7 +195,17 @@ namespace TriangleNet.Tools
             }
 
             // Recursively partition the subsets with a cross cut.
-            if (size - divider >= 2)
+            if (size >= 8192)
+            {
+                // Each half draws its pivots from a sequence of its own, as Random is not thread-safe.
+                var lower = new VertexSorter(points, RANDOM_SEED);
+                var upper = new VertexSorter(points, RANDOM_SEED);
+
+                Parallel.Invoke(
+                    () => lower.AlternateAxes(left, left + divider - 1, 1 - axis),
+                    () => upper.AlternateAxes(left + divider, right, 1 - axis));
+            }
+            else if (size - divider >= 2)
             {
                 if (divider >= 2)
                 {

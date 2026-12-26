@@ -18,6 +18,8 @@ beta prereleases. Earlier versions are recorded only in the git history.
   long as before.
 - Grading and terrain boundaries build faster on large surveys, so a dragged pad keeps up better: about a quarter
   less time per update with 90,000 points.
+- Large surveys triangulate faster, so a dragged breakline keeps up better too: about a fifth less time per update
+  with 90,000 points.
 - On a large remeshed terrain the picture during the drag is approximate along sharp edges.
 - It works on terrains with **Live** ticked. **Update While Dragging** in Terrain Settings turns it off; it is on
   by default.

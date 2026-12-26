@@ -45,7 +45,11 @@ each changed file carries a "Modified for MoleHill" note under its copyright hea
 | `TriangleNet.csproj` | Retargeted to `net7.0` and built as part of the MoleHill solution. |
 | `Configuration.cs` | A fixed random seed, so the same input always produces the same triangulation. |
 | `Log.cs` | Writes are locked, because MoleHill triangulates small faces on several threads. |
-| `Mesh.cs` | Incremental editing: `TryInsertPoint`, `CanDeletePoint` and `TryDeletePoint`, used by `TinEngine` for single-point edits. |
+| `Mesh.cs` | Incremental editing: `TryInsertPoint`, `CanDeletePoint` and `TryDeletePoint`, used by `TinEngine` for single-point edits. `InitializeTriangle` split from `MakeTriangle` for the parallel `Dwyer`. |
+| `RobustPredicates.cs` | `InCircle` keeps its intermediate arrays instead of allocating them per call, `CounterClockwise` allocates them only when it needs them, and neither counts its calls in the global `Statistic`. Results are unchanged. |
+| `TrianglePool.cs` | `TryReserve` and `Take` hand out triangles by index, for the parallel `Dwyer`. |
+| `Meshing/Algorithm/Dwyer.cs` | The halves of a large problem are triangulated in parallel, with an identical result. |
+| `Tools/VertexSorter.cs` | `Alternate` partitions the halves of a large array in parallel, with an identical result. |
 | `Meshing/GenericMesher.cs` | Skips the quality-refinement pass when no quality or conforming option is requested. |
 | `Meshing/QualityMesher.cs` | Creates its large refinement workspace lazily, only when refinement or an incremental edit needs it. |
 | `Meshing/ConstraintMesher.cs` | `FindDirection` throws when its turn around a vertex comes full circle (a mesh an earlier segment intersection left inverted), instead of looping forever. |
