@@ -159,7 +159,8 @@ internal sealed partial class TerrainController
         string layerPath = !string.IsNullOrWhiteSpace(generated.LayerPath)
             ? generated.LayerPath!
             : LayerRoleService.GetTable(doc, terrain).Path(generated.Role);
-        attributes.LayerIndex = EnsureLayer(doc, layerPath, generated.SourceLayerPath, terrain);
+        attributes.LayerIndex = EnsureLayer(
+            doc, layerPath, generated.SourceLayerPath, terrain, LayerRoleService.GetTable(doc, terrain).LayerSeed(generated));
 
         if (generated.PlotWeight.HasValue && !useLayerAppearance)
         {
@@ -598,7 +599,8 @@ internal sealed partial class TerrainController
         RhinoDoc doc,
         string fullPath,
         string? sourceLayerPath = null,
-        TerrainDefinition? terrain = null)
+        TerrainDefinition? terrain = null,
+        LayerAppearance? leafAppearance = null)
     {
         global::Rhino.DocObjects.Layer? sourceLayer = TryGetSourceLayer(doc, sourceLayerPath);
         int existingIndex = doc.Layers.FindByFullPath(fullPath, -1);
@@ -608,7 +610,7 @@ internal sealed partial class TerrainController
             return existingIndex;
         }
 
-        return EnsureLayerPath(doc, fullPath, sourceLayer, terrain);
+        return EnsureLayerPath(doc, fullPath, sourceLayer, terrain, leafAppearance);
     }
 
     /// <summary>
@@ -621,9 +623,10 @@ internal sealed partial class TerrainController
         RhinoDoc doc,
         string fullPath,
         global::Rhino.DocObjects.Layer? sourceLayer = null,
-        TerrainDefinition? terrain = null)
+        TerrainDefinition? terrain = null,
+        LayerAppearance? leafAppearance = null)
     {
-        return LayerCreationService.EnsureLayerPath(doc, fullPath, LayerRoleService.GetTable(doc, terrain), sourceLayer);
+        return LayerCreationService.EnsureLayerPath(doc, fullPath, LayerRoleService.GetTable(doc, terrain), sourceLayer, leafAppearance: leafAppearance);
     }
 
     private static global::Rhino.DocObjects.Layer? TryGetSourceLayer(RhinoDoc doc, string? sourceLayerPath)

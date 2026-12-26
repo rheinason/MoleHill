@@ -31,12 +31,15 @@ internal static class LayerCreationService
     /// takes its colour from the layer its boundary was read from, which identifies the zone.</param>
     /// <param name="restyleExisting">Re-applies appearance to layers that already exist, discarding
     /// the user's Layers-panel edits. Only ever set from an explicit, confirmed reset.</param>
+    /// <param name="leafAppearance">How a new leaf looks when the table does not declare it: a layer mirrored
+    /// below a role (<c>Zones::Formation::Site::Lawn</c>) is only known once a boundary is read.</param>
     public static int EnsureLayerPath(
         RhinoDoc doc,
         string fullPath,
         LayerRoleTable table,
         Layer? sourceLayer = null,
-        bool restyleExisting = false)
+        bool restyleExisting = false,
+        LayerAppearance? leafAppearance = null)
     {
         if (string.IsNullOrWhiteSpace(fullPath))
             return doc.Layers.CurrentLayerIndex;
@@ -63,7 +66,8 @@ internal static class LayerCreationService
             if (parentIndex >= 0)
                 layer.ParentLayerId = doc.Layers[parentIndex].Id;
 
-            ApplyAppearance(doc, layer, table.TryGetLayerAppearance(currentPath), isLeaf ? sourceLayer : null);
+            LayerAppearance? appearance = table.TryGetLayerAppearance(currentPath) ?? (isLeaf ? leafAppearance : null);
+            ApplyAppearance(doc, layer, appearance, isLeaf ? sourceLayer : null);
             parentIndex = doc.Layers.Add(layer);
         }
 

@@ -208,7 +208,8 @@ public sealed class TerrainRenderMeshProvider : RenderMeshProvider
                 generated.LayerPath,
                 generated.SourceLayerPath,
                 generated.ColorArgb,
-                generated.MaterialName);
+                generated.MaterialName,
+                LayerRoleService.GetTable(doc, terrain).LayerSeed(generated));
 
             foreach (DefinitionMeshPart part in ExtractMeshes(generated, doc, definitionMeshCache))
             {
@@ -387,13 +388,14 @@ public sealed class TerrainRenderMeshProvider : RenderMeshProvider
         string? layerPath,
         string? sourceLayerPath,
         int? colorArgb,
-        string? materialName)
+        string? materialName,
+        LayerAppearance? appearance = null)
     {
-        var key = new RenderMaterialKey(layerPath, sourceLayerPath, colorArgb, materialName);
+        var key = new RenderMaterialKey(layerPath, sourceLayerPath, colorArgb, materialName, appearance?.ColorArgb);
         if (cache.TryGetValue(key, out RenderMaterial? cached))
             return cached;
 
-        RenderMaterial? material = CreateMaterial(doc, terrain, layerPath, sourceLayerPath, colorArgb, materialName);
+        RenderMaterial? material = CreateMaterial(doc, terrain, layerPath, sourceLayerPath, colorArgb, materialName, appearance);
         cache[key] = material;
         return material;
     }
@@ -404,10 +406,11 @@ public sealed class TerrainRenderMeshProvider : RenderMeshProvider
         string? layerPath,
         string? sourceLayerPath,
         int? colorArgb,
-        string? materialName)
+        string? materialName,
+        LayerAppearance? appearance)
     {
         Color color = TerrainDisplayColors.GetOpaqueColor(
-            TerrainDisplayColors.Resolve(doc, layerPath, sourceLayerPath, colorArgb));
+            TerrainDisplayColors.Resolve(doc, layerPath, sourceLayerPath, colorArgb, appearance));
         double transparency = TerrainDisplayColors.ResolveTransparency(terrain, colorArgb);
 
         RenderMaterial? sourceMaterial = FindNamedRenderMaterial(doc, materialName) ??
@@ -461,7 +464,8 @@ public sealed class TerrainRenderMeshProvider : RenderMeshProvider
         string? LayerPath,
         string? SourceLayerPath,
         int? ColorArgb,
-        string? MaterialName);
+        string? MaterialName,
+        int? LayerSeedArgb);
 
     private static bool TryResolve(
         RhinoDoc doc,

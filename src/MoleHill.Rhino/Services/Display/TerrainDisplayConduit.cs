@@ -830,6 +830,7 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
     {
         if (generated.Geometry is Mesh mesh)
         {
+            LayerAppearance? seed = LayerRoleService.GetTable(doc, terrain).LayerSeed(generated);
             DrawGeneratedMesh(
                 e,
                 doc,
@@ -838,7 +839,8 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
                 generated.LayerPath,
                 generated.SourceLayerPath,
                 generated.ColorArgb,
-                drawWires: generated.Kind != GeneratedObjectKind.RetainingWall);
+                drawWires: generated.Kind != GeneratedObjectKind.RetainingWall,
+                appearance: seed);
             return;
         }
 
@@ -974,7 +976,8 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
         string? layerPath,
         string? sourceLayerPath,
         int? colorArgb,
-        bool drawWires = true)
+        bool drawWires = true,
+        LayerAppearance? appearance = null)
     {
         if (mesh.VertexColors.Count == mesh.Vertices.Count && mesh.VertexColors.Count > 0)
         {
@@ -983,19 +986,26 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
             // there. A white material leaves the vertex colours, and their opacity, as they are.
             e.Display.DrawMeshShaded(mesh, GetOverlayMaterial(Color.White, 0.0));
             if (terrain.ShowMeshWires && drawWires)
-                e.Display.DrawMeshWires(mesh, ResolveWireColor(doc, layerPath, sourceLayerPath, colorArgb));
+                e.Display.DrawMeshWires(mesh, ResolveWireColor(doc, layerPath, sourceLayerPath, colorArgb, appearance));
             return;
         }
 
-        var material = CreateDisplayMaterial(doc, terrain, layerPath, sourceLayerPath, colorArgb);
+        var material = CreateDisplayMaterial(doc, terrain, layerPath, sourceLayerPath, colorArgb, appearance);
         e.Display.DrawMeshShaded(mesh, material);
         if (terrain.ShowMeshWires && drawWires)
-            e.Display.DrawMeshWires(mesh, ResolveWireColor(doc, layerPath, sourceLayerPath, colorArgb));
+            e.Display.DrawMeshWires(mesh, ResolveWireColor(doc, layerPath, sourceLayerPath, colorArgb, appearance));
     }
 
-    private static DisplayMaterial CreateDisplayMaterial(global::Rhino.RhinoDoc doc, TerrainDefinition terrain, string? layerPath, string? sourceLayerPath, int? colorArgb)
+    private static DisplayMaterial CreateDisplayMaterial(
+        global::Rhino.RhinoDoc doc,
+        TerrainDefinition terrain,
+        string? layerPath,
+        string? sourceLayerPath,
+        int? colorArgb,
+        LayerAppearance? appearance = null)
     {
-        var color = TerrainDisplayColors.GetOpaqueColor(TerrainDisplayColors.Resolve(doc, layerPath, sourceLayerPath, colorArgb));
+        var color = TerrainDisplayColors.GetOpaqueColor(
+            TerrainDisplayColors.Resolve(doc, layerPath, sourceLayerPath, colorArgb, appearance));
         double transparency = TerrainDisplayColors.ResolveTransparency(terrain, colorArgb);
         var key = (color.ToArgb(), transparency);
         lock (DisplayMaterialCacheGate)
@@ -1012,9 +1022,15 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
         }
     }
 
-    private static Color ResolveWireColor(global::Rhino.RhinoDoc doc, string? layerPath, string? sourceLayerPath, int? colorArgb)
+    private static Color ResolveWireColor(
+        global::Rhino.RhinoDoc doc,
+        string? layerPath,
+        string? sourceLayerPath,
+        int? colorArgb,
+        LayerAppearance? appearance = null)
     {
-        var baseColor = TerrainDisplayColors.GetOpaqueColor(TerrainDisplayColors.Resolve(doc, layerPath, sourceLayerPath, colorArgb));
+        var baseColor = TerrainDisplayColors.GetOpaqueColor(
+            TerrainDisplayColors.Resolve(doc, layerPath, sourceLayerPath, colorArgb, appearance));
         return Color.FromArgb(
             Math.Max(0, (int)Math.Round(baseColor.R * 0.45)),
             Math.Max(0, (int)Math.Round(baseColor.G * 0.45)),

@@ -133,6 +133,14 @@ internal sealed class LayerRoleTable
     public LayerAppearance? TryGetLayerAppearance(string? fullPath) =>
         fullPath != null && _byPath.TryGetValue(fullPath, out var appearance) ? appearance : null;
 
+    /// <summary>
+    /// The look a layer takes when <paramref name="generated"/> is what creates it: its role's, for output
+    /// styled by its layer. Null for output that carries its own colour or copies its source layer's.
+    /// Preview and bake both read it, so output on a layer the template does not declare previews as it bakes.
+    /// </summary>
+    public LayerAppearance? LayerSeed(GeneratedRhinoObject generated) =>
+        generated.AppearanceSource == GeneratedAppearanceSource.Layer ? Appearance(generated.Role) : null;
+
     /// <summary>Registry defaults only — the table a document gets before it has a template.</summary>
     public static LayerRoleTable Default { get; } = Build(null);
 

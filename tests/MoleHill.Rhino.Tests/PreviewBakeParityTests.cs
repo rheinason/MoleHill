@@ -85,6 +85,41 @@ public class PreviewBakeParityTests
         Assert.Equal(System.Drawing.Color.HotPink.ToArgb(), color.ToArgb());
     }
 
+    /// <summary>
+    /// A formation mirrors the layer its zone was read from, so its own layer is in no template. Found live: it
+    /// previewed and baked black instead of the role's soil brown.
+    /// </summary>
+    [RhinoNativeFact]
+    public void AMirroredFormationLayer_PreviewsAndBakesInItsRolesColour()
+    {
+        using RhinoDoc doc = RhinoDoc.CreateHeadless(null);
+        var table = LayerRoleTable.Default;
+        string path = table.Path(LayerRole.ZoneFormation, "Site::Lawn");
+        LayerAppearance? seed = table.LayerSeed(Output(LayerRole.ZoneFormation, GeneratedAppearanceSource.Layer));
+        int expected = table.Appearance(LayerRole.ZoneFormation).ColorArgb;
+
+        Assert.Equal(expected, TerrainDisplayColors.Resolve(doc, path, null, null, seed).ToArgb());
+
+        LayerCreationService.EnsureLayerPath(doc, path, table, leafAppearance: seed);
+
+        Assert.Equal(expected, doc.Layers[doc.Layers.FindByFullPath(path, -1)].Color.ToArgb());
+        Assert.Equal(expected, TerrainDisplayColors.Resolve(doc, path, null, null, seed).ToArgb());
+    }
+
+    [Fact]
+    public void LayerSeed_IsTheRolesLook_OnlyForOutputStyledByItsLayer()
+    {
+        var table = LayerRoleTable.Default;
+
+        Assert.Equal(
+            table.Appearance(LayerRole.ZoneFormation),
+            table.LayerSeed(Output(LayerRole.ZoneFormation, GeneratedAppearanceSource.Layer)));
+        Assert.Null(table.LayerSeed(Output(LayerRole.Zones, GeneratedAppearanceSource.Object)));
+    }
+
+    private static GeneratedRhinoObject Output(LayerRole role, GeneratedAppearanceSource source) =>
+        new() { Role = role, Name = "test", AppearanceSource = source };
+
     [Fact]
     public void AnExplicitObjectColour_AlwaysWins()
     {

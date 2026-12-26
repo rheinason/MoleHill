@@ -2017,6 +2017,8 @@ layers. Nothing in the pipeline hardcodes or plumbs a layer path.
   thickness is derived from print width, so there is one number per role rather than one for the screen
   and another for the page. The deliberate exceptions are `TerrainDefinition.PreviewLineWeight` (labelled
   display-only) and linetypes, which the display pipeline cannot draw.
+  Output styled by its layer on a path no template declares (a formation mirroring its input layer) takes its
+  role's look in both, through `LayerRoleTable.LayerSeed`.
 - **Appearance is seeded once.** `Services/Output/LayerCreationService` is the only place layers are created, and
   it styles the leaf only, leaving existing layers alone — so Layers-panel edits and per-detail overrides
   survive rebuilds. `mhApplyLayerTemplate` is create-only; re-stamping is the separate, confirming
