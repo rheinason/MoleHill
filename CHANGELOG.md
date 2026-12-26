@@ -31,6 +31,7 @@ beta prereleases. Earlier versions are recorded only in the git history.
   less time per update with 90,000 points.
 - Large surveys triangulate faster, so a dragged breakline keeps up better too: about a third less time per update
   with 90,000 points.
+- Retaining walls go into large terrains faster, and a pad edit does its preparation in about half the time.
 - On a large remeshed terrain the picture during the drag is approximate along sharp edges.
 - It works on terrains with **Live** ticked. **Update While Dragging** in Terrain Settings turns it off; it is on
   by default.

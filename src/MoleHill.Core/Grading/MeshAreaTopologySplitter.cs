@@ -278,7 +278,8 @@ internal static class MeshAreaTopologySplitter
         int degradedFaceCount = 0;
         string? firstFaceError = null;
         List<int> touchedFaces = FindTouchedFaces(faceData, faceCuts, sharedEdgePoints, vertexCount, cancellation);
-        var triangulatedFaces = new TouchedFace[Math.Min(touchedFaces.Count, TouchedFaceBatchSize)];
+        FaceRetriangulationBatches<TouchedFace> triangulatedFaces = TriangulateTouchedFaces(
+            faceData, faceCuts, sharedEdgePoints, touchedFaces, tolerance, snapRadiusSquared, cancellation);
         int nextTouched = 0;
 
         for (int faceIndex = 0; faceIndex < faceCount; faceIndex++)
@@ -290,14 +291,6 @@ internal static class MeshAreaTopologySplitter
                 globalFaces.Add(faces[faceIndex * 3 + 1]);
                 globalFaces.Add(faces[faceIndex * 3 + 2]);
                 continue;
-            }
-
-            int batchOffset = nextTouched % TouchedFaceBatchSize;
-            if (batchOffset == 0)
-            {
-                TriangulateTouchedFaces(
-                    faceData, faceCuts, sharedEdgePoints, touchedFaces, nextTouched, triangulatedFaces,
-                    tolerance, snapRadiusSquared, cancellation);
             }
 
             nextTouched++;
@@ -318,7 +311,7 @@ internal static class MeshAreaTopologySplitter
                     performanceTimings.MultipleInternalSegmentFaceCount++;
             }
 
-            if (!EmitTouchedFace(face, triangulatedFaces[batchOffset], pointLookup, edgeSplits, globalFaces, tolerance, out string? faceError))
+            if (!EmitTouchedFace(face, triangulatedFaces.Next(), pointLookup, edgeSplits, globalFaces, tolerance, out string? faceError))
             {
                 // One face that cannot be re-triangulated must not discard the split for the whole
                 // terrain. On a multi-million-face GIS mesh a handful of faces are degenerate or carry
@@ -685,15 +678,6 @@ internal static class MeshAreaTopologySplitter
         return result;
     }
 
-    /// <summary>
-    /// Faces re-triangulated ahead of emission in one go. Bounds what the workers' results hold at a time: a
-    /// split can touch most of a terrain of millions of faces.
-    /// </summary>
-    private const int TouchedFaceBatchSize = 4096;
-
-    /// <summary>Below this many faces the workers cost more to start than they save.</summary>
-    private const int ParallelTouchedFaceThreshold = 32;
-
     /// <summary>One face's own re-triangulation, in local point indices, waiting for its global vertices.</summary>
     private readonly record struct TouchedFace(
         LocalPointBuilder Points,
@@ -705,67 +689,30 @@ internal static class MeshAreaTopologySplitter
         string? Error);
 
     /// <summary>
-    /// Re-triangulates one batch of touched faces, in parallel: each depends only on its own cuts and the
+    /// The touched faces' re-triangulations, made in parallel: each depends only on its own cuts and the
     /// finished shared-edge registry. Global vertices are numbered afterwards, by <see cref="EmitTouchedFace"/>
-    /// in face order, so the output does not depend on how the work was divided. Triangulating them one after
-    /// another was two thirds of a boundary trim.
+    /// in face order. Triangulating them one after another was two thirds of a boundary trim.
     /// </summary>
-    private static void TriangulateTouchedFaces(
+    private static FaceRetriangulationBatches<TouchedFace> TriangulateTouchedFaces(
         FaceSource faceData,
         FaceCutData?[] faceCuts,
         Dictionary<(int, int), List<Point2D>> sharedEdgePoints,
         List<int> touchedFaces,
-        int start,
-        TouchedFace[] results,
         double tolerance,
         double cornerSnapTolSq,
         CancellationProbe cancellation)
     {
-        int count = Math.Min(TouchedFaceBatchSize, touchedFaces.Count - start);
-        bool[]? forceFailure = null;
-        if (ForceRetriangulationFailureForTesting is { } shouldFail)
-        {
-            forceFailure = new bool[count];
-            for (int i = 0; i < count; i++)
-                forceFailure[i] = shouldFail(touchedFaces[start + i]);
-        }
+        // Asked here, on the caller's thread: the workers must not call a test's hook.
+        bool[]? forceFailure = ForceRetriangulationFailureForTesting is { } shouldFail
+            ? touchedFaces.Select(face => shouldFail(face)).ToArray()
+            : null;
 
-        void Triangulate(int i, GenericMesher mesher)
-        {
-            int faceIndex = touchedFaces[start + i];
-            results[i] = TriangulateTouchedFace(
-                faceData.Get(faceIndex), faceCuts[faceIndex], sharedEdgePoints, tolerance, cornerSnapTolSq,
-                forceFailure?[i] == true, mesher);
-        }
-
-        if (count < ParallelTouchedFaceThreshold)
-        {
-            GenericMesher mesher = TriangulationHelper.CreateOwnMesher();
-            for (int i = 0; i < count; i++)
-                Triangulate(i, mesher);
-            return;
-        }
-
-        try
-        {
-            System.Threading.Tasks.Parallel.For(
-                0,
-                count,
-                () => (Mesher: TriangulationHelper.CreateOwnMesher(), Cancellation: cancellation.Fork(CancellationProbe.ParallelWorkerInterval)),
-                (i, _, worker) =>
-                {
-                    worker.Cancellation.ThrowIfCancelledOften();
-                    Triangulate(i, worker.Mesher);
-                    return worker;
-                },
-                static _ => { });
-        }
-        catch (AggregateException aggregate) when (
-            aggregate.Flatten().InnerExceptions.All(static inner => inner is OperationCanceledException))
-        {
-            // As in MapBoundarySegmentsToFaces: cancellation reaches the host as itself, a real failure as one.
-            throw new OperationCanceledException("Cancelled.");
-        }
+        return new FaceRetriangulationBatches<TouchedFace>(
+            touchedFaces.Count,
+            (i, mesher) => TriangulateTouchedFace(
+                faceData.Get(touchedFaces[i]), faceCuts[touchedFaces[i]], sharedEdgePoints, tolerance, cornerSnapTolSq,
+                forceFailure?[i] == true, mesher),
+            cancellation);
     }
 
     private static TouchedFace TriangulateTouchedFace(

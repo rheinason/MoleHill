@@ -300,7 +300,7 @@ superposition of crest and toe, and the pad corner on a symmetric triangulation.
   touched faces, as it should. See `docs/terrain-scalability-review-2026-09-09.md` O16 for the tables.
   Since 2026-12-26 that lookup is built only once a dozen cut points have been found by position (the first few read
   through the vertices instead, with the same ties), and touched faces are
-  re-triangulated in parallel (`TouchedFace` results, emitted serially in face order), so neither figure above
+  re-triangulated in parallel (`FaceRetriangulationBatches`, emitted serially in face order), so neither figure above
   holds for a loop that only runs from edge to edge.
 - `TerrainFaceGrid` stores cells as flat CSR (key -> slot, slot -> a run of face indices) built by a
   count pass then a fill pass, both in face order: the grid is immutable once built, and a `List<int>`
@@ -342,7 +342,8 @@ superposition of crest and toe, and the pad corner on a symmetric triangulation.
   travels as an `IndexedTriMesh` (Engine), options are named properties, and both graders report failure
   through one `GradeOutcome` (result, message, failure polylines, structured diagnostics).
 - `FaceCut/` - the face-cutting kernel the area splitter and the constraint inserter share
-  (`FaceCutGeometry`, `FaceData`, `LocalPointBuilder`, `GlobalPointLookup` and the small value types):
+  (`FaceCutGeometry`, `FaceData`, `LocalPointBuilder`, `GlobalPointLookup`, `FaceRetriangulationBatches` and the
+  small value types):
   splitting a segment network at its own crossings, clipping a segment to a face, edge-point and piece
   bookkeeping, per-edge split chains. The two engines were once copies and had drifted: the inserter now
   also keeps a clockwise face's winding, never merges two corners, and emits a face with no triangulable
@@ -354,6 +355,8 @@ superposition of crest and toe, and the pad corner on a symmetric triangulation.
   neighbours' edge splits. A face narrower in plan than the tolerance (a vertical or near-vertical wall face)
   that a neighbour split is fanned over the split in 3D rather than triangulated in plan, where its pieces
   fail the plan-area checks, or emitted whole (`MeshAreaSplitterDrawnLineTests`).
+  Both index the few segments and look the faces up against them, in parallel. The inserter used to index every
+  face, and every edge, of the terrain for each wall; it now touches only edges between corners of cut faces.
 - `MeshAreaTopologySplitter.cs` / `MeshAreaSplitter.cs` - conforming terrain subdivision along loops.
   Splits resolve per edge (`MeshEdgeSplitRegistry.cs`, `LocalPointIdentities.cs`, shared with the
   constraint inserter), caps are split before and near-twin vertices fused after

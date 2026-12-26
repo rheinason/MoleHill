@@ -530,7 +530,8 @@ Area/zone topology splitting stays in Core (`MeshAreaTopologySplitter`): face ge
 on demand, boundary intersections are spatially indexed, and boundary-to-face mapping runs in parallel
 with face-owned cut data and deterministic segment order. Spatial grid queries clamp to the index extent
 so a large face containing a tiny boundary cannot scan unbounded empty cells. Shared-edge cuts conform
-neighboring triangles. The cut faces are then re-triangulated in parallel batches, each worker with its own
+neighboring triangles. The cut faces are then re-triangulated in parallel batches
+(`FaceRetriangulationBatches`, shared with line insertion), each worker with its own
 Triangle.NET mesher (`TriangulationHelper.CreateOwnMesher`: private predicates, so no global lock, and one
 reused triangle pool, without which the garbage made it slower than one thread); global vertices are numbered
 afterwards, serially in face order, so the output does not depend on the threads. Global vertex lookup, built
