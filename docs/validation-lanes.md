@@ -134,6 +134,11 @@ faster must print "Finished meshes identical to the baseline", and one that does
 that allocated two large arrays per mesh normalization added 40 ms to the unchanged Ponding analysis,
 consistently across all five samples. Its full collections were landing inside that stage. Renting the
 buffers removed it. Look at the sample spread first: a tight spread is systematic.
+It works the other way too: on 2026-12-26 a cheaper Triangulate (308 to 143 ms) moved a full collection
+into the unchanged Catchments analysis, 49 to 84 ms cold and still 41 ms on an edit. Logging collections per
+stage showed one full collection inside every slow sample and none in the fast ones, at the same 47 MB allocated.
+**Grade Path Core** also reads about 14 ms higher since 220b5a6a, because it now covers the constraint work that
+runs beside it; compare **Grade Path**, which did not change.
 
 **Only the first scenario slow is the JIT, not the machine.** With one warm-up, the first scenario in a
 fresh slot (geometry-heavy) was sampled while .NET's tiered JIT was still optimizing its code: its builds
