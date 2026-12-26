@@ -55,6 +55,8 @@ public static class ScanTerrainPipeline
         public int RejectedFeatureCount { get; init; }
         public double InferredFeatureLength { get; init; }
         public required IReadOnlyList<double[]> FixedBreaklines { get; init; }
+        /// <summary>Closed XYZ outlines of places left out of the terrain that may be raised ground; empty unless pieces were sorted.</summary>
+        public IReadOnlyList<double[]> GroundToCheck { get; init; } = Array.Empty<double[]>();
         /// <summary>Ground nodes whose surface the reconstruction filled rather than measured; null when unknown.</summary>
         public bool[]? Filled { get; init; }
 
@@ -105,7 +107,7 @@ public static class ScanTerrainPipeline
         double cell = options.Ground.CellSize > 0 ? options.Ground.CellSize : cloud.AutomaticCellSize();
         ScanPointCloud.Raster raster = cloud.Rasterize(cell, options.Ground.CancellationToken);
         IndexedTriMesh roofs = options.Buildings == null ? IndexedTriMesh.Empty : raster.RoofMesh(options.Ground.CancellationToken);
-        return BuildRasters(roofs, raster.Top, raster.Colours, options, raster.ClassifiedGround, raster.Classes, new ScanSourceSampler(cloud, cell));
+        return BuildRasters(roofs, raster.Top, raster.Colours, options, raster.ClassifiedGround, raster.Classes, new ScanSourceSampler(cloud, cell), cloud: cloud);
     }
 
     private static void Validate(Options options)
@@ -125,10 +127,10 @@ public static class ScanTerrainPipeline
 
     private static Result BuildRasters(IndexedTriMesh scan, ScanGrid top, int[]? colours, Options options,
         ScanGrid? classifiedGround = null, byte[]? classes = null, ScanSourceSampler? source = null, ScanColourLattice? lattice = null,
-        bool[]? filled = null)
+        bool[]? filled = null, ScanPointCloud? cloud = null)
     {
         options.ReportProgress?.Invoke("Finding and filling the ground");
-        ScanGround.Result ground = ScanGround.FromSurface(top, options.Ground);
+        ScanGround.Result ground = ScanGround.FromSurface(top, options.Ground, colours);
         if (classifiedGround != null)
             ground = ScanGround.WithClassifiedGround(ground, classifiedGround, options.Ground);
         IndexedTriMesh reference = ScanGroundMesher.Mesh(ground.Ground, options.GroundSpacing);
@@ -142,6 +144,7 @@ public static class ScanTerrainPipeline
         IndexedTriMesh? originalReference = null;
         int filteredNodes = 0, rejectedFeatures = 0, loweredNodes = 0; double filterDisplacement = 0, loweredHeight = 0;
         bool[]? rough = null;
+        IReadOnlyList<double[]> groundToCheck = Array.Empty<double[]>();
         Result Snapshot() => new()
         {
             Ground = ground,
@@ -150,6 +153,7 @@ public static class ScanTerrainPipeline
             Roads = roads,
             Areas = areas,
             RoughGround = rough,
+            GroundToCheck = groundToCheck,
             Filled = filled,
             Buildings = buildings,
             FixedBreaklines = fixedLines.ToArray(),
@@ -168,9 +172,10 @@ public static class ScanTerrainPipeline
         if (options.Buildings != null)
         {
             options.ReportProgress?.Invoke("Fitting building footprints and roof shapes");
-            buildings = ScanBuildings.Extract(scan, ground, colours, options.Buildings, classes);
+            buildings = ScanBuildings.Extract(scan, ground, colours, options.Buildings, classes, cloud);
             options.ReportPreview?.Invoke(Snapshot());
         }
+        groundToCheck = ScanPieces.GroundToCheck(ground, buildings, options.Ground.CutMetre, options.Ground.CancellationToken);
         options.ReportProgress?.Invoke("Tracing wall top and toe lines");
         walls = options.Walls == null ? Array.Empty<ScanWalls.Wall>() : ScanWalls.Trace(ground, options.Walls with
         { ReportRejected = reason => { rejectedFeatures++; options.Walls.ReportRejected?.Invoke(reason); } }, reference);

@@ -1,5 +1,6 @@
 using System.Drawing;
 using MoleHill.Core.Analysis;
+using MoleHill.Core.Sculpting;
 using MoleHill.Rhino.Model;
 using Rhino;
 using Rhino.Display;
@@ -25,8 +26,10 @@ internal sealed class SculptLiveContours
     {
         public required IncrementalContourTracer Tracer { get; init; }
         public required int[] StyleOfLevel { get; init; }
-        public int DrawnVersion { get; set; } = -1;
-        public List<Line>[] LinesByStyle { get; set; } = Array.Empty<List<Line>>();
+
+        /// <summary>Per display tile: the tracer version its lines were made from, and the lines by style.</summary>
+        public required int[] DrawnVersions { get; init; }
+        public required List<Line>[][] LinesByTile { get; init; }
     }
 
     private readonly List<AnnotationTracer> _tracers = new();
@@ -36,7 +39,7 @@ internal sealed class SculptLiveContours
     /// <summary>Contour annotations whose built curves these lines replace while the session runs.</summary>
     public bool Replaces(Guid? analysisId) => analysisId.HasValue && _annotationIds.Contains(analysisId.Value);
 
-    public void Bind(RhinoDoc doc, TerrainDefinition terrain, double[] vertices, int vertexCount, int[] faces, int faceCount)
+    public void Bind(RhinoDoc doc, TerrainDefinition terrain, double[] vertices, int vertexCount, int[] faces, int faceCount, SculptTilePartition tiles)
     {
         Clear();
         double minZ = double.MaxValue, maxZ = double.MinValue;
@@ -63,15 +66,13 @@ internal sealed class SculptLiveContours
             if (levels.Count == 0)
                 continue;
 
-            var tracer = new IncrementalContourTracer(vertices, faces, faceCount, levels);
+            var tracer = new IncrementalContourTracer(
+                vertices, faces, faceCount, levels, tiles.TileOfFace, tiles.Tiles.Length);
             var styleOfLevel = new int[tracer.Levels.Count];
             for (int li = 0; li < styleOfLevel.Length; li++)
             {
                 bool isMajor = TerrainBuildService.IsMajorContourLevel(tracer.Levels[li], annotation, tolerance);
-                LayerRole role = TerrainBuildService.ResolveContourLevelRole(annotation, isMajor);
-                LayerAppearance appearance = roles.Appearance(role);
-                Color color = TerrainDisplayColors.Resolve(doc, roles.Path(role), null, annotation.ColorArgb, appearance);
-                int width = appearance.ScalePreviewWidth(terrain.PreviewLineWeight);
+                (Color color, int width) = ResolveStyle(doc, terrain, roles, annotation, isMajor);
                 if (!styleIndex.TryGetValue((color.ToArgb(), width), out int style))
                 {
                     style = _styles.Count;
@@ -82,9 +83,28 @@ internal sealed class SculptLiveContours
                 styleOfLevel[li] = style;
             }
 
-            _tracers.Add(new AnnotationTracer { Tracer = tracer, StyleOfLevel = styleOfLevel });
+            var drawnVersions = new int[tracer.GroupCount];
+            Array.Fill(drawnVersions, -1);
+            _tracers.Add(new AnnotationTracer
+            {
+                Tracer = tracer,
+                StyleOfLevel = styleOfLevel,
+                DrawnVersions = drawnVersions,
+                LinesByTile = new List<Line>[tracer.GroupCount][]
+            });
             _annotationIds.Add(annotation.Id);
         }
+    }
+
+    /// <summary>How the preview draws one of the annotation's contours. Reads the document's layers.</summary>
+    internal static (Color Color, int Width) ResolveStyle(
+        RhinoDoc doc, TerrainDefinition terrain, LayerRoleTable roles, ContourAnnotationDefinition annotation, bool isMajor)
+    {
+        LayerRole role = TerrainBuildService.ResolveContourLevelRole(annotation, isMajor);
+        LayerAppearance appearance = roles.Appearance(role);
+        return (
+            TerrainDisplayColors.Resolve(doc, roles.Path(role), null, annotation.ColorArgb, appearance),
+            appearance.ScalePreviewWidth(terrain.PreviewLineWeight));
     }
 
     /// <summary>Re-traces the faces a dab (or an undo) moved.</summary>
@@ -97,31 +117,36 @@ internal sealed class SculptLiveContours
             tracer.Tracer.Update(vertices, faces);
     }
 
-    /// <summary>Draws the live lines; the caller sets depth state. Line buffers are rebuilt only after
-    /// a change, not every frame.</summary>
+    /// <summary>Draws the live lines; the caller sets depth state. Line buffers are kept per
+    /// display tile and only those a dab reached are rebuilt.</summary>
     public void Draw(DisplayPipeline display)
     {
         foreach (AnnotationTracer tracer in _tracers)
         {
-            if (tracer.DrawnVersion != tracer.Tracer.Version)
+            for (int tile = 0; tile < tracer.LinesByTile.Length; tile++)
             {
-                var lines = new List<Line>[_styles.Count];
-                for (int s = 0; s < lines.Length; s++)
-                    lines[s] = new List<Line>();
-                foreach (ContourSegment segment in tracer.Tracer.Segments())
+                int version = tracer.Tracer.GroupVersion(tile);
+                if (tracer.DrawnVersions[tile] != version)
                 {
-                    lines[tracer.StyleOfLevel[segment.Level]].Add(new Line(
-                        segment.Ax, segment.Ay, segment.Az, segment.Bx, segment.By, segment.Bz));
+                    var lines = new List<Line>[_styles.Count];
+                    for (int s = 0; s < lines.Length; s++)
+                        lines[s] = new List<Line>();
+                    foreach (ContourSegment segment in tracer.Tracer.Segments(tile))
+                    {
+                        lines[tracer.StyleOfLevel[segment.Level]].Add(new Line(
+                            segment.Ax, segment.Ay, segment.Az, segment.Bx, segment.By, segment.Bz));
+                    }
+
+                    tracer.LinesByTile[tile] = lines;
+                    tracer.DrawnVersions[tile] = version;
                 }
 
-                tracer.LinesByStyle = lines;
-                tracer.DrawnVersion = tracer.Tracer.Version;
-            }
-
-            for (int s = 0; s < tracer.LinesByStyle.Length; s++)
-            {
-                if (tracer.LinesByStyle[s].Count > 0)
-                    display.DrawLines(tracer.LinesByStyle[s], _styles[s].Color, _styles[s].Width);
+                List<Line>[] byStyle = tracer.LinesByTile[tile];
+                for (int s = 0; s < byStyle.Length; s++)
+                {
+                    if (byStyle[s].Count > 0)
+                        display.DrawLines(byStyle[s], _styles[s].Color, _styles[s].Width);
+                }
             }
         }
     }

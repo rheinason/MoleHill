@@ -22,6 +22,8 @@ public static class ScanWalls
         /// <summary>Largest plan width over which a step may be smeared; zero uses four raster cells.</summary>
         public double MaximumWidth { get; init; }
         public CancellationToken CancellationToken { get; init; }
+        /// <summary>Trace each wall as one line, past what hides the ground beside it.</summary>
+        public bool SeePast { get; init; }
         public Action<string>? ReportRejected { get; init; }
     }
 
@@ -41,12 +43,12 @@ public static class ScanWalls
     private readonly record struct Crossing(int Start, int End, int Top, int Toe, double Height);
 
     public static IReadOnlyList<Wall> Trace(ScanGround.Result ground, Options options, IndexedTriMesh? contouringMesh = null) =>
-        Trace(ground.Ground, options, contouringMesh, ground.IsGround);
+        options.SeePast ? ScanWallTracer.Trace(ground, options) : Trace(ground.Ground, options, contouringMesh, ground.IsGround);
 
     public static IReadOnlyList<Wall> Trace(ScanGrid ground, Options options, IndexedTriMesh? contouringMesh = null) =>
         Trace(ground, options, contouringMesh, null);
 
-    private static IReadOnlyList<Wall> Trace(ScanGrid ground, Options options, IndexedTriMesh? contouringMesh, bool[]? observed)
+    internal static IReadOnlyList<Wall> Trace(ScanGrid ground, Options options, IndexedTriMesh? contouringMesh, bool[]? observed)
     {
         ArgumentNullException.ThrowIfNull(ground);
         ArgumentNullException.ThrowIfNull(options);

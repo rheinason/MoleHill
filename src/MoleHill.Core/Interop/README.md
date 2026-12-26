@@ -4,7 +4,9 @@ Pure, host-independent exchange algorithms and formats.
 
 - `TinSurfaceData.cs` and `LandXmlCodec.cs` provide unit-aware LandXML TIN import/export data and XML
   encoding. Coordinate-system reprojection remains outside Core. Faces marked invisible (`i="1"`) are left
-  out, and each surface's `SourceData` breaklines, boundaries and contours are read.
+  out. The writer streams faces, surface statistics and `SourceData` (breaklines, boundaries and contours),
+  deriving missing borders with `TinSurfaceBorder`. Separate 2D `PlanFeatures` carry zone outlines
+  in MoleHill exports. All coordinate lists use northing first.
 - `LandXmlBreaklineJoiner.cs` joins declared breaklines into the fewest continuous lines (a segment written
   twice counts once; branches carry straight on; ends heading at each other across a small gap join).
   `TinSurfaceBorder.cs` traces the closed outlines (outer and holes) of a surface's visible faces.

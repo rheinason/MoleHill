@@ -138,6 +138,16 @@ clears the queued ones; you will rarely need it.
 Try it. Untick **Live**, move one point up 5 m, and notice the terrain stays put. Press **Rebuild** and it
 updates. Undo the move, tick **Live** again, and the terrain returns to where it was.
 
+The terrain also follows **while you drag**. Drag a point, a pad outline or a wall curve, move its control
+points, use the gumball, or run **Move**, **Rotate** or **Scale**: the ground, slope or elevation colours,
+cut/fill colours and contours move with it. Labels and analysis results catch up when you let go,
+when the exact terrain is built. Press ++esc++ during the drag to leave everything as it was. On a heavily
+remeshed terrain the picture during the drag is approximate, mostly along sharp edges. To rebuild only on
+release, untick **Update While Dragging** in the Terrain Settings card.
+
+**Copy** works the same way when the source is assigned by layer: the copy lands on that layer, so the ground
+shows the original and the copy together. A source assigned with **Objects** ignores copies.
+
 ### Breaklines matter
 
 Expand **Breaklines** and note the polyline is assigned. Turn on **Show Wires** in the Terrain Settings

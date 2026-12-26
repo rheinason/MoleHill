@@ -138,14 +138,15 @@ public static class GradingWindows
                 memberFaces[owner[f]].Add(f);
         }
 
-        HashSet<EdgeKey>[] interfaces = InterfaceEdges(vertices, faces, faceCount, owner, memberFaces);
-        Phase("interfaces");
         int reused = 0;
         var keys = new UInt128[windows.Count];
         var parts = new (UInt128 Faces, UInt128 Context)[windows.Count];
         var locals = new (double[] V, int[] F)[windows.Count];
         var boxes = new (double MinX, double MinY, double MaxX, double MaxY)[windows.Count];
-        Parallel.For(0, windows.Count, w =>
+        HashSet<EdgeKey>[] interfaces = Array.Empty<HashSet<EdgeKey>>();
+        Parallel.Invoke(
+            () => interfaces = InterfaceEdges(vertices, faces, faceCount, owner, memberFaces),
+            () => Parallel.For(0, windows.Count, w =>
         {
             if (memberFaces[w].Count == 0)
                 return;
@@ -153,8 +154,8 @@ public static class GradingWindows
             boxes[w] = CoveringBox(windows[w], locals[w].V);
             parts[w] = WindowKey(locals[w].V, locals[w].F, boxes[w], windows[w].Items, context);
             keys[w] = Combine(parts[w]);
-        });
-        Phase("extract+key");
+        }));
+        Phase("interfaces+extract+key");
         long gradeMs = 0, weldMs = 0;
 
         for (int w = 0; w < windows.Count; w++)
@@ -980,7 +981,7 @@ public static class GradingWindows
             keyed[m] = (KeyOf(vertices, faces[f * 3], faces[f * 3 + 1], faces[f * 3 + 2]), f);
         }
 
-        Array.Sort(keyed, static (p, q) => Compare(p.Key, q.Key));
+        SortByKey(ref keyed);
         var localOf = new Dictionary<(double, double, double), int>(members.Count);
         var localV = new List<double>(members.Count * 2);
         var localF = new int[members.Count * 3];
@@ -1007,6 +1008,38 @@ public static class GradingWindows
 
             return index;
         }
+    }
+
+    /// <summary>
+    /// Sorts faces by <see cref="Compare"/>: first on the leading coordinate alone, as plain numbers, then each
+    /// run sharing it by the whole key. Swapping nine-coordinate keys about was most of extracting a window.
+    /// </summary>
+    private static void SortByKey(ref (FaceKey Key, int Face)[] keyed)
+    {
+        var leading = new double[keyed.Length];
+        var order = new int[keyed.Length];
+        for (int i = 0; i < keyed.Length; i++)
+        {
+            leading[i] = keyed[i].Key.X0;
+            order[i] = i;
+        }
+
+        Array.Sort(leading, order);
+        var sorted = new (FaceKey Key, int Face)[keyed.Length];
+        for (int i = 0; i < order.Length; i++)
+            sorted[i] = keyed[order[i]];
+
+        for (int start = 0; start < sorted.Length;)
+        {
+            int end = start + 1;
+            while (end < sorted.Length && leading[end].CompareTo(leading[start]) == 0)
+                end++;
+            if (end - start > 1)
+                sorted.AsSpan(start, end - start).Sort(static (p, q) => Compare(p.Key, q.Key));
+            start = end;
+        }
+
+        keyed = sorted;
     }
 
     private static int Compare(FaceKey a, FaceKey b)
@@ -1156,23 +1189,9 @@ public static class GradingWindows
     /// </summary>
     private static HashSet<EdgeKey> BoundaryEdges(double[] v, int[] f, int faceCount)
     {
-        var uses = IndexedMeshTools.CreateEdgeKeyMap<int>(faceCount * 3);
-        for (int t = 0; t < faceCount; t++)
-        {
-            for (int k = 0; k < 3; k++)
-            {
-                long edge = PackEdge(f[t * 3 + k], f[t * 3 + ((k + 1) % 3)]);
-                uses[edge] = uses.GetValueOrDefault(edge) + 1;
-            }
-        }
-
         var result = new HashSet<EdgeKey>();
-        foreach ((long edge, int count) in uses)
-        {
-            if (count != 1)
-                continue;
+        foreach (long edge in MeshTopologyValidator.BoundaryEdgeKeys(f, faceCount))
             result.Add(EdgeByCoordinates(v, (int)(edge >> 32), (int)(edge & 0xFFFFFFFFL)));
-        }
 
         return result;
     }

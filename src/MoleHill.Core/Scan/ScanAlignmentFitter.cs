@@ -88,6 +88,74 @@ internal static partial class ScanAlignmentFitter
         bool Reject(string reason) { rejected?.Invoke(reason); return false; }
     }
 
+    /// <summary>
+    /// Two rails set off by <paramref name="half"/> either side of one fitted line, meeting at its corners. The high
+    /// rail lies to the left of the line's direction; the line carries the high and low levels point by point.
+    /// </summary>
+    internal static bool FitOffset(double[] centre, double[] highLevels, double[] lowLevels, double half, double cell, double planTolerance,
+        double heightTolerance, CancellationToken token, out ScanCurveGeometry high, out ScanCurveGeometry low, Action<string>? rejected = null)
+    {
+        high = low = null!;
+        var ranges = Ranges(centre, false, planTolerance);
+        var plans = new List<Plan>();
+        foreach (var (first, last) in ranges)
+        {
+            // A stretch no single line or arc explains is still held at its ends.
+            if (!TryPlan(centre, first, last, planTolerance, out Plan plan, out _))
+                plan = new(centre[first * 3], centre[first * 3 + 1], centre[last * 3], centre[last * 3 + 1]);
+            if (plan.Length <= planTolerance * 1e-7) return Reject("Repeated point");
+            if (plan.Arc && plan.Radius <= half * 1.05) return Reject("Bend tighter than the wall is wide");
+            plans.Add(plan);
+        }
+        if (ranges.Count > Math.Max(4, plans.Sum(p => p.Length) / Math.Max(cell * 4, planTolerance * 4))) return Reject("Excessive plan complexity");
+        high = Rail(half, highLevels);
+        low = Rail(-half, lowLevels);
+        return Simple(high.PointsXyz, false) && Simple(low.PointsXyz, false) || Reject("Self-intersecting rail");
+
+        ScanCurveGeometry Rail(double off, double[] levels)
+        {
+            var pieces = new List<ScanCurvePiece>();
+            var raw = new double[centre.Length];
+            for (int i = 0; i < levels.Length; i++) raw[i * 3 + 2] = levels[i];
+            for (int k = 0; k < plans.Count; k++)
+            {
+                token.ThrowIfCancellationRequested();
+                Plan plan = plans[k];
+                var (first, last) = ranges[k];
+                var from = Corner(k); var to = Corner(k + 1);
+                for (int i = first; i <= last; i++)
+                {
+                    double t = Math.Clamp(plan.Station(centre[i * 3], centre[i * 3 + 1]), 0, 1);
+                    var side = Side(plan, t); var at = plan.At(t);
+                    (raw[i * 3], raw[i * 3 + 1]) = plan.Arc ? (at.X + off * side.X, at.Y + off * side.Y) : (from.X + (to.X - from.X) * t, from.Y + (to.Y - from.Y) * t);
+                }
+                (raw[first * 3], raw[first * 3 + 1]) = from; (raw[last * 3], raw[last * 3 + 1]) = to;
+                Plan rail = new(from.X, from.Y, to.X, to.Y);
+                if (plan.Arc && TryPlan(raw, first, last, planTolerance, out Plan arc, out _)) rail = arc;
+                pieces.AddRange(Lift(raw, first, last, rail, cell, planTolerance, heightTolerance, token));
+            }
+            return new ScanCurveGeometry(pieces, planTolerance, heightTolerance);
+
+            // Where two stretches meet, their offsets meet too.
+            (double X, double Y) Corner(int k)
+            {
+                var a = k > 0 ? Side(plans[k - 1], 1) : Side(plans[0], 0);
+                var b = k < plans.Count ? Side(plans[k], 0) : a;
+                var at = k < plans.Count ? plans[k].At(0) : plans[^1].At(1);
+                double mx = a.X + b.X, my = a.Y + b.Y, scale = 2 / Math.Max(.4, mx * mx + my * my);
+                return (at.X + off * mx * scale, at.Y + off * my * scale);
+            }
+        }
+
+        static (double X, double Y) Side(Plan plan, double t)
+        {
+            var a = plan.At(Math.Max(0, t - .01)); var b = plan.At(Math.Min(1, t + .01));
+            double dx = b.X - a.X, dy = b.Y - a.Y, size = Math.Max(1e-12, Math.Sqrt(dx * dx + dy * dy));
+            return (-dy / size, dx / size);
+        }
+        bool Reject(string reason) { rejected?.Invoke(reason); return false; }
+    }
+
     private static List<(int First, int Last)> Ranges(double[] raw, bool closed, double tolerance)
     {
         int count = raw.Length / 3;
@@ -186,7 +254,8 @@ internal static partial class ScanAlignmentFitter
                 double t = i / (double)steps; var p = plan.At(t);
                 if (heightAt(p.X, p.Y) is double z && double.IsFinite(z)) sampled.Add((t, z));
             }
-            if (sampled.Count >= 2) profile = sampled.ToArray();
+            // The ends are joins: a neighbouring line keeps their traced heights, and beside a step the terrain's differ.
+            profile = sampled.Where(p => p.T > 0 && p.T < 1).Prepend((0, raw[first * 3 + 2])).Append((1, raw[last * 3 + 2])).ToArray();
         }
         else
         {

@@ -13,5 +13,6 @@ Capture rules are in `guide/README.md`. Slot: disposable, light theme, panel at 
 | import-survey-points-dialog | mhimportsurveypoints | A PNEZD csv with codes (EP, TOE, SPOT) | Dialog with preview grid, Format PNEZD, summary line | The dialog | ✅
 | field-codes-dialog | mheditfieldcodes | Default table | Dialog showing grid, Markers section and buttons | The dialog | ✅
 | terrain-to-curves-panel | mhterraintocurves | A built terrain of about 20k vertices | Floating panel with preview contours and spots over the source | Panel and viewport | ✅
-| scan-to-terrain-panel | mhscantoterrain | A scan mesh from the examples folder, Z up | Panel after a finished run, status showing building and wall counts; Advanced collapsed | Panel and viewport | ✅
+| scan-ground-review | mhscantoterrain | Run [this fixture](scan-ground-review.csx) in an empty metre document | Find wall pairs, Use wall, section slider centred | Panel | ✅
+| scan-to-terrain-panel | mhscantoterrain | A scan mesh from the examples folder, Z up | Export curves, Run, status showing building and wall counts, Advanced collapsed | Panel and viewport | ✅
 | layer-templates-dialog | mheditlayertemplates | Default templates, one terrain | Dialog with the tree expanded and a layer selected | The dialog | ✅

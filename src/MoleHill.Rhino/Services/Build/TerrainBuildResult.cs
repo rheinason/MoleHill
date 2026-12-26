@@ -46,6 +46,14 @@ internal sealed class TerrainBuildResult
 
     public Mesh? BaseMesh { get; set; }
 
+    public ulong BaseMeshFingerprint { get; set; }
+
+    /// <summary>Fingerprint of <see cref="PrimaryMesh"/>, taken on the worker for the UI thread to compare.</summary>
+    public ulong PrimaryMeshFingerprint { get; set; }
+
+    /// <summary>The finished terrain already coloured and ready to draw; null when the caller must colour it.</summary>
+    public TerrainColoring? Coloring { get; set; }
+
     public List<GeneratedRhinoObject> ZoneObjects { get; } = new();
 
     public List<TerrainRegionState> TerrainRegions { get; } = new();

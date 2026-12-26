@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using MoleHill.Core.Geometry;
 
 namespace MoleHill.Core.Processing;
@@ -161,7 +162,9 @@ public static class TerrainConstraintPreprocessor
     /// <summary>XY hash of every input vertex, tagged with its breakline (or -1), for clearance queries.</summary>
     private sealed class NeighbourIndex
     {
-        private readonly Dictionary<(long X, long Y), List<int>> _cells;
+        // The last vertex in each cell, and for every vertex the one before it in its cell (-1 at the end).
+        private readonly Dictionary<(long X, long Y), int> _cells;
+        private readonly int[] _previous;
         private readonly double[] _xy;
         private readonly int[] _owner;
         private readonly double _cellSize;
@@ -175,13 +178,14 @@ public static class TerrainConstraintPreprocessor
             _owner = owner;
             _cellSize = cellSize;
             _diagonal = diagonal;
-            _cells = new Dictionary<(long, long), List<int>>();
+            _cells = new Dictionary<(long, long), int>(owner.Length);
+            _previous = new int[owner.Length];
             for (int i = 0; i < owner.Length; i++)
             {
-                var key = Key(xy[i * 2], xy[i * 2 + 1]);
-                if (!_cells.TryGetValue(key, out List<int>? bucket))
-                    _cells.Add(key, bucket = new List<int>(4));
-                bucket.Add(i);
+                ref int last = ref CollectionsMarshal.GetValueRefOrAddDefault(
+                    _cells, Key(xy[i * 2], xy[i * 2 + 1]), out bool occupied);
+                _previous[i] = occupied ? last : -1;
+                last = i;
             }
         }
 
@@ -260,8 +264,8 @@ public static class TerrainConstraintPreprocessor
                     bool edgeRow = gy == cy - r || gy == cy + r;
                     for (long gx = cx - r; gx <= cx + r; gx += edgeRow || r == 0 ? 1 : 2 * r)
                     {
-                        if (_cells.TryGetValue((gx, gy), out List<int>? bucket))
-                            foreach (int i in bucket)
+                        if (_cells.TryGetValue((gx, gy), out int last))
+                            for (int i = last; i >= 0; i = _previous[i])
                                 Consider(i);
                     }
                 }

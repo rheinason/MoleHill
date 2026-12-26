@@ -69,6 +69,38 @@ public sealed class ScanBuildingsTests
     }
 
     [Fact]
+    public void Extract_GableAgainstAFlatRoof_CrossesInAPointWithoutFoldedWalls()
+    {
+        // Along u = 1 the gable starts below the flat roof, passes it at |v| = 2 and stands over it at the ridge.
+        var scene = Scene((u, v) => u < 1 ? 6 + .6 * (4 - Math.Abs(v)) : 7.2);
+        var options = new ScanBuildings.Options
+        {
+            FindRoofs = true, MinimumArea = 20, MinimumHeight = 2, FootprintTolerance = .5, RoofTolerance = .3, MinimumRoofDetail = 2, MaximumRoofFaces = 12,
+        };
+
+        ScanBuildings.Building house = Assert.Single(ScanBuildings.Extract(scene.Scan, scene.Ground, scene.Colours, options).Buildings);
+
+        double[] xyz = house.Solid.Vertices;
+        foreach (double side in new[] { -2.0, 2.0 })
+            Assert.Contains(Enumerable.Range(0, house.Solid.VertexCount), i =>
+                Math.Abs(xyz[i * 3] - 11) < .4 && Math.Abs(xyz[i * 3 + 1] - 10 - side) < .3 && Math.Abs(xyz[i * 3 + 2] - 7.2) < .1);
+        // A folded wall comes out as loose triangles, 18 faces in all.
+        Assert.InRange(house.PlanarFaces.Count, 9, 14);
+    }
+
+    [Fact]
+    public void Coalesce_WallRunningBackOverItself_IsWrittenAsTriangles()
+    {
+        // Three of the four triangles between two crossing roofs, about their middle: a wall found in a scan.
+        double[] xyz = { 1, 0, 0.137, 0, 0, 0.485, 2, 0, -0.047, 2, 0, 0, 0, 0, 0 };
+        IndexedTriMesh crossed = IndexedTriMesh.FromArrays(xyz, new[] { 0, 1, 2, 0, 3, 4, 0, 4, 1 });
+        IndexedTriMesh plain = IndexedTriMesh.FromArrays(new double[] { 0, 0, 0, 4, 0, 0, 4, 0, 3, 2, 0, 4, 0, 0, 3 }, new[] { 0, 1, 2, 0, 2, 3, 0, 3, 4 });
+
+        Assert.Equal(3, ScanBuildingFaces.Coalesce(crossed, 1e-5).Count);
+        Assert.Single(ScanBuildingFaces.Coalesce(plain, 1e-5));
+    }
+
+    [Fact]
     public void Extract_RetriangulatedRoof_FitsTheSameAreaInsteadOfDifferentCentroidLocations()
     {
         var scene = Scene((u, v) => 6);
@@ -522,6 +554,81 @@ public sealed class ScanBuildingsTests
             Assert.InRange(Math.Abs(high - Roof(u, 0)), 0, .05);
         }
         AssertWatertight(building.Solid);
+    }
+
+    [Fact]
+    public void Extract_RoofStepWithVerticalFaces_PreservesAttachedWings()
+    {
+        var scene = Scene((u, v) => u < 0 ? 5 : 8, angle: .31);
+        var building = Assert.Single(ScanBuildings.Extract(scene.Scan, scene.Ground, null, Options()).Buildings);
+        Assert.False(building.Separated);
+        Assert.True(building.HasFacadeSupport);
+        AssertWatertight(building.Solid);
+    }
+
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(1000, .39)]
+    public void Extract_RoughBridgeBetweenRotatedNeighbours_SeparatesTwoClosedHousesWithoutHints(double scale, double angle)
+    {
+        var scene = Scene((u, v) => Math.Abs(u) >= 2 ? 7 - .3 * Math.Abs(v) : 6 + Math.Sin(u * 6) * Math.Cos(v * 5),
+            (u, v) => Math.Abs(u) <= 8 && Math.Abs(v) <= (Math.Abs(u) >= 2 ? 4 : 1),
+            angle: angle, scale: scale, originX: 520000 * scale, originY: 6800000 * scale);
+        var result = ScanBuildings.Extract(scene.Scan, scene.Ground, null, Options(scale));
+        Assert.Equal(2, result.Buildings.Count);
+        Assert.Equal(2, result.CandidateCount);
+        Assert.All(result.Buildings, house =>
+        {
+            Assert.True(house.Separated);
+            Assert.True(house.HasFacadeSupport);
+            Assert.False(house.HasFootprintHint);
+            Assert.InRange(house.FootprintArea / (scale * scale), 37, 56);
+            AssertWatertight(house.Solid);
+        });
+    }
+
+    [Fact]
+    public void Extract_CloudWithOnlyTopReturns_UsesHintsOnlyWhereTwoMeasuredRoofsAgree()
+    {
+        var scene = Scene((u, v) => Math.Abs(u) >= 2 ? 7 : 6 + Math.Sin(u * 6) * Math.Cos(v * 5),
+            (u, v) => Math.Abs(u) <= 8 && Math.Abs(v) <= (Math.Abs(u) >= 2 ? 4 : 1));
+        var cloud = new ScanPointCloud(scene.Scan.Vertices);
+        ScanBuildings.Result Run(params double[][] hints) => ScanBuildings.Extract(scene.Scan, scene.Ground, null,
+            new ScanBuildings.Options
+            {
+                MinimumArea = 20, MinimumHeight = 2, FootprintTolerance = .5, RoofTolerance = .2,
+                FootprintHints = hints
+            }, cloud: cloud);
+        double[] left = { 2, 6, 8, 6, 8, 14, 2, 14 };
+        double[] right = { 12, 6, 18, 6, 18, 14, 12, 14 };
+        var plain = Assert.Single(Run().Buildings);
+        Assert.False(plain.HasFacadeSupport);
+        var stale = Assert.Single(Run(left, right.Select(v => v + 20).ToArray(), new[] { 1d, 2, 3 }).Buildings);
+        Assert.Equal(plain.Solid.Vertices, stale.Solid.Vertices);
+        var matched = Run(left, right);
+        Assert.Equal(2, matched.Buildings.Count);
+        Assert.All(matched.Buildings, house =>
+        {
+            Assert.True(house.HasFootprintHint);
+            Assert.False(house.HasFacadeSupport);
+            Assert.True(house.Separated);
+            Assert.InRange(house.RidgeHeight, 6.98, 7.02);
+        });
+    }
+
+    [Fact]
+    public void Extract_CloudWithIntermediateWallReturns_CorroboratesRoof()
+    {
+        var scene = Scene((u, v) => 7);
+        var points = scene.Scan.Vertices.ToList();
+        for (double x = 4; x <= 16; x += .25)
+            for (double z = 2; z <= 6; z += .5)
+            {
+                points.AddRange(new[] { x, 6, z });
+                points.AddRange(new[] { x, 14, z });
+            }
+        var result = ScanBuildings.Extract(scene.Scan, scene.Ground, null, Options(), cloud: new ScanPointCloud(points.ToArray()));
+        Assert.True(Assert.Single(result.Buildings).HasFacadeSupport);
     }
 
     [Fact]

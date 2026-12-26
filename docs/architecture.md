@@ -190,7 +190,14 @@ TriangleNet (vendored)  ←  MoleHill.Core  ←  MoleHill.Grasshopper (GH host)
   runs, Recompute reads Stop and the status counts the elapsed time. A terrain of 100,000 vertices or more
   (`TerrainToCurvesCommandService.LargeTerrainVertices`) takes minutes per preview, so a changed setting waits
   for Recompute instead of restarting the run.
-- **`mhScanToTerrain` infers bare ground before recovering curves.** `Core/Scan` rasterises triangles to
+- **`mhScanToTerrain` defaults to a reviewed Exact TIN.** `ScanGroundReviewPanel` owns a command-scoped
+  working session. `ScanGroundReview` caches raster evidence, replays plan edits, fills from remaining
+  anchors and meshes the largest connected site. Wall detection is optional. Only the selected pairs
+  enter the preview mesh. The section samples the scan and projects onto that final mesh. Creation
+  adds a hidden, double-precision mesh and calls `CreateTerrainFromTinMeshId` in the command Undo.
+  The original scan is independent. **Export curves** bypasses that handoff and starts the existing
+  extraction workflow on the original captured input. The two workflows do not share corrections.
+- **Scan curve extraction infers bare ground before recovering curves.** `Core/Scan` rasterises triangles to
   top/lowest height grids, applies progressive morphological openings, distinguishes objects from terrace
   steps by their raised perimeter, removes narrow ground scraps, and harmonically fills the largest
   footprint. Ground at fill edges uses a local median to suppress isolated wall-foot heights.
@@ -242,8 +249,14 @@ TriangleNet (vendored)  ←  MoleHill.Core  ←  MoleHill.Grasshopper (GH host)
   `.Region.cs` owns clipping; `.Fitting.cs` fits contours before reconstruction, with a linear fallback
   where a smooth curve would cross paving or exceed the height tolerance. `.Surfaces.cs` writes native
   area/road curves; `TerrainCurveExtractionGeometry` builds identical fitted contours for preview and output.
-  Phase 4's `ScanBuildings` consumes raised surface regions and original upward scan faces; it does not
-  modify terrain inputs. Its footprint/plane/roof/solid/junction partials regularise outlines, reject
+  Phase 4's `ScanBuildings` keeps building context independent of terrain inputs. Candidates come from
+  `ScanRoofMask` (roofs by shape and colour); `.Finder` parts touching houses, trims trees off by roof plane and
+  flags undecided ones `NeedsReview`, kept on `Context::Buildings to check`; `.Linework` fits roofs from few
+  straight lines before the templates are tried. Its `.Facades` partial
+  checks angular runs on steep mesh faces or original cloud returns, then verifies the height change
+  across each run. Separate roof islands need corroborating walls or matching closed plan outlines and
+  at least two successful roof fits before a split is accepted. Touching wings get a whole-roof fit first.
+  The optional Rhino hint layer supplies XY only. Its footprint/plane/roof/solid/junction partials regularise outlines, reject
   vegetation using colour plus coherent planes, fit roof templates, composites of parts under simple
   roofs (`.Parts`) and general arrangements, and
   validate closed shells. Plan-only footprint thinning and combined facade supports suppress raster
@@ -261,8 +274,8 @@ TriangleNet (vendored)  ←  MoleHill.Core  ←  MoleHill.Grasshopper (GH host)
   toggle, asynchronous computation, staged viewport output and Keep/Cancel. The command waits in a
   command-line `GetOption` (`ShowAndWait`; Run/Keep options, Enter keeps, Esc cancels) and the panel's buttons
   reach it as custom messages, so the views stay free to pan, zoom and rotate — a semi-modal dialog disabled
-  Rhino's main window. Scan to Terrain opens the panel at once and reads the mesh and texture in the
-  background (`ScanMeshReader.FindDiffuse` on the UI thread, `TryRead` off it); it runs only on Run. Core publishes
+  Rhino's main window. Both scan routes share the background mesh and texture read
+  (`ScanMeshReader.FindDiffuse` on the UI thread, `TryRead` off it). Curve extraction waits for Run. Core publishes
   stage snapshots; the UI marshals them and ignores stale generations. Its `.Scan` partial adds optional
   preparation controls. `TerrainCurveExtractionSettings` owns common physical cache conversion and
   `ScanToTerrainSettings` adds scan controls (saved only on Keep in separate command namespaces).
@@ -379,9 +392,18 @@ topology through a hidden exact-TIN mesh input, and `LandXmlSourceRecovery` adds
 reveals (contours, breaklines, corridor feature lines) as curves beside it, not as inputs: measured on Civil 3D
 files, re-triangulating recovered lines missed the TIN by up to 3 m. Placement goes through
 `SurveyPlacement.Resolve`, as survey import does. Triangulate's Outer boundaries trim to the union of every
-outer loop (previously only the largest), so a surface in separate pieces keeps them all. Export converts the completed
-final mesh to metres, writes complete metric unit metadata, and applies the saved project-base transform
-when present. The pinned **Triangulate** card accepts a planar Rhino surface carrying a GeoTIFF bitmap
+outer loop (previously only the largest), so a surface in separate pieces keeps them all.
+
+LandXML export uses the same current final snapshot as the Grasshopper bridge. `LandXmlTerrainExport`
+applies the local-to-world transform before conversion to metres for the mesh, breaklines and zone outlines.
+The document text key `MoleHill.LandXml.EPSG` optionally labels those coordinates. It performs no reprojection.
+The codec streams the TIN with measured areas and elevations, derives 3D trim loops from visible faces
+and writes enabled zone outlines as 2D plan features. Their priority Z is never a terrain height.
+For files identified by the MoleHill application header the finished faces are authoritative on import.
+Source lines and zones become drawing curves alongside the exact TIN, since the lines alone cannot
+reproduce a finished modifier stack.
+
+The pinned **Triangulate** card accepts a planar Rhino surface carrying a GeoTIFF bitmap
 texture as a DEM source. Its import action places a georeferenced picture-frame surface and assigns it to
 the card; users can then move that ordinary Rhino surface to control geographic-versus-project placement.
 Snapshot capture reads a capped regular grid from the numeric single-band texture and maps pixel centres
@@ -508,7 +530,12 @@ Area/zone topology splitting stays in Core (`MeshAreaTopologySplitter`): face ge
 on demand, boundary intersections are spatially indexed, and boundary-to-face mapping runs in parallel
 with face-owned cut data and deterministic segment order. Spatial grid queries clamp to the index extent
 so a large face containing a tiny boundary cannot scan unbounded empty cells. Shared-edge cuts conform
-neighboring triangles. Global vertex lookup retains all original vertices and insertion-order ties using
+neighboring triangles. The cut faces are then re-triangulated in parallel batches
+(`FaceRetriangulationBatches`, shared with line insertion), each worker with its own
+Triangle.NET mesher (`TriangulationHelper.CreateOwnMesher`: private predicates, so no global lock, and one
+reused triangle pool, without which the garbage made it slower than one thread); global vertices are numbered
+afterwards, serially in face order, so the output does not depend on the threads. Global vertex lookup, built
+only when a cut point needs it, retains all original vertices and insertion-order ties using
 compact cell links; output faces grow in fixed-size chunks before flattening. Memory still scales with
 the terrain's cut slots, vertex index, and output arrays. `MeshAreaSplitter` classifies output centroids
 using indexed rightward rays with the original polygon crossing predicate and overlap priority.
@@ -912,6 +939,15 @@ debounced rebuild reruns downstream stages while a **display lock** (`TerrainCon
 keeps the working mesh on screen. A floating Eto mini-toolbar (`UI/SculptToolbarForm`) hosts
 brush/radius/strength/falloff/Done; persistent constraint sources and feather distance stay on the
 modifier card alongside Sculpt/Clear and the stored-field summary. Session exit = one document undo record.
+
+The working mesh is **drawn as tiles** (`SculptDisplayTiles`, split by Core's `SculptTilePartition`, ~32k faces
+each). Rhino re-uploads a whole mesh after any vertex of it moves, so drawing it undivided made each dab's
+frame grow with the terrain. Normals and colours are computed on the working mesh and copied to the tiles, so
+seams do not show; everything else (bounds, render meshes, bake) still reads the working mesh. A rebuild
+applied during a session does not colour its own mesh: `UpdateRuntimePreview` keeps the session's mesh and its
+pinned colour range (`TryKeepSculptPreview`). An edit that changes what the terrain is coloured by
+(`SculptColoring.Signature`) recolours the working mesh and its tiles once and refits the range. A new path
+that swaps in a display state must go through it, or the built mesh covers the one being painted.
 
 Downstream output follows the brush without a rebuild. Zones (`SculptZoneFollower`) are working copies
 bound once per session, each vertex located on its terrain face and re-interpolated per dab, and re-keyed
@@ -2365,6 +2401,54 @@ The rules that came out of it:
 - Do not optimize the panel further without a gesture trace showing it costs something; a single refresh
   now overlaps the build instead of queuing behind it.
 
+### Dragging source geometry
+
+While Rhino drags an object, a control point or the gumball, or runs an interactive Move, Copy, Rotate, Scale
+or Shear, terrains that use the object as a modifier source follow it. `Services/LiveDrag/` holds the parts;
+`TerrainController.LiveDrag.cs` runs them.
+
+- **The pose comes from Rhino.** No document event and no Idle arrives before the release, but
+  `RhinoObject.GetDynamicTransform` and `GripObject.CurrentLocation` are live. The pose is read at the start
+  of every redraw (`TerrainDisplayConduit.CalculateBoundingBox`) and by a 15 ms timer between redraws.
+  **Do not drop the redraw half:** Windows delivers timers last, and on a 221k-face terrain the timer did not
+  fire once in a whole drag.
+- **A frame is a `TerrainBuildMode.Drag` build** of the snapshot taken when the drag began, with only the
+  dragged sources replaced (`TerrainBuildSnapshot.WithMovedSources`). It reads the final stage cache through a
+  worker copy that is thrown away, so untouched cards are cache hits and touched ones run their real code. A
+  stage may ask whether a build is `Preview`, never whether it is `Final`: Grade Path once did, and drew paths
+  crossing a pad's slope up to 2.4 m off until the release (`LiveDragTests` guards it). It builds no analyses, labels, zones or scatter.
+  Nor does it trim the ungraded surface unless the colours measure against it (`LiveDragDressing.NeedsBaseSurface`:
+  cut/fill with no reference picked); without it `TerrainBuildResult.BaseMesh` is null.
+- **Refinement cards are carried, not run.** A Remesh, Retopo or Simplify (`ModifierTypeDescriptor.CarriesDrag`)
+  whose settled result is over `DragRefinementFaceLimit` is skipped with everything below it: Core's
+  `SurfaceHeightChange` measures what moved above the card and lifts the finished mesh by it. That part of a
+  frame is approximate (the finished mesh keeps its triangles, so a moved edge is as sharp as its density);
+  the release build is exact. Zone meshes and
+  the formations under them follow the same way; a build-up's layer solids are not drawn during a drag
+  (`TerrainDisplayState.DrawnZoneObjects`), and zone outlines and hatches stay where the last build put them.
+- **Copies add, they do not replace.** Copy, and Rotate, Scale or Shear with Copy=Yes, leave the original
+  where it is and put the copy on its layer. A source set that takes that layer gets original and copy
+  (`LiveDragPose.LeavesOriginals`); one that names the object alone does not change. The copy goes *first* in
+  the set, where Rhino lists a new object: where breaklines cross, the order decides whose height counts. The
+  command goes on after each copy, so the session starts over from the document each time one is put down.
+- **The first frame is prepared.** A drag starts from the snapshot of the last build when nothing was
+  requested since (`TerrainRebuildState.LastSnapshot`). Selecting a source makes throwaway frames on a worker
+  (`WarmUpLiveDrag`), which compiles the code and fills `LiveDragBaselines`, the settled meshes read and
+  indexed once per drag.
+- **Colours and contours** come from `LiveDragDressing`: Slope, Elevation and Cut/Fill in the range already on
+  screen, contours traced without labels. Shading, contours and
+  zones are made in parallel. Any other colouring analysis draws the frame plain.
+- **A frame is only drawn.** It hangs on `TerrainDisplayState.DragFrame` over the untouched published state, so
+  bake, render, analyses and Grasshopper never see one, and Esc restores the terrain by dropping it. A drag
+  that changed the document keeps its last frame until the real build publishes.
+- One frame is built at a time, always for the newest pose. Frames do not touch the request versions, the
+  queue or the merged caches; real builds of a followed terrain wait for the release.
+- Not followed: a terrain with Live Update or its **Update While Dragging** setting off (`FollowsDrags`), during a sculpt session, edit points and surface or mesh
+  control points, and Array and the like (`LiveDragCommands`). Rotate, Scale and Shear show Copy=Yes
+  only in Rhino's prompt, so just an English Rhino is recognised there; in another language the terrain
+  follows the copy as if it were the original until the command ends. Alt-dragging a duplicate runs as `Drag`, so the
+  terrain follows the copy until release and then settles right.
+
 ### Publishing geometry before its outputs
 
 `Build` hands the finished mesh over before the output stages run, and
@@ -2374,8 +2458,34 @@ stale (`HasDeferredOutputs`, plus `GeometryRevision`/`OutputsRevision` on `Terra
 (see [build-result-ownership.md](build-result-ownership.md)).
 [`TerrainInterimPublishPolicy`](../src/MoleHill.Rhino/Services/Controller/TerrainInterimPublishPolicy.cs) gates
 it on the **peak** dependent-output cost seen for the terrain, not the last (one all-cache-hit rebuild
-would otherwise switch it off before the next expensive edit). An interim frame previews **plain**: the
-previous analysis colouring belongs to a different face set.
+would otherwise switch it off before the next expensive edit). An interim frame brings its own analysis
+colours; a superseded build brings none and is shown plain.
+
+### Nothing slow on Rhino's thread
+
+What a finished build shows is made on its worker, and the UI thread only assigns it. On a 528k-face terrain
+colouring there held Rhino up for 0.8 s after every edit.
+
+- **Colours.** `TerrainColoring.Prepare` colours the finished mesh, makes its shading copy and measures its
+  bounds while the output stages run. `TerrainAnalysisPreviewBuilder.Color` reads no document:
+  `TerrainColoringInputs` hands it curves, reference meshes, north and tolerance, from the build snapshot or, for
+  a colour edit without a rebuild, from the document. The result carries a key of every setting it shows
+  (`TerrainColoring.KeyOf`); when that no longer matches, a colour edit overtook the build and the terrain is coloured again.
+  A new input to the colours belongs in the key. An analysis whose colours read other geometry says so with
+  `ColoringReadsOtherGeometry` and is coloured before the output stages start, not beside them.
+- **Colour edits** (`TerrainController.Coloring.cs`) are made on a worker from a copy of the card, one at a time
+  per terrain and always ending on the newest setting, while the earlier colours stay on screen. The legend and
+  the card's range change with the colours. A redraw that changes no colours makes none, except for a card that
+  reads other geometry. What reads the coloured mesh at once, Bake and the start of a sculpt session, calls
+  `FinishColoring` first. The worker is listed in `RetiredWorkers`, so no build disposes a mesh it reads.
+- **Drawing.** Coloured meshes are drawn with `DrawMeshShaded` and a white material. `DrawMeshFalseColors` sends
+  the whole mesh to the graphics card on every pass: 61 ms of every frame on 130k faces, orbiting included, and
+  123 ms when semi-transparent, against 2-3 ms.
+- **Snapshots.** `SourceObjectCache` keeps what the last snapshot read, by runtime serial number, for modifier
+  sources only; an unchanged object costs a lookup instead of a dozen native calls. Moving an object gives it a new
+  number, editing its attributes does not, so `ForgetSourceObject` runs in the delete, replace and attribute events
+  **before** the event-suppression check: a new handler that returns first would leave stale sources. Points are shared between snapshots; other geometry is copied each time,
+  because Rhino curves must not be queried from two threads.
 
 Open: `TerrainBuildMode.Preview` (fewer remesh iterations, coarser target) exists and is refused by bake
 and the bridges, but the edit path always queues `Final`, so a gesture never gets a cheaper preview

@@ -39,6 +39,15 @@ internal static class TerrainPresentationMesh
     // event. The session patches that mesh's normals itself; wall seams smear only until it ends.
     private static Mesh? _liveEditedMesh;
 
+    /// <summary>Says a mesh is drawn as it is: every face already has its own vertices, so no seam to split.</summary>
+    internal static void MarkReadyToShade(Mesh mesh)
+    {
+        lock (Gate)
+        {
+            ShadingCopies.AddOrUpdate(mesh, mesh);
+        }
+    }
+
     internal static void Invalidate(Mesh? mesh)
     {
         if (mesh == null) return;
@@ -86,33 +95,47 @@ internal static class TerrainPresentationMesh
         {
             if (ReferenceEquals(mesh, _liveEditedMesh)) return mesh;
             if (ShadingCopies.TryGetValue(mesh, out Mesh? shaded)) return shaded;
-            Mesh? copy = null;
-            try
-            {
-                if (TryCreateFromArrays(mesh, out Mesh? fromArrays))
-                {
-                    ShadingCopies.Add(mesh, fromArrays);
-                    return fromArrays;
-                }
+        }
 
-                copy = mesh.DuplicateMesh();
-                if (copy == null) return mesh;
-                if (!TryUnweldWallSeams(copy))
-                {
-                    copy.Dispose();
-                    ShadingCopies.Add(mesh, mesh);
-                    return mesh;
-                }
-                if (copy.Normals.Count != copy.Vertices.Count) copy.Normals.ComputeNormals();
-                ShadingCopies.Add(mesh, copy);
-                return copy;
-            }
-            catch (Exception)
+        // Outside the lock: a worker making a copy must not hold up a redraw looking up another mesh.
+        Mesh made = MakeShadingCopy(mesh);
+        lock (Gate)
+        {
+            if (ShadingCopies.TryGetValue(mesh, out Mesh? shaded))
             {
-                copy?.Dispose();
-                // Shading is cosmetic; retain the computational geometry on failure.
+                if (!ReferenceEquals(made, mesh)) made.Dispose();
+                return shaded;
+            }
+
+            ShadingCopies.Add(mesh, made);
+            return made;
+        }
+    }
+
+    private static Mesh MakeShadingCopy(Mesh mesh)
+    {
+        Mesh? copy = null;
+        try
+        {
+            if (TryCreateFromArrays(mesh, out Mesh? fromArrays))
+                return fromArrays;
+
+            copy = mesh.DuplicateMesh();
+            if (copy == null) return mesh;
+            if (!TryUnweldWallSeams(copy))
+            {
+                copy.Dispose();
                 return mesh;
             }
+
+            if (copy.Normals.Count != copy.Vertices.Count) copy.Normals.ComputeNormals();
+            return copy;
+        }
+        catch (Exception)
+        {
+            copy?.Dispose();
+            // Shading is cosmetic; retain the computational geometry on failure.
+            return mesh;
         }
     }
 

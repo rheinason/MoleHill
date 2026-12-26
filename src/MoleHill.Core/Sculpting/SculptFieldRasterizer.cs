@@ -14,6 +14,8 @@ namespace MoleHill.Core.Sculpting;
 /// </summary>
 public static class SculptFieldRasterizer
 {
+    /// <param name="faceIndex">Optional face grid of the same mesh. With it the stroke's faces are looked up
+    /// instead of scanned for, so the commit does not grow with the terrain; the result is the same.</param>
     public static void Rasterize(
         IndexedTriMesh terrain,
         double[] baseZ,
@@ -22,7 +24,8 @@ public static class SculptFieldRasterizer
         double dirtyMaxX,
         double dirtyMinY,
         double dirtyMaxY,
-        SculptConstraintMask? constraintMask = null)
+        SculptConstraintMask? constraintMask = null,
+        SculptRayCaster? faceIndex = null)
     {
         (double[] vertices, int vertexCount, int[] faces, int faceCount) = terrain;
         if (vertexCount == 0 || faceCount == 0 || dirtyMinX > dirtyMaxX || dirtyMinY > dirtyMaxY)
@@ -49,6 +52,7 @@ public static class SculptFieldRasterizer
                 giMax * cell,
                 gjMin * cell,
                 gjMax * cell,
+                faceIndex,
                 out double[] deltaVertices,
                 out int deltaVertexCount,
                 out int[] deltaFaces,
@@ -109,6 +113,7 @@ public static class SculptFieldRasterizer
         double regionMaxX,
         double regionMinY,
         double regionMaxY,
+        SculptRayCaster? faceIndex,
         out double[] deltaVertices,
         out int deltaVertexCount,
         out int[] deltaFaces,
@@ -118,8 +123,12 @@ public static class SculptFieldRasterizer
         var localVertices = new List<double>();
         var localFaces = new List<int>();
 
-        for (int f = 0; f < faceCount; f++)
+        // Ascending either way: where faces stack in plan, point location takes the first match.
+        List<int>? candidates = faceIndex?.CollectFaces(regionMinX, regionMaxX, regionMinY, regionMaxY);
+        int candidateCount = candidates?.Count ?? faceCount;
+        for (int k = 0; k < candidateCount; k++)
         {
+            int f = candidates?[k] ?? k;
             int i0 = faces[f * 3];
             int i1 = faces[(f * 3) + 1];
             int i2 = faces[(f * 3) + 2];

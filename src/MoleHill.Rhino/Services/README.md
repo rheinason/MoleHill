@@ -20,6 +20,7 @@ file that needs Rhino's runtime must be added to that `Exclude` at its new path.
 | `Objects/` | Object-owned transform-aware placement bases, geometry sampling/footprint fitting, and the temporary base-preview conduit |
 | `Import/` | GeoTIFF and raster georeferencing, DEM sampling, LandXML, survey import geometry/placement/naming, project-base plane, document north, Displace's heightmap image loader (`HeightmapImageLoader`: System.Drawing to 8-bit luminance, file stamp, small decode cache), the surface-image decoder (`RasterImageDecoder`: windowed, box-filtered RGBA from streamed TIFF strips/tiles or System.Drawing) |
 | `CurveReview/` | The curve-review conduit, form, rules, labeller and analysis |
+| `LiveDrag/` | Terrain that follows a source object while Rhino drags it: the pose, the frame, its colours/contours/zones, and one session per terrain (`TerrainController.LiveDrag.cs` drives them; see architecture → Dragging source geometry) |
 | `Sculpt/` | The sculpt session controller and its field codec, mask builder, live contours, normal patcher, colouriser and zone follower |
 | `Commands/` | `*CommandService` / `*CommandAlgorithms` backing the `mh*` commands, the shared slope option, route-suggestion options/readout, script runner, option cache, toolbar installer |
 | (root) | Shared utilities: `RhinoSourceResolver`, `TerrainMeshProjection`, `ModelUnits`, `ModelUnitGuard`, `SlopeUnitPreference`, `ReferenceEqualityComparer`, `ResolvedSourceObject`, `TerrainRegionState` |
@@ -322,6 +323,8 @@ the expected source revision; failed fits/conflicts leave geometry/history intac
   `PreviewTerrainMesh` authority across background build applies; builds defer while a stroke is being painted).
   The cursor is cast with `Core/Sculpting/SculptRayCaster`, never `Intersection.MeshLine` (Rhino rebuilds
   that search tree after every dab: 702 ms per mouse move on 540k faces).
+- `SculptDisplayTiles.cs` - the working mesh cut into ~32k-face meshes for the conduit, so a dab re-uploads
+  only the tiles it touched. Contour draw buffers are kept per tile too.
 - `SculptNormalPatcher.cs` - per-dab normal repair from flat arrays (vertex→face CSR built once).
 - `SculptZoneFollower.cs` - keeps zone meshes on the sculpted terrain live: working copies bound once per
   session (each vertex located on its terrain face), re-interpolated per dab, re-keyed to the rebuilt
@@ -330,10 +333,10 @@ the expected source revision; failed fits/conflicts leave geometry/history intac
   (`Core/Analysis/IncrementalContourTracer`, faces a dab touched only); drawn in place of the
   annotation's built curves during a session. Labels stay built ones and move at the rebuild.
 - `SculptAnalysisColorizer.cs` - live slope/elevation/cut-fill coloring of the sculpt working mesh: per-dab
-  vertex recolor from the freshly patched normals / Z / reference projection, with the range pinned at
-  session start. Aspect deliberately has none: its colours are per-face directions and a stroke changes
-  the direction of every face it touches, so there is nothing to pin. An active aspect card means the
-  sculpt stage draws in the terrain's own colour, exactly as it does with no analysis at all.
+  vertex recolor from the freshly patched normals / Z / reference projection, with the range pinned
+  until an edit changes the colouring (`SculptColoring.cs` holds that signature). Aspect deliberately has
+  none: its colours are per-face directions and a stroke changes the direction of every face it touches, so
+  there is nothing to pin. An active aspect card means the sculpt stage draws in the terrain's own colour, exactly as it does with no analysis at all.
 - `DocumentNorth.cs` - the document's north, in one place: `doc.Lights.Sun.North`, the angle
   `mhSetSunNorth` writes, as an azimuth CCW from +X. The aspect analysis reads it through here from both
   the preview path (which holds a `RhinoDoc`) and the build path (via `TerrainBuildSnapshot.
@@ -488,12 +491,18 @@ the expected source revision; failed fits/conflicts leave geometry/history intac
   on the drawn curve because an affine map keeps a curve's parameters. Under a section, "the terrain"
   (BlendToTerrain) is `GroundStrip`, the ground line as a thin true-space mesh.
 - `Commands/ScanToTerrainCommandService.cs` + `.Surfaces.cs` + `.Buildings.cs` — `mhScanToTerrain`
-  opens `UI/TerrainCurveExtractionPanel` at once while the mesh and texture are read in the background, runs cancellable
+  opens `UI/ScanGroundReviewPanel` while reading the mesh. `Commands/ScanGroundPreview.cs` draws the
+  direct TIN, sampled inferred ground, wall choices and section. Create terrain uses a hidden
+  Exact TIN input, following LandXML import. Export curves reuses the original capture,
+  opens `UI/TerrainCurveExtractionPanel`, runs cancellable
   pure stages asynchronously on Run,
   validates native building Breps, then writes accepted output in one group and command Undo. Native
   planar trimming starts precisely to preserve short shared arrangement edges.
   `ScanToTerrainSettings` holds model-unit settings with physical length/area cache values saved only
-  on Keep. `TerrainCurveExtractionPreview` owns document-scoped native viewport resources; preview adds no
+  on Keep. For building context, `.Buildings.cs` snapshots the selected layer's closed polylines
+  on the UI thread before each run. Only XY reaches Core. Layer IDs and outlines stay out of the
+  settings cache. Solids record facade support, hint agreement and separation in user text.
+  `TerrainCurveExtractionPreview` owns document-scoped native viewport resources; preview adds no
   objects, changes no source visibility and creates no Undo. The panel cancels old
   work and ignores stale callbacks; preview visibility changes need no computation. Its lifetime owns
   timers and the conduit. All settings live on the panel; the command waits in a command-line get (Run/Keep
@@ -609,8 +618,9 @@ the expected source revision; failed fits/conflicts leave geometry/history intac
   surface carrying that GeoTIFF as its bitmap texture; snapshot capture maps pixel centres through the
   surface, so ordinary Rhino transforms control project placement without persistent sampled points.
 - `LandXmlSurfaceService.cs` - transactionally imports every LandXML TIN surface, converts units and
-  project-base coordinates, and preserves face topology with exact managed mesh sources; export converts
-  completed Rhino meshes to metre-based LandXML through the Core codec.
+  project-base coordinates, and keeps MoleHill exports as exact TINs with separate drawing curves.
+- `LandXmlTerrainExport.cs` converts the current interop snapshot to metres, applying one project-base
+  transform to double-precision vertices, breaklines and enabled plan outlines before the Core writer runs.
 - `CommandScriptRunner.cs` - replacement-aware batch transforms with locked-layer preflight and inverse
   rollback if an unexpected object transformation fails.
 - `TerrainCoreCaseRecorder.cs` / `TerrainCoreCaseTestExporter.cs` / `TerrainCaseBundleExporter.cs` -

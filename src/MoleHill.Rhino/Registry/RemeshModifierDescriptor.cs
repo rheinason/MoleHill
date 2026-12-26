@@ -17,6 +17,7 @@ internal sealed class RemeshModifierDescriptor : ModifierTypeDescriptor
     public override int AccentArgb => unchecked((int)0xFF388E3C);
 
     public override int SortOrder => 2;
+    public override bool CarriesDrag => true;
     public override string Subtitle => "Even triangles, creases kept";
     public override ModifierDefinition Create(UnitSystem unitSystem) => new RemeshModifierDefinition
     {

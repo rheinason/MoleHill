@@ -39,5 +39,9 @@ internal static class TerrainCurveExtractionStyle
     public static readonly Style Kerbs = new("Kerb", KerbLines, Color.FromArgb(160, 95, 35), 2);
     public static readonly Style PavingEdges = new("Paving edge", Breaklines, Color.FromArgb(160, 95, 35), 2);
     public static readonly Style Buildings = new("Building", "Context::Buildings", Color.FromArgb(170, 135, 110), 1);
+    /// <summary>May be a tree or a bank: on a layer of their own, so they can be looked through and deleted together.</summary>
+    public static readonly Style DoubtfulBuildings = new("Building to check", "Context::Buildings to check", Color.FromArgb(240, 190, 30), 1);
+    /// <summary>Left out of the terrain, but may be raised ground: a planted garden, a bank under trees.</summary>
+    public static readonly Style DoubtfulGround = new("Ground to check", "Context::Ground to check", Color.FromArgb(240, 190, 30), 3);
     public static readonly Style Ground = new("Scan ground", "Context::Ground check", Color.FromArgb(160, 160, 160), 1);
 }

@@ -1,4 +1,5 @@
 ﻿using MoleHill.Core.Engine;
+using TriangleNet.Meshing;
 using static MoleHill.Core.Grading.FaceCutGeometry;
 
 namespace MoleHill.Core.Grading;
@@ -113,6 +114,18 @@ internal static partial class MeshConstraintTopologyInserter
         var edgeSplits = new MeshEdgeSplitRegistry(globalVertices, pointLookup.Append, resolvedTolerance);
         var touchedFaceRanges = new List<(int Start, int End)>(touchedFaceCount);
         double touchedArea = 0.0;
+        var touchedFaces = new int[touchedFaceCount];
+        for (int i = 0, next = 0; i < faceCuts.Length; i++)
+        {
+            if (faceCuts[i]?.HasData == true)
+                touchedFaces[next++] = i;
+        }
+
+        var triangulatedFaces = new FaceRetriangulationBatches<TouchedFace>(
+            touchedFaceCount,
+            (i, mesher) => TriangulateTouchedFace(
+                new FaceData(vertices, faces, touchedFaces[i]), faceCuts[touchedFaces[i]], resolvedTolerance, mesher),
+            CancellationProbe.None);
 
         for (int faceIndex = 0; faceIndex < faceCount; faceIndex++)
         {
@@ -128,7 +141,7 @@ internal static partial class MeshConstraintTopologyInserter
             var face = new FaceData(vertices, faces, faceIndex);
             touchedArea += Math.Abs(Cross(face.B.X - face.A.X, face.B.Y - face.A.Y, face.C.X - face.A.X, face.C.Y - face.A.Y));
             int start = globalFaces.Count / 3;
-            if (!TriangulateTouchedFace(face, cutData, pointLookup, edgeSplits, globalFaces, resolvedTolerance, out errorMessage))
+            if (!EmitTouchedFace(face, triangulatedFaces.Next(), pointLookup, edgeSplits, globalFaces, resolvedTolerance, out errorMessage))
             {
                 CloneInput(vertices, faces, out outputVertices, out outputFaces);
                 return false;
@@ -408,64 +421,89 @@ internal static partial class MeshConstraintTopologyInserter
         double[] pointXy,
         out PointPlacement pointPlacement)
     {
-        Bounds2D[] faceBounds = BuildFaceBounds(vertices, faces, faceCount);
-        SpatialHashGrid2D grid = SpatialHashGrid2D.Build(faceBounds);
-        var scratch = new SpatialHashGrid2D.QueryScratch(faceCount);
-        var candidates = new List<int>(16);
         var result = new FaceCutData[faceCount];
 
         // Points go in before the segments' edge splits are reconciled, so a point that lands on an edge
         // is conformed into both neighbours by the same pass that conforms segment crossings.
-        pointPlacement = PlacePoints(vertices, faces, pointXy, faceBounds, grid, scratch, candidates, result, tolerance);
+        pointPlacement = pointXy.Length == 0 ? default : PlacePoints(vertices, faces, faceCount, pointXy, result, tolerance);
+        if (constraintSegments.Count > 0)
+            CutFacesBySegments(vertices, faces, faceCount, constraintSegments, result, tolerance);
 
-        var edgePointBuffer = new EdgePoint[8];
-        var parameterBuffer = new double[8];
-        var clippedPieceBuffer = new SegmentPiece[7];
+        ConformSharedEdgeSplits(vertices, faces, faceCount, result, tolerance);
+        return result;
+    }
 
-        foreach (CutSegment segment in constraintSegments)
+    /// <summary>
+    /// Records on each face the pieces of the segments crossing it. The segments are indexed and the faces
+    /// looked up against them, in parallel: a few lines cross a terrain of hundreds of thousands of faces, and
+    /// indexing those instead was most of the time it took. A face owns its own cuts and takes its segments in
+    /// their order, so the result does not depend on how the work was divided.
+    /// </summary>
+    private static void CutFacesBySegments(
+        double[] vertices, int[] faces, int faceCount, List<CutSegment> segments, FaceCutData[] result, double tolerance)
+    {
+        var segmentBounds = new Bounds2D[segments.Count];
+        for (int i = 0; i < segmentBounds.Length; i++)
         {
-            var queryBounds = new Bounds2D(
+            CutSegment segment = segments[i];
+            segmentBounds[i] = new Bounds2D(
                 Math.Min(segment.Start.X, segment.End.X) - tolerance,
                 Math.Max(segment.Start.X, segment.End.X) + tolerance,
                 Math.Min(segment.Start.Y, segment.End.Y) - tolerance,
                 Math.Max(segment.Start.Y, segment.End.Y) + tolerance);
-
-            grid.GatherCandidates(queryBounds, candidates, scratch);
-            foreach (int faceIndex in candidates)
-            {
-                if (!faceBounds[faceIndex].Intersects(queryBounds))
-                    continue;
-
-                var face = new FaceData(vertices, faces, faceIndex);
-                AnalyzeSegmentAgainstFace(
-                    face, segment, tolerance, EdgePointMerge.SameEdgeOnly,
-                    edgePointBuffer, out int edgePointCount, parameterBuffer, clippedPieceBuffer, out int clippedPieceCount);
-                if (edgePointCount == 0 && clippedPieceCount == 0)
-                    continue;
-
-                FaceCutData cuts = result[faceIndex] ??= new FaceCutData();
-                for (int i = 0; i < edgePointCount; i++)
-                    AddUniqueEdgePoint(cuts.EdgePoints, edgePointBuffer[i], face, tolerance, EdgePointMerge.SameEdgeOnly);
-
-                for (int i = 0; i < clippedPieceCount; i++)
-                {
-                    SegmentPiece clippedPiece = clippedPieceBuffer[i];
-                    int edgeIndex = GetPieceEdgeIndex(face, clippedPiece, tolerance);
-                    if (edgeIndex >= 0)
-                    {
-                        AddUniqueEdgePoint(cuts.EdgePoints, new EdgePoint(edgeIndex, clippedPiece.Start), face, tolerance, EdgePointMerge.SameEdgeOnly);
-                        AddUniqueEdgePoint(cuts.EdgePoints, new EdgePoint(edgeIndex, clippedPiece.End), face, tolerance, EdgePointMerge.SameEdgeOnly);
-                        continue;
-                    }
-
-                    AddUniqueSegment(cuts.InternalSegments, clippedPiece, tolerance);
-                    AddPieceEndpointEdgePoints(cuts.EdgePoints, face, clippedPiece, tolerance, EdgePointMerge.SameEdgeOnly);
-                }
-            }
         }
 
-        ConformSharedEdgeSplits(vertices, faces, faceCount, result, tolerance);
-        return result;
+        SpatialHashGrid2D grid = SpatialHashGrid2D.Build(segmentBounds);
+        System.Threading.Tasks.Parallel.For(
+            0,
+            faceCount,
+            () => (
+                Scratch: new SpatialHashGrid2D.QueryScratch(segmentBounds.Length),
+                Candidates: new List<int>(16),
+                EdgePoints: new EdgePoint[8],
+                Parameters: new double[8],
+                Pieces: new SegmentPiece[7]),
+            (faceIndex, _, state) =>
+            {
+                var face = new FaceData(vertices, faces, faceIndex);
+                Bounds2D faceBounds = face.Bounds;
+                grid.GatherCandidates(faceBounds, state.Candidates, state.Scratch);
+                state.Candidates.Sort();
+                foreach (int segmentIndex in state.Candidates)
+                {
+                    if (!faceBounds.Intersects(segmentBounds[segmentIndex]))
+                        continue;
+
+                    CutSegment segment = segments[segmentIndex];
+                    AnalyzeSegmentAgainstFace(
+                        face, segment, tolerance, EdgePointMerge.SameEdgeOnly,
+                        state.EdgePoints, out int edgePointCount, state.Parameters, state.Pieces, out int clippedPieceCount);
+                    if (edgePointCount == 0 && clippedPieceCount == 0)
+                        continue;
+
+                    FaceCutData cuts = result[faceIndex] ??= new FaceCutData();
+                    for (int i = 0; i < edgePointCount; i++)
+                        AddUniqueEdgePoint(cuts.EdgePoints, state.EdgePoints[i], face, tolerance, EdgePointMerge.SameEdgeOnly);
+
+                    for (int i = 0; i < clippedPieceCount; i++)
+                    {
+                        SegmentPiece clippedPiece = state.Pieces[i];
+                        int edgeIndex = GetPieceEdgeIndex(face, clippedPiece, tolerance);
+                        if (edgeIndex >= 0)
+                        {
+                            AddUniqueEdgePoint(cuts.EdgePoints, new EdgePoint(edgeIndex, clippedPiece.Start), face, tolerance, EdgePointMerge.SameEdgeOnly);
+                            AddUniqueEdgePoint(cuts.EdgePoints, new EdgePoint(edgeIndex, clippedPiece.End), face, tolerance, EdgePointMerge.SameEdgeOnly);
+                            continue;
+                        }
+
+                        AddUniqueSegment(cuts.InternalSegments, clippedPiece, tolerance);
+                        AddPieceEndpointEdgePoints(cuts.EdgePoints, face, clippedPiece, tolerance, EdgePointMerge.SameEdgeOnly);
+                    }
+                }
+
+                return state;
+            },
+            static _ => { });
     }
 
     /// <summary>
@@ -475,14 +513,15 @@ internal static partial class MeshConstraintTopologyInserter
     private static PointPlacement PlacePoints(
         double[] vertices,
         int[] faces,
+        int faceCount,
         double[] pointXy,
-        Bounds2D[] faceBounds,
-        SpatialHashGrid2D grid,
-        SpatialHashGrid2D.QueryScratch scratch,
-        List<int> candidates,
         FaceCutData[] result,
         double tolerance)
     {
+        Bounds2D[] faceBounds = BuildFaceBounds(vertices, faces, faceCount);
+        SpatialHashGrid2D grid = SpatialHashGrid2D.Build(faceBounds);
+        var scratch = new SpatialHashGrid2D.QueryScratch(faceCount);
+        var candidates = new List<int>(16);
         int inserted = 0, onVertex = 0, outside = 0;
         for (int p = 0; p < pointXy.Length / 2; p++)
         {
@@ -563,18 +602,38 @@ internal static partial class MeshConstraintTopologyInserter
         FaceCutData?[] cuts,
         double tolerance)
     {
+        // Only a cut face's edges carry points, and both ends of such an edge are corners of that face. Marking
+        // those corners passes over the rest of the terrain without hashing its edges, and still counts every
+        // face on an edge that matters.
+        var onCutFace = new bool[vertices.Length / 3];
+        int cutFaceCount = 0;
+        for (int faceIndex = 0; faceIndex < faceCount; faceIndex++)
+        {
+            if (cuts[faceIndex] is null)
+                continue;
+
+            cutFaceCount++;
+            onCutFace[faces[faceIndex * 3]] = true;
+            onCutFace[faces[(faceIndex * 3) + 1]] = true;
+            onCutFace[faces[(faceIndex * 3) + 2]] = true;
+        }
+
         // Edge key -> the (face, local edge index) pairs using it. Only manifold pairs can disagree.
         var edgeUsers = new Dictionary<long, (int FaceA, int EdgeA, int FaceB, int EdgeB, int Count)>(
-            faceCount, IndexedMeshTools.EdgeKeyComparer.Instance);
+            cutFaceCount * 2, IndexedMeshTools.EdgeKeyComparer.Instance);
 
         for (int faceIndex = 0; faceIndex < faceCount; faceIndex++)
         {
             int a = faces[faceIndex * 3];
             int b = faces[(faceIndex * 3) + 1];
             int c = faces[(faceIndex * 3) + 2];
-            AccumulateEdgeUser(edgeUsers, a, b, faceIndex, 0);
-            AccumulateEdgeUser(edgeUsers, b, c, faceIndex, 1);
-            AccumulateEdgeUser(edgeUsers, c, a, faceIndex, 2);
+            bool onA = onCutFace[a], onB = onCutFace[b], onC = onCutFace[c];
+            if (onA && onB)
+                AccumulateEdgeUser(edgeUsers, a, b, faceIndex, 0);
+            if (onB && onC)
+                AccumulateEdgeUser(edgeUsers, b, c, faceIndex, 1);
+            if (onC && onA)
+                AccumulateEdgeUser(edgeUsers, c, a, faceIndex, 2);
         }
 
         var pointsOnEdge = new List<(double Parameter, Point2D Point)>(8);
@@ -679,17 +738,21 @@ internal static partial class MeshConstraintTopologyInserter
         }
     }
 
-    private static bool TriangulateTouchedFace(
-        FaceData face,
-        FaceCutData cutData,
-        GlobalPointLookup pointLookup,
-        MeshEdgeSplitRegistry edgeSplits,
-        List<int> globalFaces,
-        double tolerance,
-        out string? errorMessage)
-    {
-        errorMessage = null;
+    /// <summary>
+    /// One face's own re-triangulation, in local point indices, waiting for its global vertices.
+    /// <paramref name="Triangles"/> is null when it could not be re-triangulated (<paramref name="Error"/> says
+    /// why) or has no plan area to subdivide (<paramref name="IsDegenerate"/>).
+    /// </summary>
+    private readonly record struct TouchedFace(
+        LocalPointBuilder Points,
+        LocalPointIdentities Identities,
+        bool IsDegenerate,
+        TriangleNetExtractor.Result? Triangles,
+        string? Error);
 
+    /// <summary>Re-triangulates one face against its own cuts. Runs on several threads at once.</summary>
+    private static TouchedFace TriangulateTouchedFace(FaceData face, FaceCutData cutData, double tolerance, GenericMesher mesher)
+    {
         // Corners are protected: two closer than tolerance are still two mesh vertices, and merging them
         // dropped the triangle on the edge between them - a slit the self-check then rejected.
         var localPoints = new LocalPointBuilder(tolerance, protectCorners: true);
@@ -746,6 +809,37 @@ internal static partial class MeshConstraintTopologyInserter
         // unchanged: if a neighbour split one of its edges, the self-check sees the single-use edge and
         // re-triangulates the neighbourhood as one piece.
         if (!HasTriangulableArea(localPoints, tolerance))
+            return new TouchedFace(localPoints, identities, IsDegenerate: true, Triangles: null, Error: null);
+
+        TriangulationOutcome outcome = TriangulationHelper.Triangulate(
+            localPoints.Xy, localPoints.Count, segments, 0, 0, convex: true, segmentSplitting: 0, mesher);
+        if (outcome.Mesh == null || MeshConstraintTools.ConstraintsWereDropped(outcome.Flags))
+        {
+            return new TouchedFace(
+                localPoints, identities, IsDegenerate: false, Triangles: null,
+                outcome.WarningMessage ?? "Path topology insertion failed.");
+        }
+
+        return new TouchedFace(
+            localPoints, identities, IsDegenerate: false, TriangleNetExtractor.Extract(outcome.Mesh), Error: null);
+    }
+
+    /// <summary>
+    /// Writes a re-triangulated face to the output, resolving its points to global vertices. Serial and in face
+    /// order, because each new vertex takes the next index and later faces reuse it. False when the face could
+    /// not be re-triangulated, which fails the insertion.
+    /// </summary>
+    private static bool EmitTouchedFace(
+        FaceData face,
+        in TouchedFace touched,
+        GlobalPointLookup pointLookup,
+        MeshEdgeSplitRegistry edgeSplits,
+        List<int> globalFaces,
+        double tolerance,
+        out string? errorMessage)
+    {
+        errorMessage = touched.Error;
+        if (touched.IsDegenerate)
         {
             globalFaces.Add(face.I0);
             globalFaces.Add(face.I1);
@@ -753,14 +847,11 @@ internal static partial class MeshConstraintTopologyInserter
             return true;
         }
 
-        TriangulationOutcome outcome = TriangulationHelper.Triangulate(localPoints.Xy, localPoints.Count, segments, 0, 0, convex: true, segmentSplitting: 0);
-        if (outcome.Mesh == null || MeshConstraintTools.ConstraintsWereDropped(outcome.Flags))
-        {
-            errorMessage = outcome.WarningMessage ?? "Path topology insertion failed.";
+        if (touched.Triangles is not { } extracted)
             return false;
-        }
 
-        TriangleNetExtractor.Result extracted = TriangleNetExtractor.Extract(outcome.Mesh);
+        LocalPointBuilder localPoints = touched.Points;
+        LocalPointIdentities identities = touched.Identities;
         var extractedToGlobal = new int[extracted.VertexCount];
         for (int i = 0; i < extracted.VertexCount; i++)
         {

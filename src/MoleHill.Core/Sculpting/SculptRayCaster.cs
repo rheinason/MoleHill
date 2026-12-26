@@ -242,6 +242,36 @@ public sealed class SculptRayCaster
         return face >= 0;
     }
 
+    /// <summary>
+    /// The faces that may meet the XY rectangle, in ascending order and without repeats: every face whose
+    /// XY bounds meet it, plus some that only share a grid cell with it. Valid after any amount of
+    /// sculpting, because footprints never change.
+    /// </summary>
+    public List<int> CollectFaces(double minX, double maxX, double minY, double maxY)
+    {
+        var found = new List<int>();
+        if (_columns == 0 || minX > _maxX || maxX < _minX || minY > _maxY || maxY < _minY)
+            return found;
+
+        CellRange(minX, maxX, minY, maxY, out int c0, out int c1, out int r0, out int r1);
+        for (int r = r0; r <= r1; r++)
+        {
+            for (int k = _cellOffsets[r * _columns + c0]; k < _cellOffsets[r * _columns + c1 + 1]; k++)
+                found.Add(_cellFaces[k]);
+        }
+
+        found.Sort();
+        int kept = 0;
+        for (int k = 0; k < found.Count; k++)
+        {
+            if (kept == 0 || found[k] != found[kept - 1])
+                found[kept++] = found[k];
+        }
+
+        found.RemoveRange(kept, found.Count - kept);
+        return found;
+    }
+
     private static bool ClipSlab(double origin, double direction, double min, double max, ref double tEnter, ref double tExit)
     {
         if (Math.Abs(direction) < 1e-300)
@@ -264,10 +294,16 @@ public sealed class SculptRayCaster
         double fxMax = Math.Max(vertices[a * 3], Math.Max(vertices[b * 3], vertices[c * 3]));
         double fyMin = Math.Min(vertices[a * 3 + 1], Math.Min(vertices[b * 3 + 1], vertices[c * 3 + 1]));
         double fyMax = Math.Max(vertices[a * 3 + 1], Math.Max(vertices[b * 3 + 1], vertices[c * 3 + 1]));
-        c0 = Math.Clamp((int)Math.Floor((fxMin - _minX) / _cellSize), 0, _columns - 1);
-        c1 = Math.Clamp((int)Math.Floor((fxMax - _minX) / _cellSize), 0, _columns - 1);
-        r0 = Math.Clamp((int)Math.Floor((fyMin - _minY) / _cellSize), 0, _rows - 1);
-        r1 = Math.Clamp((int)Math.Floor((fyMax - _minY) / _cellSize), 0, _rows - 1);
+        CellRange(fxMin, fxMax, fyMin, fyMax, out c0, out c1, out r0, out r1);
+    }
+
+    private void CellRange(
+        double minX, double maxX, double minY, double maxY, out int c0, out int c1, out int r0, out int r1)
+    {
+        c0 = Math.Clamp((int)Math.Floor((minX - _minX) / _cellSize), 0, _columns - 1);
+        c1 = Math.Clamp((int)Math.Floor((maxX - _minX) / _cellSize), 0, _columns - 1);
+        r0 = Math.Clamp((int)Math.Floor((minY - _minY) / _cellSize), 0, _rows - 1);
+        r1 = Math.Clamp((int)Math.Floor((maxY - _minY) / _cellSize), 0, _rows - 1);
     }
 
     /// <summary>Two-sided Möller–Trumbore; t is the segment parameter.</summary>

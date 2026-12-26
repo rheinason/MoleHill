@@ -59,11 +59,29 @@ internal static partial class ScanToTerrainCommandService
         }
         catch (ArgumentException error) { RhinoApp.WriteLine(error.Message); return Result.Failure; }
         source?.Select(false);
+        using (var review = new ScanGroundReviewPanel(doc, source?.Id, sourceName, units,
+            async (options, token) =>
+            {
+                var input = await reading.WaitAsync(token);
+                return await Task.Run(() => ScanGroundReview.Capture(input.Mesh, input.Colours, input.Cloud, options), token);
+            }))
+        {
+            switch (review.ShowAndWait())
+            {
+                case ScanGroundReviewPanel.Outcome.Create:
+                    return CreateGround(doc, sourceName, review.PreviewMesh);
+                case ScanGroundReviewPanel.Outcome.Cancel:
+                    return Result.Cancel;
+            }
+        }
         using var panel = new TerrainCurveExtractionPanel(doc, units, "Scan to Terrain", sourceName, "Reading the scan…",
             ScanToTerrainSettings.Load(units), async (settings, token, progress, preview) =>
             {
+                var scanSettings = (ScanToTerrainSettings)settings;
+                if (scanSettings.Buildings && scanSettings.HintLayerId != Guid.Empty)
+                    scanSettings.FootprintHints = ReadFootprintHints(doc, scanSettings.HintLayerId);
                 var input = await reading;
-                return await ComputeAsync(input.Mesh, input.Colours, input.Cloud, (ScanToTerrainSettings)settings, units, token, progress, preview);
+                return await ComputeAsync(input.Mesh, input.Colours, input.Cloud, scanSettings, units, token, progress, preview);
             }, source?.Id, manualRecompute: true, loading: ReadSummary(reading));
         if (!panel.ShowAndWait() || panel.Prepared?.Recovery == null)
             return Result.Cancel;
@@ -71,11 +89,9 @@ internal static partial class ScanToTerrainCommandService
         ScanTerrainPipeline.Result pipeline = prepared.Scan!;
         TerrainCurveRecovery.Result recovery = prepared.Recovery!;
         ScanToTerrainSettings accepted = (ScanToTerrainSettings)panel.Settings;
-        List<Brep> solids;
+        List<Brep?> solids;
         try { solids = BuildBuildingSolids(doc, pipeline.Buildings); }
         catch (OperationCanceledException) { return Result.Cancel; }
-        catch (InvalidOperationException error)
-        { RhinoApp.WriteLine($"Scan to terrain: {error.Message} No output was added."); return Result.Failure; }
         int added; string root;
         // Zone fills go beneath the whole source, whose skirts and fringes reach below the ground found in it.
         double? sourceBottom = source?.Geometry?.GetBoundingBox(true) is { IsValid: true } box ? box.Min.Z : null;
@@ -84,16 +100,52 @@ internal static partial class ScanToTerrainCommandService
             added = TerrainCurveExtractionOutput.Add(doc, recovery, sourceName, "Scan to Terrain",
                 onLayer => AddExtras(doc, pipeline, solids, accepted.AddGroundMesh, sourceBottom, onLayer), out root);
         }
-        finally { foreach (Brep solid in solids) solid.Dispose(); }
+        finally { foreach (Brep? solid in solids) solid?.Dispose(); }
         if (added > 0) accepted.Save(units);
         RhinoApp.WriteLine($"Scan to terrain: {pipeline.Buildings?.Buildings.Count ?? 0} buildings, " +
             $"{pipeline.Walls.Count} walls, {pipeline.Roads.Count} road/kerb stretches; " +
             $"{recovery.Contours.Count} contours and {recovery.SpotPointCount} spots. " + recovery.Diagnostic);
+        int meshes = solids.Count(solid => solid == null);
+        if (meshes > 0)
+            RhinoApp.WriteLine(meshes == 1 ? "1 building would not close as a solid and was added as a mesh." : $"{meshes} buildings would not close as solids and were added as meshes.");
         if (pipeline.Ground.ClassifiedGroundNodes > 0)
             RhinoApp.WriteLine(FormattableString.Invariant($"Used {pipeline.Ground.ClassifiedGroundNodes:N0} supplied ground cells; ") +
                 FormattableString.Invariant($"{pipeline.Ground.ClassifiedGroundDisagreements:N0} differ from the independent filter by more than its initial allowance."));
         if (added > 0) RhinoApp.WriteLine($"Added to the layers under '{root}'.");
         doc.Views.Redraw(); return added > 0 ? Result.Success : Result.Failure;
+    }
+
+    private static Result CreateGround(RhinoDoc doc, string name, IndexedTriMesh terrain)
+    {
+        if (terrain.IsEmpty) return Result.Failure;
+        using var mesh = TerrainCurveExtractionPreview.MeshOf(terrain);
+        if (!mesh.IsValid)
+        {
+            RhinoApp.WriteLine("The reviewed ground mesh is invalid. No terrain was created.");
+            return Result.Failure;
+        }
+        // Like LandXML import, the hidden source is an ordinary mesh addressed by object ID.
+        Guid id = doc.Objects.AddMesh(mesh, new ObjectAttributes { Name = name + " — reviewed ground" });
+        if (id == Guid.Empty) return Result.Failure;
+        bool created = false;
+        try
+        {
+            if (!doc.Objects.Hide(id, true)) return Result.Failure;
+            var result = TerrainController.Instance.CreateTerrainFromTinMeshId(doc, id, name);
+            if (result == null) return Result.Failure;
+            created = true;
+            RhinoApp.WriteLine($"Created {result.Name} from {terrain.FaceCount:N0} reviewed ground triangles.");
+            return Result.Success;
+        }
+        finally
+        {
+            if (!created)
+            {
+                doc.Objects.Show(id, true);
+                doc.Objects.Delete(id, true);
+            }
+            doc.Views.Redraw();
+        }
     }
 
     private static async Task<string> ReadSummary(Task<(IndexedTriMesh Mesh, ScanColourSource? Colours, ScanPointCloud? Cloud, string Diagnostic)> reading)
@@ -131,7 +183,7 @@ internal static partial class ScanToTerrainCommandService
     }
 
     private static IEnumerable<Guid> AddExtras(RhinoDoc doc, ScanTerrainPipeline.Result pipeline,
-        IReadOnlyList<Brep> buildingSolids, bool showGround, double? sourceBottom, Func<TerrainCurveExtractionStyle.Style, string, ObjectAttributes> onLayer)
+        IReadOnlyList<Brep?> buildingSolids, bool showGround, double? sourceBottom, Func<TerrainCurveExtractionStyle.Style, string, ObjectAttributes> onLayer)
     {
         foreach (ScanWalls.Wall wall in pipeline.Walls)
         {
@@ -152,6 +204,11 @@ internal static partial class ScanToTerrainCommandService
             yield return id;
         foreach (Guid id in AddBuildingOutput(doc, pipeline.Buildings, buildingSolids, onLayer))
             yield return id;
+        foreach (double[] outline in pipeline.GroundToCheck)
+        {
+            using Curve curve = TerrainCurveExtractionPreview.Polyline(outline, true);
+            yield return doc.Objects.AddCurve(curve, onLayer(TerrainCurveExtractionStyle.DoubtfulGround, TerrainCurveExtractionStyle.DoubtfulGround.Name));
+        }
         if (showGround)
             yield return AddGroundMesh(doc, pipeline.Reference, onLayer);
     }

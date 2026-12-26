@@ -7,7 +7,7 @@ namespace MoleHill.Core.Scan;
 public static partial class ScanBuildings
 {
     private static List<List<P2>> BuildFootprints(Candidate candidate, int[] labels, ScanGrid surface, Options options,
-        double originX, double originY, HashSet<int> roofed, out double angle, out HashSet<int> kept)
+        double originX, double originY, HashSet<int> roofed, out double angle, out HashSet<int> kept, double? roofAxis = null)
     {
         angle = 0;
         kept = new HashSet<int>();
@@ -36,6 +36,9 @@ public static partial class ScanBuildings
         }
         double cell = surface.CellSize;
         angle = FacadeAngle(candidate, surface, options, angle);
+        if (candidate.Separated && candidate.WallAngle is double wallAngle)
+            angle = wallAngle;
+        angle = roofAxis ?? angle;
         double cos = Math.Cos(angle), sin = Math.Sin(angle);
         double left = points.Min(p => p.X * cos + p.Y * sin) - cell;
         double bottom = points.Min(p => -p.X * sin + p.Y * cos) - cell;
@@ -92,6 +95,14 @@ public static partial class ScanBuildings
         var regular = new List<List<P2>>();
         foreach (List<P2> raw in rawLoops)
         {
+            // Separation rounds off corners where roof evidence thins near the eaves. Restore a
+            // four-sided outline only if the measured wall axes and the occupied area agree.
+            if (candidate.Separated && candidate.WallAngle.HasValue && rawLoops.Count == 1 &&
+                RectangularRoof(raw, mask, grid, options.FootprintTolerance) is { } rectangle)
+            {
+                regular.Add(rectangle);
+                continue;
+            }
             var loop = Regularize(raw, options.FootprintTolerance);
             RemoveRedundant(loop, cell * 1e-8);
             if (loop.Count < 4 || Math.Abs(SignedArea(loop)) < cell * cell || SelfIntersects(loop))
@@ -99,18 +110,56 @@ public static partial class ScanBuildings
             regular.Add(loop);
         }
         List<List<P2>> world = Convert(regular);
+        // What the outline must cover: with the finder, the trimmed roof rather than the trees it was found with.
+        List<List<P2>> fallback = roofAxis.HasValue ? Thinned() : rawLoops;
         if (!LoopsAreSimple(regular, cell * 1e-7))
-            world = Convert(rawLoops);
+            world = Convert(fallback);
         double areaResult = Math.Abs(world.Sum(SignedArea));
         double[][] containment = world.Select(loop => loop.SelectMany(p => new[] { p.X, p.Y }).ToArray()).ToArray();
         double intersection = points.Count(p => InsideLoops(p, containment)) * cell * cell;
-        double sourceArea = candidate.Nodes.Count * cell * cell;
+        double sourceArea = (roofAxis.HasValue ? points.Count : candidate.Nodes.Count) * cell * cell;
         double union = sourceArea + areaResult - intersection;
         if (union <= 0 || intersection / union < 0.7)
-            world = Convert(rawLoops);
+            world = Convert(fallback);
         return world;
 
+        // Raster steps are never a facade: thin them, and keep them only where thinning would cross itself.
+        List<List<P2>> Thinned()
+        {
+            List<List<P2>> thin = rawLoops.Select(raw =>
+            {
+                double[] simple = TerrainCurveRecovery.SimplifyClosed(raw.SelectMany(p => new[] { p.X, p.Y, 0.0 }).ToArray(), options.FootprintTolerance, double.PositiveInfinity);
+                List<P2> loop = Enumerable.Range(0, simple.Length / 3).Select(i => new P2(simple[i * 3], simple[i * 3 + 1])).ToList();
+                return loop.Count < 3 || SelfIntersects(loop) ? raw : loop;
+            }).ToList();
+            return LoopsAreSimple(thin, cell * 1e-7) ? thin : rawLoops;
+        }
+
         List<List<P2>> Convert(List<List<P2>> loops) => loops.Select(loop => loop.Select(p => new P2(p.X * cos - p.Y * sin, p.X * sin + p.Y * cos)).ToList()).ToList();
+    }
+
+    private static List<P2>? RectangularRoof(List<P2> raw, bool[] mask, ScanGrid grid, double tolerance)
+    {
+        // Use the median occupied span ends across the roof. One protruding pixel or a
+        // rounded-off corner should not move an entire wall.
+        var occupied = Enumerable.Range(0, mask.Length).Where(i => mask[i]).ToArray();
+        var rows = occupied.GroupBy(i => i / grid.Columns, i => i % grid.Columns).ToList();
+        var columns = occupied.GroupBy(i => i % grid.Columns, i => i / grid.Columns).ToList();
+        static int Side(List<IGrouping<int, int>> lines, bool low) =>
+            lines.Select(line => low ? line.Min() : line.Max()).Order().ElementAt(lines.Count / 2);
+        int x0 = Side(rows, true), x1 = Side(rows, false), y0 = Side(columns, true), y1 = Side(columns, false);
+        if (x1 <= x0 || y1 <= y0) return null;
+        int overlap = occupied.Count(n => n % grid.Columns >= x0 && n % grid.Columns <= x1 &&
+            n / grid.Columns >= y0 && n / grid.Columns <= y1);
+        if (overlap < .94 * occupied.Length || overlap < .93 * (x1 - x0 + 1) * (y1 - y0 + 1)) return null;
+        double half = grid.CellSize / 2;
+        double left = grid.NodeX(x0) - half, right = grid.NodeX(x1) + half;
+        double bottom = grid.NodeY(y0) - half, top = grid.NodeY(y1) + half;
+        if (raw.Any(p => p.X < left - 2 * tolerance || p.X > right + 2 * tolerance ||
+            p.Y < bottom - 2 * tolerance || p.Y > top + 2 * tolerance)) return null;
+        var box = new List<P2> { new(left, bottom), new(right, bottom), new(right, top), new(left, top) };
+        if (SignedArea(raw) < 0) box.Reverse();
+        return box;
     }
 
     private static List<P2> Regularize(List<P2> raw, double tolerance)

@@ -61,7 +61,7 @@ public sealed partial class MoleHillPanel : Panel
         var doc = RhinoDoc.ActiveDoc;
         var terrain = doc == null ? null : _controller.GetSelectedTerrain(doc);
         if (doc != null && terrain != null)
-            _controller.RefreshTerrainDisplay(doc, terrain.TerrainId);
+            _controller.RefreshTerrainDisplay(doc, terrain.TerrainId, updatesCard: false);
     }
 
     private void MutateModifier(
@@ -152,13 +152,13 @@ public sealed partial class MoleHillPanel : Panel
             scheduleRebuild: false,
             deferDocumentSave: true,
             suppressImmediateUiRefresh: true);
-        RefreshTerrainPreview(terrainId);
+        RefreshTerrainPreview(terrainId, updatesCard: false);
     }
 
-    private void RefreshTerrainPreview(Guid terrainId)
+    private void RefreshTerrainPreview(Guid terrainId, bool updatesCard = true)
     {
         var doc = RhinoDoc.ActiveDoc;
         if (doc != null)
-            _controller.RefreshTerrainDisplay(doc, terrainId);
+            _controller.RefreshTerrainDisplay(doc, terrainId, updatesCard);
     }
 }

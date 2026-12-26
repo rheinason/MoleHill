@@ -17,6 +17,7 @@ internal sealed class SimplifyModifierDescriptor : ModifierTypeDescriptor
     public override int AccentArgb => unchecked((int)0xFF00897B);
 
     public override int SortOrder => 1;
+    public override bool CarriesDrag => true;
     public override string Subtitle => "Fewer vertices, error verified";
     public override ModifierDefinition Create(UnitSystem unitSystem) => new SimplifyModifierDefinition
     {

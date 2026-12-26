@@ -65,6 +65,14 @@ public static class ScanGround
         /// </summary>
         public double PartDrop { get; init; } = 1.5;
 
+        /// <summary>One metre in model units: decide object and ground by <see cref="ScanGroundCut"/>. Zero keeps the edge-share rule,
+        /// as the command does: the cut also takes gardens held up by walls, and with them the walls.</summary>
+        public double CutMetre { get; init; }
+
+        /// <summary>With <see cref="CutMetre"/>, sort what the cut took off the ground (<see cref="ScanPieces"/>) and give raised
+        /// ground back. Needs the scan's colours.</summary>
+        public bool SortPieces { get; init; }
+
         /// <summary>How far each object grows before the ground is filled under it.</summary>
         public required double Margin { get; init; }
 
@@ -101,6 +109,10 @@ public static class ScanGround
 
         public double FilledShare => DomainArea > 0.0 ? FilledArea / DomainArea : 0.0;
 
+        /// <summary>What stands on the ground, sorted, and the piece each node belongs to (-1 for none); null unsorted.</summary>
+        public IReadOnlyList<ScanPieceInfo>? Pieces { get; init; }
+        public int[]? PieceOf { get; init; }
+
         public int ClassifiedGroundNodes { get; init; }
         public int ClassifiedGroundDisagreements { get; init; }
     }
@@ -115,10 +127,26 @@ public static class ScanGround
     }
 
     /// <summary>The ground of an already rasterised top surface.</summary>
-    public static Result FromSurface(ScanGrid surface, Options options)
+    public static Result FromSurface(ScanGrid surface, Options options, int[]? colours = null)
     {
         ArgumentNullException.ThrowIfNull(surface);
         ArgumentNullException.ThrowIfNull(options);
+        if (!options.SortPieces || !(options.CutMetre > 0) || colours == null)
+            return FromSurface(surface, options, null, null, null);
+        if (colours.Length != surface.NodeCount)
+            throw new ArgumentException("Colours must align with the scan surface.", nameof(colours));
+        Validate(options);
+        bool[] cut = ScanGroundCut.Objects(surface.Values, surface.Columns, surface.Rows, surface.CellSize,
+            new ScanGroundCut.Settings { Metre = options.CutMetre }, options.CancellationToken);
+        // Measured against the ground with everything off it, then filled again with the raised ground back in.
+        Result bare = FromSurface(surface, options, cut, null, null);
+        bool[] objects = ScanPieces.Objects(surface, bare.Ground.Values, cut, colours, options.CutMetre, options.CancellationToken,
+            out int[] pieceOf, out IReadOnlyList<ScanPieceInfo> pieces);
+        return FromSurface(surface, options, objects, pieceOf, pieces);
+    }
+
+    private static Result FromSurface(ScanGrid surface, Options options, bool[]? given, int[]? pieceOf, IReadOnlyList<ScanPieceInfo>? pieces)
+    {
         Validate(options);
         options.CancellationToken.ThrowIfCancellationRequested();
         int columns = surface.Columns, rows = surface.Rows;
@@ -177,6 +205,12 @@ public static class ScanGround
             objects[node] = labels[node] >= 0 && isObject[labels[node]];
         if (options.PartDrop > 0)
             objectCount += StandingParts(top, covered, labels, isObject, objects, columns, rows, minimumNodes, options);
+        if (options.CutMetre > 0)
+        {
+            objects = given ?? ScanGroundCut.Objects(top, columns, rows, cell, new ScanGroundCut.Settings { Metre = options.CutMetre }, options.CancellationToken);
+            GridMorphology.Label(objects, columns, rows, out List<int> cutSizes, out _);
+            (objectCount, stepCount) = (cutSizes.Count(size => size >= Math.Max(1, minimumNodes)), 0);
+        }
         int marginNodes = Math.Max(0, (int)Math.Round(options.Margin / cell));
         objects = GridMorphology.DilateMask(objects, columns, rows, marginNodes);
 
@@ -224,6 +258,8 @@ public static class ScanGround
             StepCount = stepCount,
             DomainArea = domainNodes * surface.NodeArea,
             FilledArea = filledNodes * surface.NodeArea,
+            Pieces = pieces,
+            PieceOf = pieceOf,
         };
     }
 
@@ -252,6 +288,7 @@ public static class ScanGround
             Surface = filtered.Surface, Ground = supplied.WithValues(ground), Domain = filtered.Domain, IsGround = observed,
             ObjectCount = filtered.ObjectCount, StepCount = filtered.StepCount, DomainArea = filtered.DomainArea,
             FilledArea = filtered.Domain.Where((inside, node) => inside && !anchors[node]).Count() * supplied.NodeArea,
+            Pieces = filtered.Pieces, PieceOf = filtered.PieceOf,
             ClassifiedGroundNodes = count, ClassifiedGroundDisagreements = disagreements,
         };
     }

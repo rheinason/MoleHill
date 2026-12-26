@@ -51,6 +51,7 @@ internal sealed class SculptSessionController
     private RhinoMesh _workingMesh = null!;
     private SculptNormalPatcher _normalPatcher = null!;
     private SculptAnalysisColorizer? _analysisColorizer;
+    private SculptDisplayTiles _displayTiles = null!;
     private SculptToolbarForm? _toolbar;
     private UITimer? _shortcutPollTimer;
     private readonly SculptUndoStack _undoStack = new();
@@ -102,7 +103,7 @@ internal sealed class SculptSessionController
         _yWasDown = false;
 
         uint undoRecord = _controller.BeginTerrainStateUndoRecord(doc, "Sculpt Terrain");
-        _controller.BeginSculptDisplayLock(doc, terrainId, _workingMesh, _zoneFollower, _liveContours);
+        _controller.BeginSculptDisplayLock(doc, terrainId, _workingMesh, _displayTiles, _zoneFollower, _liveContours, RecolorWorkingMesh);
         ShowToolbar(doc, sculpt);
         StartShortcutPolling();
         doc.Views.Redraw();
@@ -158,15 +159,9 @@ internal sealed class SculptSessionController
         // built 1:1 from the extracted arrays (never normalized — that can reorder vertices).
         _workingMesh = BuildIndexParityMesh(vertices, vertexCount, faces, faceCount);
         _normalPatcher = new SculptNormalPatcher(vertices, vertexCount, faces, faceCount);
-        RhinoMesh? baseTerrainMesh = _controller.GetSculptRuntimeCache(doc, terrain.TerrainId).DisplayState?.BaseTerrainMesh;
-        _analysisColorizer = SculptAnalysisColorizer.TryCreate(
-            doc,
-            terrain,
-            baseTerrainMesh,
-            vertices,
-            faces,
-            faceCount);
+        _analysisColorizer = CreateColorizer(doc, terrain, vertices, faces, faceCount);
         _analysisColorizer?.ColorAll(_workingMesh);
+        _displayTiles = new SculptDisplayTiles(_workingMesh, vertices, vertexCount, faces, faceCount);
 
         var field = SculptFieldCodec.Decode(sculpt);
         TerrainBuildSnapshot snapshot = TerrainBuildSnapshotBuilder.Create(doc, terrain, buildUps: _controller.GetBuildUps(doc));
@@ -180,7 +175,7 @@ internal sealed class SculptSessionController
             (double[])vertices.Clone(), vertexCount, faces, faceCount, field, _constraintMask);
         _rayCaster = new SculptRayCaster(_engine.Vertices, vertexCount, faces, faceCount);
         _rayCasterTopologyVersion = _engine.TopologyVersion;
-        _liveContours.Bind(doc, terrain, _engine.Vertices, vertexCount, faces, faceCount);
+        _liveContours.Bind(doc, terrain, _engine.Vertices, vertexCount, faces, faceCount, _displayTiles.Partition);
         if (terrain.ShowZoneMeshes && _controller.GetSculptRuntimeCache(doc, terrain.TerrainId).DisplayState is { } displayState)
             _zoneFollower.Bind(displayState.ZoneObjects, _rayCaster, _engine.Vertices);
         return true;
@@ -466,16 +461,43 @@ internal sealed class SculptSessionController
 
         _normalPatcher.PatchNormals(_workingMesh, _engine.Vertices, affected);
         _analysisColorizer?.Recolor(_workingMesh, _normalPatcher.LastTouchedVertices);
+        _displayTiles.Update(_workingMesh, _engine.Vertices, _normalPatcher.LastTouchedVertices);
         _liveContours.Update(_engine.Vertices, _normalPatcher.LastTouchedFaces);
         _zoneFollower.Follow(
             _engine.Vertices, _engine.Faces,
             p.CenterX - p.Radius, p.CenterX + p.Radius, p.CenterY - p.Radius, p.CenterY + p.Radius);
     }
 
+    private SculptAnalysisColorizer? CreateColorizer(
+        RhinoDoc doc, TerrainDefinition terrain, double[] vertices, int[] faces, int faceCount) =>
+        SculptAnalysisColorizer.TryCreate(
+            doc,
+            terrain,
+            _controller.GetSculptRuntimeCache(doc, terrain.TerrainId).DisplayState?.BaseTerrainMesh,
+            vertices,
+            faces,
+            faceCount,
+            referenceTerrainId => _controller.GetFinalTerrainMesh(doc, referenceTerrainId));
+
+    /// <summary>Colours the whole working mesh and its tiles from the terrain's current analysis settings, the
+    /// range refitted to the ground as sculpted so far. Clears the colours when nothing live-colourable is on.</summary>
+    private SculptColoring RecolorWorkingMesh(TerrainDefinition terrain)
+    {
+        _analysisColorizer = CreateColorizer(_doc, terrain, _engine.Vertices, _engine.Faces, _engine.FaceCount);
+        if (_analysisColorizer == null)
+            _workingMesh.VertexColors.Clear();
+        else
+            _analysisColorizer.ColorAll(_workingMesh);
+        _displayTiles.UpdateColors(_workingMesh);
+        return _analysisColorizer?.Describe(_engine.Vertices, _engine.Faces, _engine.FaceCount) ?? default;
+    }
+
     private void DisposeWorkingMesh()
     {
         _workingMesh?.Dispose();
         _workingMesh = null!;
+        _displayTiles?.Dispose();
+        _displayTiles = null!;
         _normalPatcher = null!;
         _analysisColorizer = null;
         _rayCaster = null!;
@@ -511,7 +533,8 @@ internal sealed class SculptSessionController
             return;
 
         CaptureTileChanges(record, before: true);
-        SculptFieldRasterizer.Rasterize(new IndexedTriMesh(_engine.Vertices, _engine.VertexCount, _engine.Faces, _engine.FaceCount), _engine.BaseZ, _engine.Field, record.DirtyMinX, record.DirtyMaxX, record.DirtyMinY, record.DirtyMaxY, _constraintMask);
+        SculptFieldRasterizer.Rasterize(new IndexedTriMesh(_engine.Vertices, _engine.VertexCount, _engine.Faces, _engine.FaceCount), _engine.BaseZ, _engine.Field, record.DirtyMinX, record.DirtyMaxX, record.DirtyMinY, record.DirtyMaxY, _constraintMask,
+            _engine.TopologyVersion == _rayCasterTopologyVersion ? _rayCaster : null);
         _engine.Field.PruneZeroTiles();
         CaptureTileChanges(record, before: false);
         _undoStack.Push(record);
@@ -563,6 +586,7 @@ internal sealed class SculptSessionController
 
         _normalPatcher.PatchNormals(_workingMesh, _engine.Vertices, _recordAffected);
         _analysisColorizer?.Recolor(_workingMesh, _normalPatcher.LastTouchedVertices);
+        _displayTiles.Update(_workingMesh, _engine.Vertices, _normalPatcher.LastTouchedVertices);
         _liveContours.Update(_engine.Vertices, _normalPatcher.LastTouchedFaces);
         if (record.HasDirtyBounds)
         {

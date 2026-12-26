@@ -772,6 +772,7 @@ internal sealed partial class TerrainController
         if (displayState == null || !terrain.IsVisible)
             return;
 
+        FinishColoring(doc, terrain, displayState);
         using var _ = new EventSuppression(this);
         // Preview instances are conduit-only. Clean up any managed live objects left by an older
         // output-sync path before materializing the current display state for bake.

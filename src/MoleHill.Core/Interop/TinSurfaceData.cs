@@ -6,6 +6,16 @@ public sealed class TinSurfaceData
     public List<TinSurfacePoint> Points { get; } = new();
     public List<TinSurfaceTriangle> Triangles { get; } = new();
     public string Name { get; set; } = "Surface";
+    public int? EpsgCode { get; set; }
+    public string? CoordinateDescription { get; set; }
+
+    /// <summary>The version of MoleHill writing the file, named in its application header.</summary>
+    public string? ApplicationVersion { get; set; }
+
+    public bool IsMoleHillExport { get; internal set; }
+
+    /// <summary>Closed plan outlines for drafting. They never trim the TIN.</summary>
+    public List<TinSurfaceSourceLine> Zones { get; } = new();
 
     /// <summary>The linear unit used by point coordinates in the LandXML document.</summary>
     public LandXmlLinearUnit LinearUnit { get; set; } = LandXmlLinearUnit.Meter;

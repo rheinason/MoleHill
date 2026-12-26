@@ -25,6 +25,9 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
         if (e.RhinoDoc == null)
             return;
 
+        // First in the pipeline, so a drag frame that is ready is in this redraw's bounds and drawing.
+        TerrainController.Instance.TickLiveDrag(isDrawing: true);
+
         foreach (var view in TerrainController.Instance.GetPreviewViews(e.RhinoDoc))
         {
             if (!view.Terrain.IsVisible)
@@ -129,19 +132,21 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
 
         bool Wanted(GeneratedRhinoObject generated) => IsLinework(generated) && IsLabel(generated) == labels;
 
-        foreach (var zone in displayState.ZoneObjects)
+        foreach (var zone in displayState.DrawnZoneObjects)
         {
             if (Wanted(zone) && TerrainDisplayState.IsZoneOutputShown(terrain, zone))
                 DrawGeneratedObject(e, doc, terrain, zone);
         }
 
-        foreach (var auxiliary in displayState.AuxiliaryObjects)
+        foreach (var auxiliary in displayState.DrawnAuxiliaryObjects)
         {
             if (!Wanted(auxiliary) || !TerrainAnalysisPreviewBuilder.ShouldDisplayGeneratedOutput(terrain, auxiliary))
                 continue;
 
             // A sculpt session traces this annotation's contours live; its built curves are stale.
             if (!labels && TerrainController.Instance.IsReplacedBySculptLiveContours(terrain.TerrainId, auxiliary.AnalysisId))
+                continue;
+            if (!labels && auxiliary.AnalysisId is { } contourId && displayState.DragFrame?.ContourAnnotationIds.Contains(contourId) == true)
                 continue;
 
             DrawGeneratedObject(e, doc, terrain, auxiliary);
@@ -153,8 +158,15 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
                 DrawGeneratedObject(e, doc, terrain, marker);
         }
 
-        if (!labels)
-            TerrainController.Instance.DrawSculptLiveContours(e.Display, terrain.TerrainId);
+        if (labels)
+            return;
+
+        TerrainController.Instance.DrawSculptLiveContours(e.Display, terrain.TerrainId);
+        if (displayState.DragFrame is not { } frame)
+            return;
+
+        foreach ((Color color, int width, List<Line> lines) in frame.ContourLines)
+            e.Display.DrawLines(lines, color, width);
     }
 
     /// <summary>
@@ -213,16 +225,19 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
             return;
 
         DisplayMaterial material = GetOverlayMaterial(Color.Gray, 0.0);
-        if (terrain.ShowTerrainMesh && displayState.PreviewTerrainMesh != null)
-            e.Display.DrawMeshShaded(displayState.PreviewTerrainMesh, material);
+        if (terrain.ShowTerrainMesh && (displayState.DragFrame?.ShadedMesh ?? displayState.PreviewTerrainMesh) is { } caster)
+        {
+            foreach (Mesh part in DrawnParts(caster))
+                e.Display.DrawMeshShaded(part, material);
+        }
 
         if (terrain.ShowZoneMeshes)
         {
-            foreach (var zone in displayState.ZoneObjects)
+            foreach (var zone in displayState.DrawnZoneObjects)
                 DrawShadowCaster(e, doc, zone, material);
         }
 
-        foreach (var auxiliary in displayState.AuxiliaryObjects)
+        foreach (var auxiliary in displayState.DrawnAuxiliaryObjects)
         {
             if (TerrainAnalysisPreviewBuilder.ShouldDisplayGeneratedOutput(terrain, auxiliary))
                 DrawShadowCaster(e, doc, auxiliary, material);
@@ -232,12 +247,16 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
             DrawScatterObjects(e, doc, terrain, displayState, shadowPass: true);
     }
 
+    /// <summary>What to hand the pipeline for a terrain mesh: a sculpt session's tiles, or the mesh itself.</summary>
+    private static IReadOnlyList<Mesh> DrawnParts(Mesh mesh) =>
+        TerrainController.Instance.ResolveSculptTiles(mesh) ?? new[] { mesh };
+
     private static void DrawShadowCaster(DrawEventArgs e, global::Rhino.RhinoDoc doc, GeneratedRhinoObject generated, DisplayMaterial material)
     {
         switch (generated.Geometry)
         {
             case Mesh mesh:
-                e.Display.DrawMeshShaded(TerrainController.Instance.ResolveSculptZoneMesh(mesh), material);
+                e.Display.DrawMeshShaded(TerrainController.Instance.ResolveLiveZoneMesh(mesh), material);
                 break;
             case Brep brep:
                 MeshingParameters meshingParameters = doc.GetMeshingParameters(doc.MeshingParameterStyle);
@@ -258,23 +277,26 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
             // per vertex smears the wall's near-vertical normal across the flat ground beside it.
             // See TerrainPresentationMesh. The display state keeps the welded mesh, which analysis
             // preview, sculpt and the case exporter all pair with arrays extracted from it.
-            Mesh? shaded = TerrainPresentationMesh.CreateForDisplay(displayState.PreviewTerrainMesh);
+            Mesh? shaded = displayState.DragFrame?.ShadedMesh ?? TerrainPresentationMesh.CreateForDisplay(displayState.PreviewTerrainMesh);
             Mesh drawn = shaded ?? displayState.PreviewTerrainMesh;
             string terrainLayerPath = LayerRoleService.GetTable(doc, terrain).Path(LayerRole.Terrain);
             if (!TryDrawSurfaceImage(e, doc, terrain, drawn, terrainLayerPath))
-                DrawGeneratedMesh(e, doc, terrain, drawn, terrainLayerPath, null, terrain.TerrainColorArgb);
+            {
+                foreach (Mesh part in DrawnParts(drawn))
+                    DrawGeneratedMesh(e, doc, terrain, part, terrainLayerPath, null, terrain.TerrainColorArgb);
+            }
         }
 
         DrawRuntimeOverlays(e, displayState);
 
         // Linework (curves, labels, dots) is drawn once per frame by DrawForeground, not per pass.
-        foreach (var zone in displayState.ZoneObjects)
+        foreach (var zone in displayState.DrawnZoneObjects)
         {
             if (!IsLinework(zone) && TerrainDisplayState.IsZoneOutputShown(terrain, zone))
                 DrawGeneratedObject(e, doc, terrain, zone);
         }
 
-        foreach (var auxiliary in displayState.AuxiliaryObjects)
+        foreach (var auxiliary in displayState.DrawnAuxiliaryObjects)
         {
             if (!IsLinework(auxiliary) && TerrainAnalysisPreviewBuilder.ShouldDisplayGeneratedOutput(terrain, auxiliary))
                 DrawGeneratedObject(e, doc, terrain, auxiliary);
@@ -812,7 +834,7 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
                 e,
                 doc,
                 terrain,
-                TerrainController.Instance.ResolveSculptZoneMesh(mesh),
+                TerrainController.Instance.ResolveLiveZoneMesh(mesh),
                 generated.LayerPath,
                 generated.SourceLayerPath,
                 generated.ColorArgb,
@@ -932,9 +954,15 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
             return false;
 
         double transparency = TerrainDisplayColors.ResolveTransparency(terrain, terrain.TerrainColorArgb);
-        e.Display.DrawMeshShaded(mesh, SurfaceImageService.GetDisplayMaterial(texture, transparency));
-        if (terrain.ShowMeshWires)
-            e.Display.DrawMeshWires(mesh, ResolveWireColor(doc, layerPath, null, terrain.TerrainColorArgb));
+        DisplayMaterial material = SurfaceImageService.GetDisplayMaterial(texture, transparency);
+        foreach (Mesh part in DrawnParts(mesh))
+        {
+            if (!ReferenceEquals(part, mesh))
+                SurfaceImageService.ApplyToTile(part, texture);
+            e.Display.DrawMeshShaded(part, material);
+            if (terrain.ShowMeshWires)
+                e.Display.DrawMeshWires(part, ResolveWireColor(doc, layerPath, null, terrain.TerrainColorArgb));
+        }
         return true;
     }
 
@@ -950,7 +978,10 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
     {
         if (mesh.VertexColors.Count == mesh.Vertices.Count && mesh.VertexColors.Count > 0)
         {
-            e.Display.DrawMeshFalseColors(mesh);
+            // Shaded, not DrawMeshFalseColors: that sends the whole mesh to the graphics card again on every
+            // pass, 61 ms a frame on 130k faces and 123 ms when semi-transparent, where a shaded mesh is kept
+            // there. A white material leaves the vertex colours, and their opacity, as they are.
+            e.Display.DrawMeshShaded(mesh, GetOverlayMaterial(Color.White, 0.0));
             if (terrain.ShowMeshWires && drawWires)
                 e.Display.DrawMeshWires(mesh, ResolveWireColor(doc, layerPath, sourceLayerPath, colorArgb));
             return;

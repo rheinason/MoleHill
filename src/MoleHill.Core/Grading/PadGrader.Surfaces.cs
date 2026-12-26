@@ -793,7 +793,9 @@ public static partial class PadGrader
         double signedArea = ClipperGeometry.SignedArea(padLoopXy);
         bool hasOrientation = Math.Abs(signedArea) > 1e-12;
         bool ccw = signedArea > 0.0;
-        for (int i = 0; i < padLoopVertexCount; i++)
+        // Without a Max Distance each point looks for its daylight along rays that cross the whole terrain, which
+        // was most of the constraint step; the points do not depend on each other.
+        System.Threading.Tasks.Parallel.For(0, padLoopVertexCount, i =>
         {
             double bx = padLoopXy[i * 2];
             double by = padLoopXy[i * 2 + 1];
@@ -843,7 +845,7 @@ public static partial class PadGrader
             if (pad.MaxDistance > 0)
                 d = Math.Min(d, pad.MaxDistance);
             distances[i] = d;
-        }
+        });
 
         return distances;
     }

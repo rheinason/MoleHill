@@ -73,7 +73,27 @@ internal sealed class TerrainDisplayState
     public Mesh? PreviewTerrainMesh { get; set; }
 
     /// <summary>The Catchments/Ponding preview's last solve, so a colour edit only recolours.</summary>
-    internal DrainagePreviewCache DrainagePreview { get; } = new();
+    internal DrainagePreviewCache DrainagePreview { get; private set; } = new();
+
+    /// <summary>The colours last put on the terrain; null while it is shown plain for want of any.</summary>
+    internal TerrainColoring? Coloring { get; private set; }
+
+    /// <summary>True when the terrain on screen already has the colours of these settings.</summary>
+    internal bool Shows(string coloringKey) =>
+        Coloring?.Key == coloringKey && ReferenceEquals(PreviewTerrainMesh, Coloring.PreviewMesh ?? TerrainMesh);
+
+    /// <summary>Draws the terrain in these colours, or plain when null.</summary>
+    internal void ShowColoring(TerrainColoring? coloring)
+    {
+        Coloring = coloring;
+        PreviewTerrainMesh = coloring?.PreviewMesh ?? TerrainMesh;
+        ActiveAnalysisId = coloring?.AnalysisId;
+        ActiveAnalysisLabel = coloring?.Label;
+        ActiveAnalysisRange = coloring?.Range;
+        ActiveAnalysisDistribution = coloring?.Distribution;
+        if (coloring != null)
+            DrainagePreview = coloring.Drainage;
+    }
 
     public Guid? ActiveAnalysisId { get; set; }
 
@@ -119,6 +139,38 @@ internal sealed class TerrainDisplayState
     public List<ConstraintPolyline> ElevationConstraints { get; } = new();
 
     public HashSet<RuntimeOverlayOwner> VisibleDiagnosticOwners { get; } = new();
+
+    /// <summary>
+    /// What to draw instead while a source object is being dragged; null otherwise. Everything else on this
+    /// state stays the last build, and a new state never inherits it.
+    /// </summary>
+    public LiveDragFrame? DragFrame { get; private set; }
+
+    /// <summary>Shows a drag frame, or takes it down with null. Frees the one before it. UI thread only.</summary>
+    /// <returns>True when what is drawn changed.</returns>
+    public bool ShowDragFrame(LiveDragFrame? frame)
+    {
+        if (ReferenceEquals(DragFrame, frame))
+            return false;
+
+        LiveDragFrame? replaced = DragFrame;
+        DragFrame = frame;
+        replaced?.Dispose();
+        return true;
+    }
+
+    /// <summary>The wall, stair, analysis and annotation objects to draw, a drag frame's own included.</summary>
+    public IEnumerable<GeneratedRhinoObject> DrawnAuxiliaryObjects => DragFrame == null
+        ? AuxiliaryObjects
+        : AuxiliaryObjects.Where(item => !LiveDragSession.IsCardObject(item)).Concat(DragFrame.CardObjects);
+
+    /// <summary>
+    /// The zone outputs to draw. A drag frame moves the surfaces and formations; the layer solids stay where the
+    /// last build put them, where lowered ground would show them, so they are hidden until the drag ends.
+    /// </summary>
+    public IEnumerable<GeneratedRhinoObject> DrawnZoneObjects => DragFrame == null
+        ? ZoneObjects
+        : ZoneObjects.Where(zone => zone.Role != LayerRole.ZoneLayerSolids);
 
     private BoundingBox? _contentBounds;
     private BoundingBox? _previewBounds;
@@ -249,6 +301,14 @@ internal sealed class TerrainDisplayState
     /// once — the state is immutable after a build and is swapped atomically.
     /// </summary>
     public BoundingBox GetPreviewBounds(global::Rhino.RhinoDoc? doc = null)
+    {
+        BoundingBox bounds = GetPublishedPreviewBounds(doc);
+        if (DragFrame != null)
+            bounds.Union(DragFrame.Bounds);
+        return bounds;
+    }
+
+    private BoundingBox GetPublishedPreviewBounds(global::Rhino.RhinoDoc? doc)
     {
         if (_previewBounds.HasValue)
             return _previewBounds.Value;

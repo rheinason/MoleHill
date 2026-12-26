@@ -118,8 +118,23 @@ public class TerrainCurveExtractionTests
         var pipeline = settings.Pipeline(units, default, _ => { }, _ => { });
         Assert.Equal(12 * scale * scale, pipeline.Areas!.MinimumArea);
         Assert.Equal(1.2 * scale, pipeline.Buildings!.FootprintTolerance);
+        Assert.Equal(scale, pipeline.Buildings.Metre);
+        Assert.True(pipeline.Buildings.FindRoofs);
         Assert.Equal(.015 * scale, pipeline.Roads!.VerticalTolerance);
         Assert.Equal(2 * scale, pipeline.Roads.PlanTolerance);
         Assert.Equal(.08 * scale, pipeline.Roads.RoadVerticalTolerance);
+    }
+
+    [Theory]
+    [InlineData(UnitSystem.Meters, 1.0)]
+    [InlineData(UnitSystem.Millimeters, 1000.0)]
+    public void ScanSettings_NextMethod_IsOffAndSwitchesEveryPartTogether(UnitSystem system, double scale)
+    {
+        var units = ModelUnitContext.FromUnitSystem(system);
+        var today = ScanToTerrainSettings.Load(units).Pipeline(units, default, _ => { }, _ => { });
+        var next = (ScanToTerrainSettings.Load(units) with { NextMethod = true }).Pipeline(units, default, _ => { }, _ => { });
+
+        Assert.Equal((0.0, false, false, false), (today.Ground.CutMetre, today.Ground.SortPieces, today.Walls!.SeePast, today.Buildings!.PartAtSteps));
+        Assert.Equal((scale, true, true, true), (next.Ground.CutMetre, next.Ground.SortPieces, next.Walls!.SeePast, next.Buildings!.PartAtSteps));
     }
 }

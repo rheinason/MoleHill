@@ -68,6 +68,9 @@ Key files:
   Contour edges come from `TinEngine.VisitConstraintEdges` (Triangle.NET subsegments, mapped by vertex
   id) and are never split.
 - `TinEngine.cs` — the caching triangulation engine; `TinResult.cs` its output (flat XYZ + faces + edges).
+  A full rebuild (every frame of a dragged breakline) reuses the triangles of the mesh it replaces, so it takes
+  them, and drops the cache, only once triangulation starts: until then it can still be cancelled. The result is
+  bit for bit what a cold engine gives (`RebuildReuseTests`), ties between cocircular points included.
 - `BreaklineTJunctions.cs` — splits a constraint segment at every vertex lying on it (a breakline ending
   on another), which Triangle cannot insert and which otherwise drops the whole build to plain Delaunay.
 - `XxHash64Builder.cs` — deterministic 64-bit streaming fingerprints for `InputSnapshot` and staged

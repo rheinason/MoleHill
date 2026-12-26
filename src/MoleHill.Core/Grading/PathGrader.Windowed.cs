@@ -15,18 +15,22 @@ public static partial class PathGrader
     /// <summary>
     /// <see cref="Grade(PathGradeRequest)"/> restricted to the windows that changed since
     /// <paramref name="previous"/>; <paramref name="next"/> records this run for the following one.
+    /// <paramref name="decideSplitKeep"/>, when given, takes the place of
+    /// <see cref="PathGradeRequest.PreferSplitKeep"/>: it is asked once, possibly on a worker thread, only after
+    /// the windows are cut, so a caller can still be working out the answer meanwhile.
     /// </summary>
     public static GradeOutcome GradeWindowed(
         PathGradeRequest request,
         GradingWindows.Memo? previous,
         GradingWindows.Memo next,
-        List<string> notes)
+        List<string> notes,
+        Func<bool>? decideSplitKeep = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         (double[] vertices, int vertexCount, int[] faces, int faceCount) = request.Terrain;
         GradingResult? result = GradeWindowed(
             vertices, vertexCount, faces, faceCount, request.Paths, request.HardConstraints,
-            request.ModelTolerance, request.PreferSplitKeep, previous, next, notes,
+            request.ModelTolerance, new Lazy<bool>(decideSplitKeep ?? (() => request.PreferSplitKeep)), previous, next, notes,
             out string? errorMessage);
         return new GradeOutcome { Result = result?.MeasuredAgainst(request.Terrain, request.ModelTolerance), ErrorMessage = errorMessage };
     }
@@ -39,7 +43,7 @@ public static partial class PathGrader
         PathDefinition[] paths,
         IReadOnlyList<ConstraintPolyline> hardConstraints,
         double modelTolerance,
-        bool preferSplitKeep,
+        Lazy<bool> preferSplitKeep,
         GradingWindows.Memo? previous,
         GradingWindows.Memo next,
         List<string> notes,
@@ -77,7 +81,7 @@ public static partial class PathGrader
                 failurePolylines = Array.Empty<OutputPolyline>();
                 failureStructured = Array.Empty<GradingDiagnostic>();
                 var windowConstraints = hardConstraints.Where(c => GradingWindows.PointsOverlap(c.Points, c.PointCount, box)).ToList();
-                return GradeCore(wv, wvc, wf, wfc, items.Select(i => paths[i]).ToArray(), windowConstraints, out error, modelTolerance, preferSplitKeep, performanceTimings: null);
+                return GradeCore(wv, wvc, wf, wfc, items.Select(i => paths[i]).ToArray(), windowConstraints, out error, modelTolerance, preferSplitKeep.Value, performanceTimings: null);
             }, (items, minX, minY, maxX, maxY, low, high) =>
             {
                 var box = (minX, minY, maxX, maxY);
@@ -98,7 +102,7 @@ public static partial class PathGrader
                 }
 
                 Add(modelTolerance);
-                Add(preferSplitKeep ? 1 : 0);
+                Add(preferSplitKeep.Value ? 1 : 0);
                 foreach (int i in items)
                 {
                     PathDefinition path = paths[i];
@@ -128,7 +132,7 @@ public static partial class PathGrader
         if (outcome.NeedsWholeMesh)
         {
             notes.Add("Grade Path graded the whole terrain: a path's window changed a face it shares with the rest.");
-            return GradeCore(vertices, vertexCount, faces, faceCount, paths, hardConstraints, out errorMessage, modelTolerance, preferSplitKeep, performanceTimings: null);
+            return GradeCore(vertices, vertexCount, faces, faceCount, paths, hardConstraints, out errorMessage, modelTolerance, preferSplitKeep.Value, performanceTimings: null);
         }
 
         notes.Add($"Grade Path graded {outcome.WindowCount:N0} window(s); {outcome.ReusedWindows:N0} unchanged since the last build ({outcome.Timings}).");

@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using MoleHill.Core.Engine;
+using TriangleNet.Meshing;
 using static MoleHill.Core.Grading.FaceCutGeometry;
 
 namespace MoleHill.Core.Grading;
@@ -90,8 +91,8 @@ internal static class MeshAreaTopologySplitter
     /// <summary>
     /// Test seam: faces (by input index) this predicate accepts are treated as if Triangle.NET had
     /// failed to re-triangulate them. Triangle.NET is robust enough that no small fixture reliably
-    /// fails, yet the degraded-face path is what keeps a GIS-scale split alive. Thread-static because
-    /// the per-face triangulation loop runs on the calling thread, so parallel tests cannot see it.
+    /// fails, yet the degraded-face path is what keeps a GIS-scale split alive. Thread-static, and read
+    /// on the calling thread before the faces go to the workers, so parallel tests cannot see it.
     /// </summary>
     [ThreadStatic]
     internal static Predicate<int>? ForceRetriangulationFailureForTesting;
@@ -276,18 +277,15 @@ internal static class MeshAreaTopologySplitter
 
         int degradedFaceCount = 0;
         string? firstFaceError = null;
+        List<int> touchedFaces = FindTouchedFaces(faceData, faceCuts, sharedEdgePoints, vertexCount, cancellation);
+        FaceRetriangulationBatches<TouchedFace> triangulatedFaces = TriangulateTouchedFaces(
+            faceData, faceCuts, sharedEdgePoints, touchedFaces, tolerance, snapRadiusSquared, cancellation);
+        int nextTouched = 0;
 
         for (int faceIndex = 0; faceIndex < faceCount; faceIndex++)
         {
             cancellation.ThrowIfCancelledOften();
-            var cuts = faceCuts[faceIndex];
-            FaceData face = faceData.Get(faceIndex);
-
-            // A face must be re-triangulated when it carries its own cut data OR when a neighbour
-            // subdivided one of its edges (registry hit): emitting it unchanged would leave the
-            // neighbour's edge point dangling as a T-junction.
-            bool hasOwnCuts = cuts != null && cuts.HasData;
-            if (!hasOwnCuts && !HasRegistryEdgePoints(face, sharedEdgePoints))
+            if (nextTouched >= touchedFaces.Count || touchedFaces[nextTouched] != faceIndex)
             {
                 globalFaces.Add(faces[faceIndex * 3]);
                 globalFaces.Add(faces[faceIndex * 3 + 1]);
@@ -295,10 +293,13 @@ internal static class MeshAreaTopologySplitter
                 continue;
             }
 
+            nextTouched++;
+            FaceData face = faceData.Get(faceIndex);
+            var cuts = faceCuts[faceIndex];
             if (performanceTimings != null)
             {
                 performanceTimings.TouchedFaceCount++;
-                if (!hasOwnCuts)
+                if (cuts == null || !cuts.HasData)
                     performanceTimings.RegistryOnlyFaceCount++;
 
                 int internalSegmentCount = cuts?.InternalSegments.Count ?? 0;
@@ -310,13 +311,12 @@ internal static class MeshAreaTopologySplitter
                     performanceTimings.MultipleInternalSegmentFaceCount++;
             }
 
-            bool forceFailure = ForceRetriangulationFailureForTesting?.Invoke(faceIndex) == true;
-            if (!TriangulateTouchedFace(face, cuts, sharedEdgePoints, pointLookup, edgeSplits, globalFaces, tolerance, snapRadiusSquared, forceFailure, out string? faceError))
+            if (!EmitTouchedFace(face, triangulatedFaces.Next(), pointLookup, edgeSplits, globalFaces, tolerance, out string? faceError))
             {
                 // One face that cannot be re-triangulated must not discard the split for the whole
                 // terrain. On a multi-million-face GIS mesh a handful of faces are degenerate or carry
                 // constraints Triangle.NET will not honour; failing hard there returned NO zones at all
-                // for the entire model. TriangulateTouchedFace has already emitted the face as a fan
+                // for the entire model. EmitTouchedFace has already emitted the face as a fan
                 // over its subdivided edges (see EmitBoundaryFan); carry on, reporting how many were
                 // degraded.
                 degradedFaceCount++;
@@ -439,6 +439,46 @@ internal static class MeshAreaTopologySplitter
         return registry;
     }
 
+    /// <summary>
+    /// The faces to re-triangulate, ascending: those carrying cuts of their own, and those with an edge a
+    /// neighbour subdivided (emitted unchanged, they would leave the neighbour's edge point dangling as a
+    /// T-junction). Only a face with two corners on subdivided edges can be one of the latter, which spares
+    /// every other face of the terrain its three registry lookups.
+    /// </summary>
+    private static List<int> FindTouchedFaces(
+        FaceSource faceData,
+        FaceCutData?[] faceCuts,
+        Dictionary<(int, int), List<Point2D>> sharedEdgePoints,
+        int vertexCount,
+        CancellationProbe cancellation)
+    {
+        var onSplitEdge = new bool[vertexCount];
+        foreach ((int start, int end) in sharedEdgePoints.Keys)
+        {
+            onSplitEdge[start] = true;
+            onSplitEdge[end] = true;
+        }
+
+        var touched = new List<int>();
+        for (int faceIndex = 0; faceIndex < faceData.Count; faceIndex++)
+        {
+            cancellation.ThrowIfCancelledOften();
+            if (faceCuts[faceIndex]?.HasData == true)
+            {
+                touched.Add(faceIndex);
+                continue;
+            }
+
+            (int i0, int i1, int i2) = faceData.GetCorners(faceIndex);
+            bool on0 = onSplitEdge[i0], on1 = onSplitEdge[i1], on2 = onSplitEdge[i2];
+            if (((on0 && on1) || (on1 && on2) || (on2 && on0)) &&
+                HasRegistryEdgePoints(faceData.Get(faceIndex), sharedEdgePoints))
+                touched.Add(faceIndex);
+        }
+
+        return touched;
+    }
+
     private static bool HasRegistryEdgePoints(in FaceData face, Dictionary<(int, int), List<Point2D>> registry)
     {
         for (int edgeIndex = 0; edgeIndex < 3; edgeIndex++)
@@ -470,6 +510,9 @@ internal static class MeshAreaTopologySplitter
         public int Count { get; }
 
         public FaceData Get(int faceIndex) => new(_vertices, _faces, faceIndex);
+
+        public (int I0, int I1, int I2) GetCorners(int faceIndex) =>
+            (_faces[faceIndex * 3], _faces[(faceIndex * 3) + 1], _faces[(faceIndex * 3) + 2]);
     }
 
     private static List<CutSegment> BuildBoundarySegments(
@@ -635,21 +678,52 @@ internal static class MeshAreaTopologySplitter
         return result;
     }
 
-    private static bool TriangulateTouchedFace(
+    /// <summary>One face's own re-triangulation, in local point indices, waiting for its global vertices.</summary>
+    private readonly record struct TouchedFace(
+        LocalPointBuilder Points,
+        LocalPointIdentities Identities,
+        List<(double Parameter, int LocalIndex)>[] EdgePointLists,
+        int[] EdgePointCounts,
+        bool IsDegenerate,
+        TriangleNetExtractor.Result? Triangles,
+        string? Error);
+
+    /// <summary>
+    /// The touched faces' re-triangulations, made in parallel: each depends only on its own cuts and the
+    /// finished shared-edge registry. Global vertices are numbered afterwards, by <see cref="EmitTouchedFace"/>
+    /// in face order. Triangulating them one after another was two thirds of a boundary trim.
+    /// </summary>
+    private static FaceRetriangulationBatches<TouchedFace> TriangulateTouchedFaces(
+        FaceSource faceData,
+        FaceCutData?[] faceCuts,
+        Dictionary<(int, int), List<Point2D>> sharedEdgePoints,
+        List<int> touchedFaces,
+        double tolerance,
+        double cornerSnapTolSq,
+        CancellationProbe cancellation)
+    {
+        // Asked here, on the caller's thread: the workers must not call a test's hook.
+        bool[]? forceFailure = ForceRetriangulationFailureForTesting is { } shouldFail
+            ? touchedFaces.Select(face => shouldFail(face)).ToArray()
+            : null;
+
+        return new FaceRetriangulationBatches<TouchedFace>(
+            touchedFaces.Count,
+            (i, mesher) => TriangulateTouchedFace(
+                faceData.Get(touchedFaces[i]), faceCuts[touchedFaces[i]], sharedEdgePoints, tolerance, cornerSnapTolSq,
+                forceFailure?[i] == true, mesher),
+            cancellation);
+    }
+
+    private static TouchedFace TriangulateTouchedFace(
         in FaceData face,
         FaceCutData? cutData,
         Dictionary<(int, int), List<Point2D>> sharedEdgePoints,
-        GlobalPointLookup pointLookup,
-        MeshEdgeSplitRegistry edgeSplits,
-        FaceBuffer globalFaces,
         double tolerance,
         double cornerSnapTolSq,
         bool forceFailure,
-        out string? errorMessage)
+        GenericMesher mesher)
     {
-        errorMessage = null;
-
-        FaceData self = face; // the corner/edge resolver below cannot capture an in parameter
         var localPoints = new LocalPointBuilder(tolerance, protectCorners: true);
         var identities = new LocalPointIdentities();
         // Edge 0 runs A-B, edge 1 B-C, edge 2 C-A.
@@ -732,6 +806,47 @@ internal static class MeshAreaTopologySplitter
         // within merge distance and the pieces between them fail the plan-area checks below, so a piece of
         // wall went missing beside a split edge. It is fanned in 3D as well.
         if (face.PlanWidth < tolerance || !HasTriangulableArea(localPoints, tolerance))
+            return new TouchedFace(localPoints, identities, edgePointLists, edgePointCounts, IsDegenerate: true, Triangles: null, Error: null);
+
+        var outcome = forceFailure
+            ? new TriangulationOutcome { WarningMessage = "failure forced for testing." }
+            : TriangulationHelper.Triangulate(localPoints.Xy, localPoints.Count, segments, 0, 0, convex: true, segmentSplitting: 0, mesher);
+        if (outcome.Mesh == null || MeshConstraintTools.ConstraintsWereDropped(outcome.Flags))
+        {
+            string error =
+                $"face at ({face.A.X:0.###}, {face.A.Y:0.###}) with {localPoints.Count} local points and " +
+                $"{segments.Count} constraint segments - " +
+                (outcome.WarningMessage ?? "no triangles produced.");
+            return new TouchedFace(localPoints, identities, edgePointLists, edgePointCounts, IsDegenerate: false, Triangles: null, error);
+        }
+
+        return new TouchedFace(
+            localPoints, identities, edgePointLists, edgePointCounts, IsDegenerate: false,
+            TriangleNetExtractor.Extract(outcome.Mesh), Error: null);
+    }
+
+    /// <summary>
+    /// Writes a re-triangulated face to the output, resolving its points to global vertices. Serial and in face
+    /// order, because each new vertex takes the next index and later faces reuse it. Returns false, with the
+    /// face fanned over its subdivided edges instead, when it could not be re-triangulated.
+    /// </summary>
+    private static bool EmitTouchedFace(
+        in FaceData face,
+        in TouchedFace touched,
+        GlobalPointLookup pointLookup,
+        MeshEdgeSplitRegistry edgeSplits,
+        FaceBuffer globalFaces,
+        double tolerance,
+        out string? errorMessage)
+    {
+        errorMessage = null;
+        FaceData self = face; // the corner/edge resolver below cannot capture an in parameter
+        LocalPointBuilder localPoints = touched.Points;
+        LocalPointIdentities identities = touched.Identities;
+        List<(double Parameter, int LocalIndex)>[] edgePointLists = touched.EdgePointLists;
+        int[] edgePointCounts = touched.EdgePointCounts;
+
+        if (touched.IsDegenerate)
         {
             if (edgePointCounts[0] > 2 || edgePointCounts[1] > 2 || edgePointCounts[2] > 2)
             {
@@ -745,20 +860,13 @@ internal static class MeshAreaTopologySplitter
             return true;
         }
 
-        var outcome = forceFailure
-            ? new TriangulationOutcome { WarningMessage = "failure forced for testing." }
-            : TriangulationHelper.Triangulate(localPoints.Xy, localPoints.Count, segments, 0, 0, convex: true, segmentSplitting: 0);
-        if (outcome.Mesh == null || MeshConstraintTools.ConstraintsWereDropped(outcome.Flags))
+        if (touched.Triangles is not { } extracted)
         {
-            errorMessage =
-                $"face at ({face.A.X:0.###}, {face.A.Y:0.###}) with {localPoints.Count} local points and " +
-                $"{segments.Count} constraint segments - " +
-                (outcome.WarningMessage ?? "no triangles produced.");
+            errorMessage = touched.Error;
             EmitBoundaryFan(face, edgePointLists, edgePointCounts, localPoints, ResolveLocal, pointLookup, globalFaces, planDegenerate: false);
             return false;
         }
 
-        var extracted = TriangleNetExtractor.Extract(outcome.Mesh);
         var extractedToGlobal = new int[extracted.VertexCount];
         for (int i = 0; i < extracted.VertexCount; i++)
         {

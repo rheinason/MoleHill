@@ -120,9 +120,10 @@ public static partial class ScanBuildings
         {
             // A composite's parts already respect the roof detail; a narrow gable half within one is no detail.
             SimplifySpatialPatches(cells, edgeUses, model, options.MinimumArea * .03,
-                options.CancellationToken, model.Kind == ScanRoofKind.Composite ? 0 : options.MinimumRoofDetail);
+                options.CancellationToken, model.Kind == ScanRoofKind.Composite || model.Linework ? 0 : options.MinimumRoofDetail);
             RegularizeRoofJunctions(cells, cellXy, xyPoints, edgeUses, model, baseZ, epsilon, options.CancellationToken);
         }
+        SplitWhereRoofsCross();
         for (int cellIndex = 0; cellIndex < cells.Count; cellIndex++)
         {
             RoofCell cell = cells[cellIndex];
@@ -199,6 +200,43 @@ public static partial class ScanBuildings
         }
         return IndexedTriMesh.FromArrays(vertices.ToArray(), faces.ToArray());
 
+        // Along an edge where one roof starts above its neighbour and ends below it, the wall between them would run back over
+        // itself. Both cells get a corner where the roofs meet, which leaves a plain wall on either side of it.
+        void SplitWhereRoofsCross()
+        {
+            foreach ((long key, List<CellEdge> uses) in edgeUses.ToArray())
+            {
+                if (uses.Count != 2)
+                    continue;
+                int a = uses[0].A, b = uses[0].B;
+                RoofPlane one = model.Planes[cells[uses[0].Cell].Plane], two = model.Planes[cells[uses[1].Cell].Plane];
+                double atA = one.Height(xyPoints[a].X, xyPoints[a].Y) - two.Height(xyPoints[a].X, xyPoints[a].Y);
+                double atB = one.Height(xyPoints[b].X, xyPoints[b].Y) - two.Height(xyPoints[b].X, xyPoints[b].Y);
+                if (atA * atB >= 0 || Math.Min(Math.Abs(atA), Math.Abs(atB)) <= epsilon)
+                    continue;
+                double t = atA / (atA - atB);
+                int meet = AddXy(new P2(xyPoints[a].X + (xyPoints[b].X - xyPoints[a].X) * t, xyPoints[a].Y + (xyPoints[b].Y - xyPoints[a].Y) * t));
+                if (meet == a || meet == b)
+                    continue;
+                edgeUses.Remove(key);
+                foreach (CellEdge use in uses)
+                {
+                    int[] corners = cellXy[use.Cell];
+                    int at = Enumerable.Range(0, corners.Length).First(i => corners[i] == use.A && corners[(i + 1) % corners.Length] == use.B);
+                    cellXy[use.Cell] = corners.Take(at + 1).Append(meet).Concat(corners.Skip(at + 1)).ToArray();
+                    AddUse(new CellEdge(use.A, meet, use.Cell));
+                    AddUse(new CellEdge(meet, use.B, use.Cell));
+                }
+            }
+
+            void AddUse(CellEdge use)
+            {
+                long key = ((long)Math.Min(use.A, use.B) << 32) | (uint)Math.Max(use.A, use.B);
+                if (!edgeUses.TryGetValue(key, out List<CellEdge>? uses))
+                    edgeUses.Add(key, uses = new List<CellEdge>(2));
+                uses.Add(use);
+            }
+        }
         int AddXy(P2 point)
         {
             long x = (long)Math.Floor(point.X / epsilon), y = (long)Math.Floor(point.Y / epsilon);

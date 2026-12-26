@@ -89,7 +89,8 @@ internal static class TerrainBuildSnapshotBuilder
         RhinoDoc doc,
         TerrainDefinition terrain,
         IEnumerable<TerrainSectionReferenceSnapshot>? sectionTerrains = null,
-        IReadOnlyList<BuildUpDefinition>? buildUps = null)
+        IReadOnlyList<BuildUpDefinition>? buildUps = null,
+        SourceObjectCache? cache = null)
     {
         if (!ModelUnitGuard.TryGet(doc, out ModelUnitContext unitContext))
             throw new InvalidOperationException(ModelUnitGuard.RequiredMessage);
@@ -126,10 +127,16 @@ internal static class TerrainBuildSnapshotBuilder
             BuildUps = usedBuildUps
         };
 
+        // Only the ground's own sources: a planted object or block carries state its serial number says nothing about.
+        HashSet<SourceReferenceSet> groundSets = terrainClone.Modifiers
+            .SelectMany(modifier => modifier.EnumerateSourceSets())
+            .ToHashSet(ReferenceEqualityComparer<SourceReferenceSet>.Instance);
+        var layerPaths = new Dictionary<int, string?>();
         foreach (var sourceSet in terrainClone.EnumerateSourceSets().Distinct(ReferenceEqualityComparer<SourceReferenceSet>.Instance))
         {
-            List<ResolvedSourceObject> resolvedObjects = RhinoSourceResolver.ResolveObjects(doc, sourceSet, out SourceResolutionDiagnostics diagnostics)
-                .Select(obj => CreateResolvedSourceObject(doc, obj))
+            SourceObjectCache? reusable = groundSets.Contains(sourceSet) ? cache : null;
+            List<ResolvedSourceObject> resolvedObjects = RhinoSourceResolver.ResolveObjects(doc, sourceSet, out SourceResolutionDiagnostics diagnostics, reusable)
+                .Select(obj => CreateResolvedSourceObject(doc, obj, reusable, layerPaths))
                 .Where(entry => entry != null)
                 .Cast<ResolvedSourceObject>()
                 .ToList();
@@ -139,6 +146,7 @@ internal static class TerrainBuildSnapshotBuilder
             snapshot.SourceDiagnostics[sourceSet] = diagnostics;
         }
 
+        cache?.Complete();
         PopulateDemSamples(doc, terrainClone, snapshot);
 
         PopulateBlockDefinitionBounds(doc, terrainClone, snapshot);
@@ -284,8 +292,33 @@ internal static class TerrainBuildSnapshotBuilder
         return clone;
     }
 
-    internal static ResolvedSourceObject? CreateResolvedSourceObject(RhinoDoc doc, RhinoObject obj)
+    internal static ResolvedSourceObject? CreateResolvedSourceObject(
+        RhinoDoc doc, RhinoObject obj, SourceObjectCache? cache = null, Dictionary<int, string?>? layerPaths = null)
     {
+        // Rhino makes a new string each time a layer is asked for its path, and a survey is one layer.
+        string? LayerPathOf(int layerIndex)
+        {
+            if (layerPaths == null)
+                return RhinoDocumentHelpers.GetLayerPath(doc, layerIndex);
+            if (!layerPaths.TryGetValue(layerIndex, out string? path))
+                layerPaths[layerIndex] = path = RhinoDocumentHelpers.GetLayerPath(doc, layerIndex);
+            return path;
+        }
+
+        if (cache?.Find(obj) is { } entry)
+        {
+            ResolvedSourceObject known = entry.Source;
+            string? layerPath = LayerPathOf(entry.LayerIndex);
+            GeometryBase? current = known.Geometry is Point ? known.Geometry : obj.Geometry?.Duplicate();
+            if (current == null)
+                return null;
+
+            if (!ReferenceEquals(current, known.Geometry) || layerPath != known.LayerPath)
+                known = known.Again(current, layerPath);
+            cache.KeepKnown(obj, entry, known);
+            return known;
+        }
+
         var geometry = obj.Geometry?.Duplicate();
         if (geometry == null)
             return null;
@@ -311,10 +344,10 @@ internal static class TerrainBuildSnapshotBuilder
                 : geometry.GetBoundingBox(true);
         }
 
-        return new ResolvedSourceObject
+        var resolved = new ResolvedSourceObject
         {
             ObjectId = obj.Id,
-            LayerPath = RhinoDocumentHelpers.GetLayerPath(doc, obj.Attributes.LayerIndex),
+            LayerPath = LayerPathOf(obj.Attributes.LayerIndex),
             InstanceDefinitionName = instanceDefinitionName,
             Geometry = geometry,
             LocalBoundingBox = localBoundingBox,
@@ -323,6 +356,8 @@ internal static class TerrainBuildSnapshotBuilder
             HasSourceTransform = hasSourceTransform,
             GeometryDataCrc = geometry.DataCRC(0u)
         };
+        cache?.Keep(obj, resolved);
+        return resolved;
     }
 
     private static bool TryGetInstanceDefinitionBoundingBox(InstanceDefinition? definition, out BoundingBox bbox)
@@ -386,7 +421,7 @@ internal static class TerrainBuildSnapshotBuilder
         return new BoundingBox(corners);
     }
 
-    private static ulong ComputeSourceSetFingerprint(SourceReferenceSet sourceSet, IReadOnlyList<ResolvedSourceObject> objects)
+    internal static ulong ComputeSourceSetFingerprint(SourceReferenceSet sourceSet, IReadOnlyList<ResolvedSourceObject> objects)
     {
         var builder = new FingerprintBuilder();
 
@@ -397,30 +432,13 @@ internal static class TerrainBuildSnapshotBuilder
             builder.Add(layerPath);
 
         builder.Add(objects.Count);
-        foreach (var obj in objects.OrderBy(entry => entry.ObjectId))
-        {
-            builder.Add(obj.ObjectId);
-            builder.Add((int)obj.Geometry.ObjectType);
-            builder.Add(obj.LayerPath);
-            builder.Add(obj.GeometryDataCrc);
-            builder.Add(ObjectPlacementGeometry.ReferenceFingerprint(obj.Geometry));
-            AddBoundingBoxFingerprint(ref builder, obj.WorldBoundingBox);
-        }
+
+        // A sum, so the order Rhino lists the objects in does not matter and unchanged ones are not hashed again.
+        ulong sum = 0;
+        foreach (ResolvedSourceObject obj in objects)
+            sum = unchecked(sum + obj.Fingerprint);
+        builder.Add(sum);
 
         return builder.ToUInt64();
-    }
-
-    private static void AddBoundingBoxFingerprint(ref FingerprintBuilder builder, BoundingBox bbox)
-    {
-        builder.Add(bbox.IsValid);
-        if (!bbox.IsValid)
-            return;
-
-        builder.Add(bbox.Min.X);
-        builder.Add(bbox.Min.Y);
-        builder.Add(bbox.Min.Z);
-        builder.Add(bbox.Max.X);
-        builder.Add(bbox.Max.Y);
-        builder.Add(bbox.Max.Z);
     }
 }

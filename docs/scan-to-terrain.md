@@ -1,8 +1,14 @@
 # Scan to Terrain
 
-`mhScanToTerrain` turns a Z-up drone/photogrammetry mesh or Rhino point cloud into editable ground
-curves and building context. Select the source, then use the floating panel. All settings are on this
-panel; after selection the command line takes Enter/Esc only.
+`mhScanToTerrain` opens ground review on a Z-up scan mesh or Rhino cloud. See the
+[manual](../guide/docs/commands/mhscantoterrain.md) for controls. The initial run prepares a mesh.
+The section shows the top raster and samples the actual reviewed TIN at the same XY stations.
+After edits or changes to filter settings, check the new wall candidates. Accepted top and toe rails
+shape the mesh directly. No Retaining Wall card is needed for this path. Create terrain assigns the
+reviewed mesh as a hidden Exact TIN source. The review recipe is command-local.
+
+**Export curves** starts an independent extraction from the unedited capture. The rest of this page
+describes that path and its historical validation.
 
 `mhTerrainToCurves` uses the same recovery runner, fitted contour geometry, preview panel and output
 writer. A DEM mesh or the active MoleHill terrain's final built mesh bypasses scan preparation entirely.
@@ -94,7 +100,7 @@ is deselected and shown by default (curves draw over it); clearing Show source s
 visibility and geometry stay unchanged, and closing the panel removes this drawing-only suppression.
 
 Keep is disabled until the current settings have a completed preview. Keep validates every native
-building Brep, then writes a fresh `Scan {source}` layer tree, one group and one command Undo. Repeating
+building Brep, then writes a fresh `MoleHill {source}` layer tree, one group and one command Undo. Repeating
 the command produces a numbered root. Enter keeps a ready preview; Esc/Cancel discards the entire run,
 including partially recovered curves. Settings are cached only on Keep. Ground mesh output is an
 optional check, off by default. The source remains in place.
@@ -143,6 +149,21 @@ and stay ground; at a flat 45% a 374 m² outcrop on Vardalag was removed. Candid
 stage are listed with their reasons (`ScanBuildings.Result.Rejections`, printed by `tools/MoleHill.ScanReview`);
 the planar-share floors are 65% (85% for a mostly green, turf roof), which on Varðin admitted a two-part house
 at 68% and a turf roof at 89%.
+
+Building context first looks for straight walls at 2° intervals. At the default minimum height,
+a run spans at least 5 m, shows at least 1.5 m of vertical support in several height bands,
+and rises by more than 1.5 m on the same side in at least 12 of 17 cross sections. These
+distances scale with the minimum height. Corners and opposing walls support separate, smooth
+roof islands. A layer of closed polylines can provide optional evidence when the scan hides a
+wall. A hint must overlap at least 65% of both outlines and supplies no height. The original
+whole-roof fit remains available for touching wings and scans without enough wall observations.
+
+On 2026-12-23, `MoleHill.ScanReview --buildings --no-recovery` with no hints and the default
+twelve-face limit returned 62 buildings on Grønalid (previously 57), 7 on Varðin (7) and 91 on
+Vardalag (89). The two Grønalid houses around (85.1, −17.8) yielded separate gables. The L-shaped
+house around (53.6, −19.9) still needed an approximate roof. The tree patch around (52.1, −63.7)
+remained rejected. These are output counts and selected visual checks. Site-wide precision and
+recall require independent labels.
 
 Ground is a progressive morphological filter plus harmonic fill beneath raised objects. Narrow
 terrace steps are distinguished from objects raised around their perimeter. Under buildings and

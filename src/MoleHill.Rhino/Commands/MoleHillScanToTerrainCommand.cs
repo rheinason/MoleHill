@@ -1,4 +1,4 @@
-// Registers the command that turns a drone scan's ground into contours and spot heights.
+// Reviews scan ground for a live terrain or exports curves and context.
 using MoleHill.Rhino.Services;
 using Rhino;
 using Rhino.Commands;

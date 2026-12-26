@@ -47,6 +47,56 @@ beta prereleases. Earlier versions are recorded only in the git history.
 - Card names no longer run under the card's buttons in a narrow panel, and the Zones toolbar's controls
   wrap instead of pushing **Add Zone** out of a 240 px panel.
 
+**Scan to Terrain** (`mhScanToTerrain`)
+- Buildings are found by the shape and colour of their roofs. Green-painted roofs and roofs that meet the
+  uphill ground are no longer missed, trees against a wall are left out of the outline, and houses that
+  nearly touch become separate solids.
+- Roofs are drawn from fewer, straighter lines, and low hip roofs are no longer drawn as gables.
+- Buildings the scan does not show clearly are yellow in the preview and are kept on their own layer,
+  `Context::Buildings to check`.
+- Area outlines with an arc ending beside a step no longer stop the command with an error.
+- A building whose roofs cross in height no longer keeps **Keep** from adding anything. Should a building still not
+  close as a solid, it is added as a mesh and the command says so.
+
+**The terrain follows while you drag**
+- Drag a survey point, pad outline, wall curve or any other modifier source, move its control points, use the
+  gumball, or run Move, Copy, Rotate, Scale or Shear: the terrain, its slope, elevation or cut/fill colours and its
+  contours move with it. The exact terrain is built when you let go, and Esc leaves everything as it was.
+- Copying shows the original and the copy when the source is assigned by layer.
+- Orbiting and panning a terrain with analysis colours is much faster, and dragging a colour stop or range no longer
+  makes Rhino stutter.
+- The opacity setting now also works in Shaded views while analysis colours are on.
+- Rhino no longer freezes for a moment when a large, coloured terrain finishes building.
+- Editing one object of a terrain made from tens of thousands of survey points holds Rhino up for less than half as
+  long as before.
+- Grading and terrain boundaries build faster on large surveys, so a dragged pad keeps up better: about a third
+  less time per update with 90,000 points.
+- Large surveys triangulate faster, so a dragged breakline keeps up better too: about a third less time per update
+  with 90,000 points.
+- Retaining walls go into large terrains faster, and a pad edit does its preparation in about half the time.
+- On a large remeshed terrain the picture during the drag is approximate along sharp edges.
+- It works on terrains with **Live** ticked. **Update While Dragging** in Terrain Settings turns it off; it is on
+  by default.
+
+## 1.9.0-beta — 2026-12-21
+
+**LandXML export** (`mhExportLandXml`)
+- The file now carries the terrain's **breaklines** in 3D, its **borders, holes and islands**, and each enabled
+  **zone outline** as a named 2D plan feature with its material and layer. Zone outlines never trim the
+  surface or change its heights. Some programs show only the surface.
+- The surface lists its plan area, surface area and lowest and highest elevation.
+- Set the document user text key `MoleHill.LandXml.EPSG` to label the coordinates with an EPSG code. It is a
+  label: nothing is reprojected.
+- Vertices are written at full precision, and a failed export no longer damages the file it was replacing.
+- Export stops with a message when the saved project base is invalid. Before, it silently wrote local
+  coordinates.
+
+**LandXML import** (`mhImportLandXml`)
+- A file exported by MoleHill comes back as the exact finished surface, with its breaklines, borders and zone
+  outlines as curves on their own layers. The modifier stack and zone cards are not recreated. MoleHill
+  1.8.1 and earlier rebuild the surface from the breaklines in such a file instead, which loses grading and
+  smoothing.
+
 ## 1.8.1 — 2026-12-21
 
 A safety release. **Update every computer that shares MoleHill files.**

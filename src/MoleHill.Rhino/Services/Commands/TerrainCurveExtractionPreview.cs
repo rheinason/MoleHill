@@ -31,10 +31,11 @@ internal sealed class TerrainCurveExtractionPreview(uint documentSerial, Guid? s
         {
             if (show.Contains(nameof(ScanToTerrainSettings.AddGroundMesh)))
                 _meshes.Add((MeshOf(pipeline.Reference), new DisplayMaterial(TerrainCurveExtractionStyle.Ground.Colour) { Transparency = .55 }));
+            foreach (double[] outline in pipeline.GroundToCheck) Add(Polyline(outline, true), TerrainCurveExtractionStyle.DoubtfulGround);
             if (show.Contains(nameof(ScanToTerrainSettings.Buildings)) && pipeline.Buildings != null)
                 foreach (ScanBuildings.Building building in pipeline.Buildings.Buildings)
                 {
-                    Color colour = building.IsFallback ? Color.IndianRed : TerrainCurveExtractionStyle.Buildings.Colour;
+                    Color colour = building.NeedsReview ? TerrainCurveExtractionStyle.DoubtfulBuildings.Colour : building.IsFallback ? Color.IndianRed : TerrainCurveExtractionStyle.Buildings.Colour;
                     Mesh solid = MeshOf(building.Solid);
                     _creases.Add((Creases(solid), Color.FromArgb(colour.R * 3 / 4, colour.G * 3 / 4, colour.B * 3 / 4)));
                     _buildings.Add((solid, new DisplayMaterial(colour) { Transparency = .2 }));
@@ -101,12 +102,12 @@ internal sealed class TerrainCurveExtractionPreview(uint documentSerial, Guid? s
         for (int i = 0; i < points.Length; i++) points[i] = new Point3d(xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2]);
         return points;
     }
-    private static Curve Polyline(double[] xyz, bool closed)
+    internal static Curve Polyline(double[] xyz, bool closed)
     {
         var points = Points(xyz).ToList(); if (closed && points.Count > 0) points.Add(points[0]);
         return new PolylineCurve(points);
     }
-    private static Mesh MeshOf(IndexedTriMesh source)
+    internal static Mesh MeshOf(IndexedTriMesh source)
     {
         var mesh = new Mesh(); mesh.Vertices.UseDoublePrecisionVertices = true;
         for (int i = 0; i < source.VertexCount; i++) mesh.Vertices.Add(source.Vertices[i * 3], source.Vertices[i * 3 + 1], source.Vertices[i * 3 + 2]);

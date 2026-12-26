@@ -9,9 +9,30 @@ namespace MoleHill.Rhino.Services;
 /// <summary>Converts validated Core shells before document mutation; writes building context and evidence.</summary>
 internal static partial class ScanToTerrainCommandService
 {
-    private static List<Brep> BuildBuildingSolids(RhinoDoc doc, ScanBuildings.Result? buildings)
+    private static IReadOnlyList<double[]> ReadFootprintHints(RhinoDoc doc, Guid layerId)
     {
-        var result = new List<Brep>();
+        var outlines = new List<double[]>();
+        Layer? layer = doc.Layers.FindId(layerId);
+        if (layer == null || layer.IsDeleted) return outlines;
+        foreach (RhinoObject obj in doc.Objects.FindByLayer(layer) ?? Array.Empty<RhinoObject>())
+        {
+            if (obj.Geometry is not Curve curve || !curve.TryGetPolyline(out Polyline loop) ||
+                !loop.IsClosed || loop.Count < 4) continue;
+            var xy = new double[(loop.Count - 1) * 2];
+            for (int i = 0; i < loop.Count - 1; i++)
+            {
+                xy[2 * i] = loop[i].X;
+                xy[2 * i + 1] = loop[i].Y;
+            }
+            outlines.Add(xy);
+        }
+        return outlines;
+    }
+
+    /// <summary>One closed solid per building, in order; null where Rhino could not close one, which is then kept as its mesh.</summary>
+    private static List<Brep?> BuildBuildingSolids(RhinoDoc doc, ScanBuildings.Result? buildings)
+    {
+        var result = new List<Brep?>();
         bool cancelled = false;
         void OnEscape(object? sender, EventArgs args) => cancelled = true;
         RhinoApp.EscapeKeyPressed += OnEscape;
@@ -62,9 +83,8 @@ internal static partial class ScanToTerrainCommandService
                                         item.Dispose();
                                 planar = null;
                             }
-                            if (planar == null || planar.Length == 0)
-                                throw new InvalidOperationException($"Building {result.Count + 1} ({building.RoofKind}): fitted face {patches.Count + 1} could not be trimmed.");
-                            patches.AddRange(planar);
+                            if (planar != null)
+                                patches.AddRange(planar);
                         }
                         finally
                         {
@@ -84,29 +104,24 @@ internal static partial class ScanToTerrainCommandService
                             foreach (Brep item in joined)
                                 item.Dispose();
                     }
-                    if (brep == null)
-                        throw new InvalidOperationException($"Building {result.Count + 1} ({building.RoofKind}): fitted faces did not join into one closed Brep.");
+                    // Details finer than the join tolerance: the shell's own triangles still close.
+                    brep ??= ClosedFromTriangles(building, doc.ModelAbsoluteTolerance);
                 }
                 finally
                 {
                     foreach (Brep patch in patches)
                         patch.Dispose();
                 }
-                if (brep.SolidOrientation == BrepSolidOrientation.Inward)
+                if (brep?.SolidOrientation == BrepSolidOrientation.Inward)
                     brep.Flip();
-                if (!brep.IsValid || !brep.IsSolid)
-                {
-                    brep.Dispose();
-                    throw new InvalidOperationException("A building shell did not form a valid closed Brep.");
-                }
                 result.Add(brep);
             }
             return result;
         }
         catch
         {
-            foreach (Brep brep in result)
-                brep.Dispose();
+            foreach (Brep? brep in result)
+                brep?.Dispose();
             throw;
         }
         finally
@@ -115,16 +130,37 @@ internal static partial class ScanToTerrainCommandService
         }
     }
 
+    private static Brep? ClosedFromTriangles(ScanBuildings.Building building, double tolerance)
+    {
+        using Mesh mesh = TerrainCurveExtractionPreview.MeshOf(building.Solid);
+        Brep? brep = Brep.CreateFromMesh(mesh, true);
+        if (brep is { IsValid: true, IsSolid: true })
+        {
+            using Brep triangles = brep.DuplicateBrep();
+            if (brep.MergeCoplanarFaces(tolerance) && brep.IsValid && brep.IsSolid)
+                return brep;
+            brep.Dispose();
+            return triangles.DuplicateBrep();
+        }
+        brep?.Dispose();
+        return null;
+    }
+
     private static IEnumerable<Guid> AddBuildingOutput(RhinoDoc doc, ScanBuildings.Result? result,
-        IReadOnlyList<Brep> solids, Func<TerrainCurveExtractionStyle.Style, string, ObjectAttributes> onLayer)
+        IReadOnlyList<Brep?> solids, Func<TerrainCurveExtractionStyle.Style, string, ObjectAttributes> onLayer)
     {
         if (result == null)
             yield break;
         for (int i = 0; i < result.Buildings.Count; i++)
         {
             ScanBuildings.Building building = result.Buildings[i];
-            ObjectAttributes attributes = onLayer(TerrainCurveExtractionStyle.Buildings, $"Building {building.RoofKind}");
+            ObjectAttributes attributes = onLayer(building.NeedsReview ? TerrainCurveExtractionStyle.DoubtfulBuildings
+                : TerrainCurveExtractionStyle.Buildings, $"Building {building.RoofKind}");
+            attributes.SetUserString("MoleHill.Scan.NeedsReview", building.NeedsReview ? "Yes" : "No");
             attributes.SetUserString("MoleHill.Scan.RoofKind", building.RoofKind.ToString());
+            attributes.SetUserString("MoleHill.Scan.FacadeSupport", building.HasFacadeSupport ? "Yes" : "No");
+            attributes.SetUserString("MoleHill.Scan.FootprintHint", building.HasFootprintHint ? "Yes" : "No");
+            attributes.SetUserString("MoleHill.Scan.Separated", building.Separated ? "Yes" : "No");
             attributes.SetUserString("MoleHill.Scan.RoofFallback", building.IsFallback ? "Yes" : "No");
             attributes.SetUserString("MoleHill.Scan.GroundHeight", Format(building.GroundHeight));
             attributes.SetUserString("MoleHill.Scan.EaveHeight", Format(building.EaveHeight));
@@ -137,7 +173,13 @@ internal static partial class ScanToTerrainCommandService
             attributes.SetUserString("MoleHill.Scan.PlanarFaces", building.PlanarFaces.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
             attributes.SetUserString("MoleHill.Scan.FootprintArea", Format(building.FootprintArea));
             attributes.SetUserString("MoleHill.Scan.Diagnostic", building.Diagnostic);
-            yield return doc.Objects.AddBrep(solids[i], attributes);
+            if (solids[i] is Brep solid)
+            {
+                yield return doc.Objects.AddBrep(solid, attributes);
+                continue;
+            }
+            using Mesh mesh = TerrainCurveExtractionPreview.MeshOf(building.Solid);
+            yield return doc.Objects.AddMesh(mesh, attributes);
         }
     }
 }

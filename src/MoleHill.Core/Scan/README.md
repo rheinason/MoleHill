@@ -2,7 +2,64 @@
 
 Pure [scan to terrain](../../../docs/scan-to-terrain.md) analysis, independent of Rhino.
 
+`ScanGroundReview` is the direct TIN path. Capture once per set of filter settings. Build replays
+ordered XY polygons on the retained footprint, respecting classified anchors and leaving texture
+gap fills out of the observed samples. Crops intersect, exclusions stay out and the latest restore
+or removal wins. A disconnected edit is refused. `ScanGroundMesher` also cuts any coarse cell
+containing blocked samples between vertices. Wall tracing reads only observed top evidence.
+`WithWalls` derives a new mesh from the original reviewed mesh and the complete selected set.
+An empty selection returns the unchanged mesh. The constrained rebuild retains border edges but
+can triangulate the inside of exclusions. Test face centres against the original footprint and
+verify the loop count before handing off. No contour recovery or building analysis is required.
+
+`ScanGroundCut` (`ScanGround.Options.CutMetre`, off) parts objects from ground as one minimum cut instead of judging
+each raised region by its edge. It finds roofs the edge rule returns to the ground, but on Vardalag traced walls fell
+from 1,037 to 404 m, so its pieces need classifying before the command can use it. See `tools/MoleHill.ScanTruth`.
+
+`ScanPieces` (`ScanGround.Options.SortPieces`, off; needs the cut and colours) splits what the cut took off the ground at
+steep falls and where something rough has grown onto something flat, measures each piece on a 0.25 m grid and sorts it:
+building, raised ground, unsure, or unseen (scan end, stretched triangle). Only raised ground that is sure and at least
+25 m2 goes back into the terrain. The weights come from pieces labelled by eye on three scans. Tried and dropped, by
+measurement: wall faces and triangle size from the mesh, the share of edge joined smoothly to ground, and asking the
+sorter as well as the roof finder before a building counts as certain (it lost good ones and stopped almost no false ones).
+Pieces left out though they are likelier ground than not are outlined for the user (`Result.GroundToCheck`, shown yellow
+in the preview and kept on `Context::Ground to check`). Also tried and dropped: joining small unsure pieces to the house
+they lie against (it caught none of the labelled balconies).
+
+`ScanBuildings.Options.PartAtSteps` (off) parts touching buildings where the roof steps more than 1.8 m within a metre;
+putting parts too small to stand alone back on their house was tried and glued terraces and sheds onto good houses.
+Where neighbouring roofs cross in height, both get a corner at the crossing (`SplitWhereRoofsCross`): otherwise the wall
+between them folds over itself and Rhino cannot close the solid. A joined Brep is only checked in a live Rhino.
+
+The command turns all of the parts above on together with `ScanToTerrainSettings.NextMethod` (off, not in the panel).
+
+`ScanWallTracer` (`ScanWalls.Options.SeePast`, off) traces a wall as one centre line where the scan falls steepest,
+and reads the ground's level from up to 3 m either side, past a hedge or a parked car. `ScanAlignmentFitter.FitOffset`
+sets both rails off from that line, so they meet at corners and cannot disagree. A line is dropped when the ground
+behind it falls again within 5 m (a car), when both sides are rough, or when it turns too much (ledges, shrub rims).
+Known gaps: a wall with a house so close behind that no ground shows is missed, and smooth rock ledges still pass.
+Rock ledges and the bumps a scan makes of water are steps too, so a line also needs smooth ground on one side
+(`Rough`, read off a plane over a 2.5 m patch); on rougher ground it must run longer and straighter to count.
+
 `ScanBuildings` extracts building context without changing the terrain reference or fixed breaklines.
+With `FindRoofs` (what `mhScanToTerrain` uses) candidates come from `ScanRoofMask`: raised, locally planar cells
+that are not foliage, with painted and turf roofs, uphill eaves and sheds handled separately. `.Finder.cs` parts
+houses joined by a narrow contact, trims what lies off the house's own measured roof planes (a tree against the
+wall) and scores roof against tree; `NeedsReview` marks the undecided. The score's weights were fitted to labelled
+regions of one scan and checked on another. `.Linework.cs` then fits the roof from few straight lines, comparing
+smoothed slopes as well as heights, because a low hip lies within height tolerance of a gable. Its sizes are in
+`Options.Metre`. Without `FindRoofs`, everything standing above the ground is a candidate, as before.
+Where the ground was sorted into pieces, a doubtful roof is also dropped if the piece under it is unlikely to be a building
+(`BuildingChance`): rock outcrops, bushes and scraps of mesh. A clear roof is never dropped for that.
+Its `.Facades` partial sweeps directions every 2° using steep mesh samples or the original cloud
+returns. A run needs multiple vertical bands above local ground, consistent height changes across
+the run and a compatible corner or opposing wall. Short smooth roof patches grow back across
+ridges inside the raised mask. Independent islands with wall support or distinct overlapping
+`FootprintHints` (XY pairs without the repeated closing point) get separate roof fits. A split
+needs two successful fits. Adjoining islands try the whole roof first. Clipped regions keep the
+roof-only path. For complex roofs, strong overall plane support and agreement with the wall axes
+can relax the largest-plane share. The total planar and vegetation tests still apply.
+The candidate count covers accepted outputs plus rejections after splitting.
 Its `.Footprints` partial finds dominant axes from long facade runs (fourfold direction votes, with
 a bounding-box fallback when evidence is weak) and regularises outlines, preserving courtyards and
 closing diagonal contacts that would otherwise create non-manifold vertical edges. Plan-only thinning
