@@ -140,7 +140,6 @@ internal static class ZoneParameterCatalog
 
     /// <summary>"None", then every build-up by name. A deleted one the zone still names stays listed as
     /// missing, so the row says what the zone asks for. The panel adds its New entries, which are actions.</summary>
-
     internal static IReadOnlyList<(string Key, string Label)> BuildUpOptions(
         IReadOnlyList<BuildUpDefinition> library,
         Guid? current)

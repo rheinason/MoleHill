@@ -39,7 +39,7 @@ Measure to
 :   **Formation** (default) or **Finished surface**. Under a zone with a
     [build-up](../zones/index.md#build-ups), Formation measures to the bottom of the build-up, so the
     material dug out to make room for it counts as cut. Finished surface measures to the top. Zone
-    earthworks follow the same choice. Without build-ups the two are the same.
+    earthworks follow the first enabled Earthworks card. Without build-ups the two are the same.
 
 Boundary
 :   Closed curves that limit the area the volumes are totalled over. Optional. It is a hard limit: a face

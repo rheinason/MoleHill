@@ -252,9 +252,7 @@ internal sealed partial class TerrainBuildService
 
         // No reference set (nor a reference terrain) is the normal case, not a missing input: it estimates
         // against this terrain's own base triangulation, same as the terrain-level Earthworks analysis.
-        EarthworkAnalysisDefinition? earthwork = terrain.Analyses
-            .OfType<EarthworkAnalysisDefinition>()
-            .FirstOrDefault(item => item.IsEnabled);
+        EarthworkAnalysisDefinition? earthwork = EnabledEarthworks(terrain).FirstOrDefault();
         // Zone statistics depend on each piece's own geometry, so they get a pass-local cache; the
         // reference projector is shared with the terrain-level analyses through the caller's cache.
         var comparisonCache = new Dictionary<ReferenceComparisonCacheKey, ReferenceComparisonStats>();
@@ -305,11 +303,13 @@ internal sealed partial class TerrainBuildService
             build.ZoneAnalysisResults.Add(summary);
         }
 
-        if (earthwork?.MeasureTo == EarthworkSurface.Formation &&
-            MeasureFormationEarthwork(snapshot, mesh, result, entries, earthwork, build, comparisonCache, projectionCache, shouldCancel)
-                is { } formationEarthwork)
+        // Zone results follow the first enabled Earthworks card; the terrain figure is each card's own.
+        foreach (EarthworkAnalysisDefinition card in EnabledEarthworks(terrain)
+                     .Where(card => card.MeasureTo == EarthworkSurface.Formation))
         {
-            build.FormationEarthworks.Add(formationEarthwork);
+            if (MeasureFormationEarthwork(snapshot, mesh, result, entries, card, build, comparisonCache, projectionCache, shouldCancel)
+                is { } formationEarthwork)
+                build.FormationEarthworks.Add(formationEarthwork);
         }
         outputTimer.Stop();
         totalTimer.Stop();
@@ -563,6 +563,9 @@ internal sealed partial class TerrainBuildService
                 summary.PlanArea * layer.EffectiveThickness));
         }
     }
+
+    private static IEnumerable<EarthworkAnalysisDefinition> EnabledEarthworks(TerrainDefinition terrain) =>
+        terrain.Analyses.OfType<EarthworkAnalysisDefinition>().Where(item => item.IsEnabled);
 
     private static double[] LoweredCopy(double[] xyz, double depth)
     {

@@ -267,12 +267,11 @@ public sealed partial class MoleHillPanel
         {
             double parsed = 0.0;
             string text = textBox.Text?.Trim() ?? string.Empty;
-            if (text.Length > 0 && ModelUnits.TryParseTyped(text, unitSuffix, out double v) && v > 0.0)
-            {
-                parsed = v;
-            }
+            if (text.Length > 0 && !ModelUnits.TryParseTyped(text, unitSuffix, out parsed))
+                parsed = committedValue;
+            parsed = Math.Max(0.0, parsed);
 
-            // Echo the reading back with its unit, so "3" becomes "3 m" and a rejected entry clears.
+            // Echo the reading back with its unit, so "3" becomes "3 m" and text that cannot be read reverts.
             textBox.Text = parsed > 0.0 ? Show(parsed) : string.Empty;
 
             if (!TerrainCommitGuard.HasMeaningfulNumericChange(committedValue, parsed))

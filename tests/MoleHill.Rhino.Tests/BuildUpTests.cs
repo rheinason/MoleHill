@@ -371,6 +371,28 @@ public sealed class BuildUpTests
     }
 
     [RhinoNativeFact]
+    public void Build_SeveralEarthworksCards_EachMeasureToTheirOwnSurface()
+    {
+        ZoneOutputTests.Fixture fixture = ZoneOutputTests.CreateFixture(
+            zone => zone.BuildUpId = Paving().Id,
+            new[] { Paving() },
+            (terrain, sources) =>
+            {
+                if (sources.Snapshot != null)
+                    return;
+                terrain.Analyses.Add(new EarthworkAnalysisDefinition { MeasureTo = EarthworkSurface.Finished });
+                terrain.Analyses.Add(new EarthworkAnalysisDefinition());
+            });
+
+        TerrainBuildResult build = new TerrainBuildService().Build(fixture.Snapshot, new TerrainRuntimeCache(), TerrainBuildMode.Final);
+        double CutOf(int card) =>
+            build.AnalysisResults.Single(summary => summary.AnalysisId == fixture.Terrain.Analyses[card].Id).CutVolume;
+
+        Assert.Equal(0.0, CutOf(0), 6);
+        Assert.Equal(2.4, CutOf(1), 3);
+    }
+
+    [RhinoNativeFact]
     public void Build_ZoneEarthworks_FollowTheCard()
     {
         ZoneOutputTests.Fixture fixture = ZoneOutputTests.CreateFixture(

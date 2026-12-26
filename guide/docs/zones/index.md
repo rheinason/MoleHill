@@ -213,7 +213,7 @@ Click a row to select it; the buttons beside the list add a layer under the othe
 one, and move it up or down. The selected layer is edited under the list:
 
 Name
-:   Used in results, the CSV and section hatches.
+:   Shown in the zone's results, on its section bands and in the section's key.
 
 Thickness
 :   Measured straight down, in model units. The swatch beside it is the layer's section colour; click it
@@ -294,7 +294,7 @@ Earthworks
     enabled. A zone with no output reads "No resolved output".
 
 These figures are of the resolved pieces after priority has been applied, so overlapping zones are
-never double-counted. They go into the CSV from
+never double-counted. All but the build-up rows go into the CSV from
 [`mhExportTerrainReport`](../commands/mhexportterrainreport.md) and into a
 [Report Table](../annotation/report-table.md) annotation.
 

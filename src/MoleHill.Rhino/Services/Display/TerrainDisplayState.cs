@@ -156,7 +156,6 @@ internal sealed class TerrainDisplayState
         InvalidateRenderContent();
     }
 
-    /// <summary>True when the current visibility settings leave at least one mesh-capable render item.</summary>
     /// <summary>
     /// Whether one zone output shows. The Terrain/Zones view switch chooses between the whole terrain mesh
     /// and the zone meshes; a zone's outline and hatch are drawing, not a view of the ground, so they
@@ -165,6 +164,7 @@ internal sealed class TerrainDisplayState
     internal static bool IsZoneOutputShown(TerrainDefinition terrain, GeneratedRhinoObject zone) =>
         terrain.ShowZoneMeshes || zone.Geometry is not Mesh;
 
+    /// <summary>True when the current visibility settings leave at least one mesh-capable render item.</summary>
     internal bool HasRenderableContent(TerrainDefinition terrain)
     {
         if (terrain.ShowTerrainMesh && IsRenderableMesh(PreviewTerrainMesh ?? TerrainMesh))

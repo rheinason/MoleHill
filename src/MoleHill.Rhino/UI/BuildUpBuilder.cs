@@ -12,8 +12,9 @@ namespace MoleHill.Rhino.UI;
 /// drops the draft. It is only for making a build-up. An existing one is edited on its card in the Zones tab's
 /// Build-ups section, so there is one place to look for that.
 ///
-/// <para>It does not close when it loses focus, unlike the panel's list menus: its own pattern and material
-/// lists take the focus, and a click in the viewport must not throw a half-made build-up away.</para>
+/// <para>It closes with the document it was opened for. It does not close when it loses focus, unlike the
+/// panel's list menus: its own pattern and material lists take the focus, and a click in the viewport must
+/// not throw a half-made build-up away.</para>
 /// </summary>
 internal sealed class BuildUpBuilder : Form
 {
@@ -89,6 +90,17 @@ internal sealed class BuildUpBuilder : Form
             }
         };
         RefreshEditor();
+
+        // The draft is for this document. Left open past it, Create would write to a closed document.
+        uint docSerial = doc.RuntimeSerialNumber;
+        void OnCloseDocument(object? sender, DocumentEventArgs e)
+        {
+            if (e.DocumentSerialNumber == docSerial)
+                Close();
+        }
+        RhinoDoc.CloseDocument += OnCloseDocument;
+        Closed += (_, _) => RhinoDoc.CloseDocument -= OnCloseDocument;
+
         Shown += (_, _) =>
         {
             _name.Focus();

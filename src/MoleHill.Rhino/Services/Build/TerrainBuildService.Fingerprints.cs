@@ -115,14 +115,11 @@ internal sealed partial class TerrainBuildService
         if (terrain.ShowZoneHatches && terrain.Zones.Any(zone => zone.IsEnabled && zone.DrawHatch))
             builder.Add(snapshot.AnnotationStyle.TextHeight);
 
-        // Zone quantities fold in the enabled Earthworks analysis (see BuildTerrainZones), so
+        // Zone quantities fold in the enabled Earthworks analyses (see BuildTerrainZones), so
         // enabling it or repointing its reference has to invalidate the cached zone summaries. No
         // reference set is the normal case too — it estimates against the base mesh, already folded in
         // below — so this only needs the analysis to be enabled, not to have an explicit reference.
-        EarthworkAnalysisDefinition? earthwork = terrain.Analyses
-            .OfType<EarthworkAnalysisDefinition>()
-            .FirstOrDefault(item => item.IsEnabled);
-        if (earthwork != null)
+        foreach (EarthworkAnalysisDefinition earthwork in EnabledEarthworks(terrain))
         {
             builder.Add("ZoneEarthworks");
             builder.Add(earthwork.Id);
