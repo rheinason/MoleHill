@@ -243,8 +243,11 @@ internal sealed partial class TerrainCurveExtractionPanel : Form
         var property = Settings.GetType().GetProperty(propertyName)!;
         double value = Convert.ToDouble(property.GetValue(Settings));
         double min = minimum ?? _doc.ModelAbsoluteTolerance;
+        // The label names the unit ("Contour interval · m"), so the field itself does not.
+        int unit = label.LastIndexOf(" · ", StringComparison.Ordinal);
         var number = new NumberField
         {
+            TypedUnit = unit < 0 ? null : label[(unit + 3)..],
             DecimalPlaces = decimals,
             MinValue = min,
             MaxValue = maximum,

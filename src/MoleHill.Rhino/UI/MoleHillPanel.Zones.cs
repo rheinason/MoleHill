@@ -174,6 +174,25 @@ public sealed partial class MoleHillPanel
             MutateSelectedTerrain(selected => selected.ShowZoneHatches = show);
         };
 
+        var solidsToggle = new CheckBox
+        {
+            Text = "Layer Solids",
+            Checked = terrain?.ShowLayerSolids == true,
+            Enabled = terrain != null
+        };
+        ApplyHelp(solidsToggle,
+            "Also build each build-up layer as a closed solid, so Rhino's clipping planes and ClippingDrawings " +
+            "show the layers with their patterns. Off, a build-up draws only its formation surface. Adds an " +
+            "object per layer and zone when baked.");
+        solidsToggle.CheckedChanged += (_, _) =>
+        {
+            if (terrain == null)
+                return;
+
+            bool show = solidsToggle.Checked == true;
+            MutateSelectedTerrain(selected => selected.ShowLayerSolids = show);
+        };
+
         var viewToggleRow = new StackLayout
         {
             Orientation = Orientation.Horizontal,
@@ -187,12 +206,12 @@ public sealed partial class MoleHillPanel
             }
         };
 
-        // Hatches is its own piece, so at 240 px it wraps under the View choice instead of pushing Add Zone
+        // Hatches and Layer Solids are their own pieces, so at 240 px they wrap under the View choice instead of pushing Add Zone
         // out of the panel.
         return CreateSectionToolbar(
             "ZONE OUTPUT",
             addButton,
-            trailingControls: new Control[] { viewToggleRow, hatchesToggle });
+            trailingControls: new Control[] { viewToggleRow, hatchesToggle, solidsToggle });
     }
 
     private Panel CreateZoneCard(TerrainDefinition terrain, CollageZoneDefinition zone)
@@ -281,14 +300,17 @@ public sealed partial class MoleHillPanel
         rows.Add(ResultRow.Of("Surface area", FormatZoneArea(summary.SurfaceArea), "3D surface area of the resolved zone output."));
         rows.Add(ResultRow.Of(
             "Elevation",
-            $"{FormatZoneLength(summary.ElevationMinZ)} / {FormatZoneLength(summary.ElevationAverageZ)} / {FormatZoneLength(summary.ElevationMaxZ)}",
-            "Minimum / area-weighted average / maximum elevation."));
+            FormatRange(FormatZoneLength, summary.ElevationMinZ, summary.ElevationAverageZ, summary.ElevationMaxZ),
+            "Lowest, area-weighted average and highest elevation."));
         rows.Add(ResultRow.Of(
             "Slope",
             // Stored in percent; shown in the user's slope unit like every other slope in the panel.
-            string.Join(" / ", new[] { summary.SlopeMinPercent, summary.SlopeAveragePercent, summary.SlopeMaxPercent }
-                .Select(percent => MoleHill.Core.Analysis.SlopeInput.FormatWithUnit(percent / 100.0, Services.SlopeUnitPreference.Current))),
-            "Minimum / area-weighted average / maximum slope."));
+            FormatRange(
+                percent => MoleHill.Core.Analysis.SlopeInput.FormatWithUnit(percent / 100.0, Services.SlopeUnitPreference.Current, "0.#"),
+                summary.SlopeMinPercent,
+                summary.SlopeAveragePercent,
+                summary.SlopeMaxPercent),
+            "Lowest, area-weighted average and highest slope."));
         rows.Add(ResultRow.Of(
             "Mesh output",
             $"{summary.OutputCount:N0} object(s) · {summary.TriangleCount:N0} triangle(s)",
@@ -297,7 +319,7 @@ public sealed partial class MoleHillPanel
         string earthworkText;
         if (summary.HasEarthwork)
         {
-            earthworkText = $"Cut {FormatVolume(summary.CutVolume)} / Fill {FormatVolume(summary.FillVolume)} / Net {FormatVolume(summary.NetVolume)}{(summary.EarthworkIsEstimated ? " (estimated)" : "") }" +
+            earthworkText = $"Cut {FormatVolume(summary.CutVolume)} · Fill {FormatVolume(summary.FillVolume)} · Net {FormatVolume(summary.NetVolume)}{(summary.EarthworkIsEstimated ? " (estimated)" : "") }" +
                 (summary.EarthworkMeasuredToFormation ? $"{Environment.NewLine}Measured to formation" : string.Empty);
         }
         else
@@ -307,31 +329,38 @@ public sealed partial class MoleHillPanel
                 ? "Unavailable — zone has no resolved output in the last build"
                 : "Unavailable — enable Earthworks analysis";
         }
-        rows.Add(ResultRow.Summary(
+        rows.Add(ResultRow.Of(
             "Earthworks",
             earthworkText,
             "Cut/fill is measured against the enabled Earthworks reference and uses the resolved zone output. " +
-            "With a build-up, and Earthworks measuring to formation, it is measured at the build-up's underside.",
-            minHeight: 42));
+            "With a build-up, and Earthworks measuring to formation, it is measured at the build-up's underside."));
 
         if (summary.BuildUpName != null)
         {
-            // Plan area times thickness: exact, since thickness is measured straight down.
-            string layers = string.Join(
-                Environment.NewLine,
-                summary.BuildUpLayers.Select(layer =>
-                    $"{layer.Name}{(layer.MaterialName == null ? "" : $" ({layer.MaterialName})")}: " +
-                    $"{FormatZoneLength(layer.Thickness)} · {FormatVolume(layer.Volume)}"));
-            rows.Add(ResultRow.Summary(
+            rows.Add(ResultRow.Of(
                 "Build-up",
-                $"{summary.BuildUpName} · {FormatZoneLength(summary.FormationDepth)} to formation" +
-                (layers.Length == 0 ? string.Empty : Environment.NewLine + layers),
-                "Each build-up layer's thickness and volume: the zone's plan area times the layer's thickness.",
-                minHeight: 42));
+                $"{summary.BuildUpName} · {FormatZoneLength(summary.FormationDepth)} to formation",
+                "The zone's build-up and its depth from the finished surface to formation."));
+
+            // A row each: together in one text box they scrolled after two and a half lines.
+            foreach (var layer in summary.BuildUpLayers)
+            {
+                rows.Add(ResultRow.Of(
+                    layer.Name,
+                    SummaryText.Join(
+                        FormatVolume(layer.Volume),
+                        FormatZoneLength(layer.Thickness),
+                        layer.MaterialName ?? string.Empty),
+                    "The layer's volume (the zone's plan area times its thickness), thickness and material."));
+            }
         }
 
         return rows;
     }
+
+    /// <summary>Lowest, average and highest, each named: three bare figures did not say which was which.</summary>
+    private static string FormatRange(Func<double, string> format, double minimum, double average, double maximum) =>
+        SummaryText.Join($"Min {format(minimum)}", $"Avg {format(average)}", $"Max {format(maximum)}");
 
     private static string FormatZoneArea(double value)
     {

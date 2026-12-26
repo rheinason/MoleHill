@@ -489,6 +489,7 @@ public sealed partial class MoleHillPanel : Panel
             SetPreviewLineWeightControls(selectedTerrain?.PreviewLineWeight ?? 1.0);
             _showSlowBuildWarningCheck.Checked = selectedTerrain?.ShowSlowBuildWarning ?? true;
             _replacePreviousBakesCheck.Checked = selectedTerrain?.ReplacePreviouslyBaked ?? false;
+            _toleranceStepper.TypedUnit = ResolveUnitSuffix(Registry.ParameterUnit.ModelLength);
             _toleranceStepper.Value = selectedTerrain?.GlobalTolerance ?? 0;
             if (hasModelUnits)
             {

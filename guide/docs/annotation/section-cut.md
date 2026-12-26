@@ -94,7 +94,7 @@ Cuts / Terrains / C-F
 - Cut and fill regions are hatches on their own layers (`Sections::CutFill::Cut` and `Sections::CutFill::Fill`), so the hatch pattern, colour and print weight are set in the layer template, not on the card.
 - The section drawing sits on the **Sections** layers: cuts, grid, ticks and labels each have their own sublayer under `Sections`.
 - A section against **Original Terrain** has nothing to show until a modifier changes the ground, which is why the card warns you.
-- Where the section crosses a zone with a [build-up](../zones/index.md#build-ups), its layers are drawn as bands under the profile, hatched with each layer's own pattern and colour, on `Sections::Build-ups`.
+- Where the section crosses a zone with a [build-up](../zones/index.md#build-ups), its layers are drawn as bands under the profile, each outlined and hatched with its own pattern and colour, on `Sections::Build-ups`. The key under the title names them. The pattern's spacing follows the layer's thickness, so thin layers stay readable; a higher **Vertical Exaggeration** makes them deeper.
 
 ## See also
 

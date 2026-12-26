@@ -98,6 +98,22 @@ public class UiTokenGuardTests
             Environment.NewLine + string.Join(Environment.NewLine, offenders));
     }
 
+    private static readonly Regex UnitBlindReading = new(@"\bUserNumber\.TryParse", RegexOptions.Compiled);
+
+    /// <summary>
+    /// Typed numbers are read with their unit. <c>UserNumber</c> alone ignores it, so "100mm" in a metre
+    /// document became 100 m.
+    /// </summary>
+    [Fact]
+    public void UiTypedNumbers_AreReadWithTheirUnit()
+    {
+        var offenders = FindMatches(UnitBlindReading);
+        Assert.True(
+            offenders.Count == 0,
+            "UI/ reads a typed number without its unit. Use ModelUnits.TryParseTyped with the field's unit:" +
+            Environment.NewLine + string.Join(Environment.NewLine, offenders));
+    }
+
     // A " | " inside a string: summary and result text written with the old separator.
     private static readonly Regex PipeSeparator = new(@"""[^""]*\s\|\s|\s\|\s[^""]*""", RegexOptions.Compiled);
 

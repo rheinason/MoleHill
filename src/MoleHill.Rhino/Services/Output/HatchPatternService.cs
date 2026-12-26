@@ -78,6 +78,18 @@ internal static class HatchPatternService
     }
 
     /// <summary>
+    /// The named pattern to look at, without adding anything to the document: the document's own, else
+    /// Rhino's built-in one, else null.
+    /// </summary>
+    public static HatchPattern? FindPattern(RhinoDoc doc, string? patternName)
+    {
+        ArgumentNullException.ThrowIfNull(doc);
+        string name = ResolvePatternName(patternName, SolidPatternName);
+        return doc.HatchPatterns.FindName(name) ??
+            (BuiltInPatterns.TryGetValue(name, out Func<HatchPattern>? factory) ? factory() : null);
+    }
+
+    /// <summary>
     /// Resolves every hatch pattern the terrain's analyses reference into document indices, on the document
     /// thread, for the background build to use.
     /// </summary>
@@ -138,6 +150,16 @@ internal sealed class HatchPatternSnapshot
     /// labels beside it at any drawing scale.</summary>
     private const double SpacingPerTextHeight = 0.8;
 
+    /// <summary>Pattern repeats across a thin fill's depth (<see cref="ResolveScaleForDepth"/>).</summary>
+    private const double LinesAcrossDepth = 3.0;
+
+    /// <summary>The most repeats across a fill's depth. An annotation style far too small for the drawing,
+    /// such as an unscaled one in a millimetre document, otherwise packs the strokes into a solid.</summary>
+    private const double MaximumLinesAcrossDepth = 10.0;
+
+    /// <summary>The finest spacing a thin fill gets, as a fraction of annotation text height.</summary>
+    private const double MinimumSpacingPerTextHeight = 0.1;
+
     private readonly IReadOnlyDictionary<string, HatchPatternEntry> _entries;
 
     public HatchPatternSnapshot()
@@ -188,6 +210,39 @@ internal sealed class HatchPatternSnapshot
         double scale = targetSpacing / entry.NativeLineOffset;
         return scale > 0.0 ? scale : 1.0;
     }
+
+    /// <summary>
+    /// The derived scale for a fill only <paramref name="depth"/> deep on the drawing, such as a build-up
+    /// layer. The text-height spacing suits a region many text heights tall; a 150 mm layer beside 300 mm
+    /// text got half a stroke. Here at least three spacings fit the depth, down to a tenth of the text
+    /// height, below which strokes would merge into a solid, and never more than ten.
+    /// </summary>
+    public double ResolveScaleForDepth(
+        string? patternName,
+        string fallbackPatternName,
+        double annotationTextHeight,
+        double depth)
+    {
+        double scale = ResolveScale(patternName, fallbackPatternName, 0.0, annotationTextHeight);
+        if (!TryGetEntry(patternName, fallbackPatternName, out HatchPatternEntry entry) ||
+            entry.NativeLineOffset <= 0.0 || annotationTextHeight <= 0.0 || depth <= 0.0)
+            return scale;
+
+        double spacing = Math.Max(depth / LinesAcrossDepth, annotationTextHeight * MinimumSpacingPerTextHeight);
+        return Math.Max(
+            Math.Min(scale, spacing / entry.NativeLineOffset),
+            depth / MaximumLinesAcrossDepth / entry.NativeLineOffset);
+    }
+
+    /// <summary>
+    /// The scale for a build-up layer's solid cut in the model: three spacings across the layer's thickness.
+    /// It follows the model alone, not the annotation text height, which says nothing about a 3D view.
+    /// </summary>
+    public double ResolveScaleForLayer(string? patternName, string fallbackPatternName, double thickness) =>
+        TryGetEntry(patternName, fallbackPatternName, out HatchPatternEntry entry) &&
+        entry.NativeLineOffset > 0.0 && thickness > 0.0
+            ? thickness / LinesAcrossDepth / entry.NativeLineOffset
+            : 1.0;
 
     private bool TryGetEntry(string? patternName, string fallbackPatternName, out HatchPatternEntry entry)
     {

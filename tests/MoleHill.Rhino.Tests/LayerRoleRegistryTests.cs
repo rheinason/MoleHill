@@ -27,7 +27,7 @@ public class LayerRoleRegistryTests
     {
         var expected = new[]
         {
-            "terrain", "auxiliary", "annotation", "zones", "zone-outlines", "zone-hatches", "zone-formation", "scatter",
+            "terrain", "auxiliary", "annotation", "zones", "zone-outlines", "zone-hatches", "zone-formation", "zone-layer-solids", "scatter",
             "walls", "grading-aux",
             "contours", "contours-major", "contours-minor",
             "cut-fill-contours", "balance-line",
@@ -122,7 +122,7 @@ public class LayerRoleRegistryTests
         Assert.Equal(
             new HashSet<LayerRole>
             {
-                LayerRole.Terrain, LayerRole.Zones, LayerRole.ZoneHatches, LayerRole.SectionsBuildUps, LayerRole.Scatter,
+                LayerRole.Terrain, LayerRole.Zones, LayerRole.ZoneHatches, LayerRole.ZoneLayerSolids, LayerRole.SectionsBuildUps, LayerRole.Scatter,
                 LayerRole.Markers, LayerRole.MarkerLabels
             },
             byObject);

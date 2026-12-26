@@ -28,6 +28,9 @@ public enum LayerRole
     ZoneHatches,
     ZoneFormation,
 
+    /// <summary>Build-up layers as closed solids. A prefix role: the build-up's and layer's names are appended.</summary>
+    ZoneLayerSolids,
+
     Scatter,
 
     // ── Auxiliary family ─────────────────────────────────────────────────────

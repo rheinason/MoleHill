@@ -249,7 +249,8 @@ public sealed partial class MoleHillPanel
         int decimalPlaces = 3,
         string? help = null,
         string? unitSuffix = null,
-        string blankText = "Auto")
+        string blankText = "Auto",
+        bool inline = false)
     {
         help ??= GetNumericHelp(label);
         string Show(double number) => UserNumber.WithUnit(UserNumber.Format(number, decimalPlaces), unitSuffix);
@@ -266,7 +267,7 @@ public sealed partial class MoleHillPanel
         {
             double parsed = 0.0;
             string text = textBox.Text?.Trim() ?? string.Empty;
-            if (text.Length > 0 && UserNumber.TryParseLeading(text, out double v) && v > 0.0)
+            if (text.Length > 0 && ModelUnits.TryParseTyped(text, unitSuffix, out double v) && v > 0.0)
             {
                 parsed = v;
             }
@@ -297,6 +298,13 @@ public sealed partial class MoleHillPanel
 
             Commit();
         };
+
+        if (inline)
+        {
+            textBox.Width = UiMetrics.FillFieldMin;
+            StyleTextBox(textBox);
+            return CreateInlineRow(label, help, textBox);
+        }
 
         return new PropertyRow(CreateHelpLabel(label, help, 0), textBox, expandWidget: true);
     }
@@ -557,7 +565,7 @@ public sealed partial class MoleHillPanel
                 return;
             }
 
-            if (!UserNumber.TryParseLeading(text, out double numericValue))
+            if (!ModelUnits.TryParseTyped(text, unitSuffix, out double numericValue))
             {
                 SyncControls(committedValue);
                 return;

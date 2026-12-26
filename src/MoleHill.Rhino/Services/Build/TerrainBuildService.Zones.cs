@@ -127,6 +127,7 @@ internal sealed partial class TerrainBuildService
             if (group.EntryIndices.All(index => faceGroups.Faces(index).Length == 0))
                 continue;
 
+            int firstOutput = build.ZoneObjects.Count;
             RhinoMesh? joined = null;
             if (zone.SplitToSeparateMesh)
             {
@@ -209,6 +210,9 @@ internal sealed partial class TerrainBuildService
                     AppearanceSource = GeneratedAppearanceSource.Layer,
                     LayerPath = layers.Formation
                 });
+
+                if (terrain.ShowLayerSolids)
+                    AddLayerSolids(snapshot, zone, buildUp, drawingMesh, build, firstOutput);
             }
 
             if (!ReferenceEquals(drawingMesh, joined))

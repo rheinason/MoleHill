@@ -55,6 +55,7 @@ internal static partial class TerrainAnalysisAnnotationBuilder
         bool showElevationGrid,
         bool showStationLabels,
         double textHeight,
+        double horizontalScale,
         double verticalScale,
         IReadOnlyList<SectionBuildUpBand>? buildUpBands = null)
     {
@@ -79,7 +80,7 @@ internal static partial class TerrainAnalysisAnnotationBuilder
         // Matches EmitCombinedProfileObjects: station figures centred 1.5 text heights under the axis, the
         // title 2 under those, then 1.5 per key row, each text half a height deep.
         double th = Math.Max(textHeight, double.Epsilon);
-        int keyRows = DescribeProfileKey(analysis, DescribeProfiles(profiles, existingGround), existingGround != null).Count;
+        int keyRows = ArrangeBuildUpKey(analysis, profiles, existingGround, buildUpBands, horizontalScale, th).Rows;
         double band = (showStationLabels ? 2.0 * th : 0.0) +
             (analysis.ShowSectionTitle ? (2.5 * th) + (1.5 * th * keyRows) : 0.0);
         return new SectionFrame(
@@ -171,7 +172,7 @@ internal static partial class TerrainAnalysisAnnotationBuilder
                 snapshot, cutGeometry, analysis, profiles, tolerance, build, baseMesh, referenceMesh);
             SectionFrame frame = MeasureSection(
                 analysis, profiles, existing, analysis.ElevationGridInterval, analysis.ShowElevationGrid,
-                analysis.ShowStationLabels, textHeight, verticalScale,
+                analysis.ShowStationLabels, textHeight, horizontalScale: 1.0, verticalScale,
                 SliceBuildUpBands(snapshot, build, cutGeometry, tolerance));
             sections.Add((profiles, cutVertices, existing, frame));
             availableTerrainCount = Math.Max(availableTerrainCount, profiles.Count);
@@ -301,7 +302,7 @@ internal static partial class TerrainAnalysisAnnotationBuilder
                     snapshot, cutGeometry, analysis, profiles, tolerance, build, baseMesh, referenceMesh);
                 SectionFrame frame = MeasureSection(
                     analysis, profiles, existing, analysis.ElevationGridInterval, analysis.ShowElevationGrid,
-                    analysis.LabelStations, textHeight, verticalScale,
+                    analysis.LabelStations, textHeight, horizontalScale: 1.0, verticalScale,
                     SliceBuildUpBands(snapshot, build, cutGeometry, tolerance));
                 slices.Add((
                     alignment.GetLength(new Interval(alignment.Domain.T0, station.Parameter)),
@@ -445,7 +446,7 @@ internal static partial class TerrainAnalysisAnnotationBuilder
                 snapshot, cutGeometry, analysis, profiles, tolerance, build, baseMesh, referenceMesh);
             SectionFrame frame = MeasureSection(
                 analysis, profiles, existing, analysis.ElevationGridInterval, analysis.ShowElevationGrid,
-                analysis.ShowStationLabels, textHeight, verticalScale,
+                analysis.ShowStationLabels, textHeight, horizontalScale: 1.0, verticalScale,
                 SliceBuildUpBands(snapshot, build, cutGeometry, tolerance));
             sections.Add((curve, profiles, existing, frame));
             availableTerrainCount = Math.Max(availableTerrainCount, profiles.Count);
@@ -975,14 +976,24 @@ internal static partial class TerrainAnalysisAnnotationBuilder
             build.AuxiliaryObjects.Add(BuildTextObject(analysis, titleText, layerRoles, $"{sectionLabel} title", LayerRole.SectionsLabels));
             emitted++;
 
-            // The key reads with the title, so it follows the title's switch.
+            // The key reads with the title, so it follows the title's switch: the lines, then the build-up layers.
+            double firstRowElevation = axisBottom - ((belowAxis + (3.5 * th)) * perDrawingUnit);
+            double rowStep = 1.5 * th * perDrawingUnit;
             emitted += EmitProfileKey(
                 analysis, build, layerRoles, profiles, referenceSliceForProfile, cellPlane,
                 horizontalScale, verticalScale, baseElevation,
-                firstRowElevation: axisBottom - ((belowAxis + (3.5 * th)) * perDrawingUnit),
-                rowStep: 1.5 * th * perDrawingUnit,
+                firstRowElevation,
+                rowStep,
                 textHeight: th,
                 sectionLabel);
+            emitted += EmitBuildUpKey(
+                analysis, build, frame.BuildUpBands,
+                ArrangeBuildUpKey(analysis, profiles, referenceSliceForProfile, frame.BuildUpBands, horizontalScale, th).Places,
+                cellPlane, horizontalScale, verticalScale, baseElevation,
+                firstRowElevation,
+                rowStep,
+                textHeight: th,
+                layerRoles, hatchPatterns, sectionLabel, comparisonTolerance);
         }
 
         return new SectionEmissionStats(emitted, cutRegions, fillRegions);

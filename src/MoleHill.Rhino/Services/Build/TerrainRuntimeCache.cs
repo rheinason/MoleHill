@@ -815,6 +815,7 @@ internal static class TerrainRuntimeCacheCloner
             LayerPath = generated.LayerPath,
             SourceLayerPath = generated.SourceLayerPath,
             MaterialName = generated.MaterialName,
+            SectionFill = generated.SectionFill,
             InstanceDefinitionName = generated.InstanceDefinitionName,
             MarkerBlockTemplate = generated.MarkerBlockTemplate,
             InstanceUserStrings = generated.InstanceUserStrings == null

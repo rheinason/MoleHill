@@ -46,6 +46,10 @@ Hatches
     large zone can slow every rebuild. Turn it on again for plan drawings." Turning it on rebuilds the
     zones.
 
+Layer Solids
+:   Off by default. On, every build-up layer is also built as a closed solid, so Rhino's clipping planes and
+    `ClippingDrawings` can show the layers. See [Build-ups in Rhino sections](#build-ups-in-rhino-sections).
+
 ### The eye toggle
 
 The icon on the **Zones** tab itself does the same as the **View** choice: it toggles between the
@@ -135,11 +139,16 @@ Material
 Build-up
 :   The layers under the zone's finished surface, from the tab's [Build-ups](#build-ups). **None**
     (default) gives the zone none. With one, the zone draws its formation level, Earthworks can measure to
-    it, and sections draw the layers. The chosen build-up's layers show right under the field and can be
-    edited there; an edit changes every zone that uses the build-up.
-    **+** (shown while the zone has none) makes a build-up named after the zone and assigns it.
-    **Copy** (shown while it has one) copies the build-up and assigns the copy, so this zone's layers can
-    change without changing other zones'. One Undo takes back either. A build-up that has been deleted is
+    it, and sections draw the layers. The chosen build-up is drawn under the field as a small section: its
+    layers to scale with their patterns, names and thicknesses, then its depth and how many zones share it.
+    Click the drawing to go to the build-up's card under [Build-ups](#build-ups), where its layers are
+    edited.
+
+    To make one without leaving the zone, choose **New build-up…** in the list. A small window opens with
+    a build-up named after the zone: set its name and layers, then press **Create** to add it to the
+    document and use it here. **New from …** starts from a copy of the build-up the zone uses, so this
+    zone's layers can differ from other zones'. **Cancel** or Esc makes nothing, and one Undo takes back a
+    Create. A build-up that has been deleted is
     listed as "Deleted build-up (missing)", and the terrain's diagnostics say so.
 
 ### Outline and Hatch
@@ -155,10 +164,12 @@ Hatch
     names the pattern; the settings inside are greyed while the hatch is off.
 
 Pattern
-:   The hatch pattern, picked from Rhino's built-in patterns and any others in the document. Default Solid.
+:   The hatch pattern, picked from Rhino's built-in patterns and any others in the document, each shown in
+    miniature. Default Solid.
 
 Scale
-:   0 (default) picks a scale from the annotation text height, so the pattern reads at the drawing's scale.
+:   Blank (**Auto**, the default) picks a scale from the annotation text height, so the pattern reads at the
+    drawing's scale.
 
 Rotation
 :   Rotation of the pattern in degrees, for example to line paving up with a building.
@@ -184,10 +195,12 @@ sub-base. Build-ups are listed under **BUILD-UPS** at the foot of the Zones tab,
 click the heading; the heading shows how many there are. They belong to the document, not to one
 terrain, so every terrain in the file can use them, and one edit updates every zone that uses it.
 
-**Add Build-up**, or **+** beside a zone's Build-up, makes one with a single layer. The card's icon is
-the build-up in miniature: its layers' section colours, stacked to their thickness.
+**Add Build-up** opens the same window as **New build-up…** in a zone's Build-up list. Once made, a build-up is
+edited here, on its card, and nowhere else: an edit changes every zone that uses it. The card's icon is
+the build-up in miniature: its layers' section colours, stacked to their thickness. The line under the
+name gives its depth, its number of layers and how many zones use it.
 
-The layers are a list, top first: each row shows the layer's section colour, its name and its thickness.
+The layers are a list, top first: each row shows the layer's section colour and pattern, its name and its thickness.
 Click a row to select it; the buttons beside the list add a layer under the others, remove the selected
 one, and move it up or down. The selected layer is edited under the list:
 
@@ -196,16 +209,17 @@ Name
 
 Thickness
 :   Measured straight down, in model units. The swatch beside it is the layer's section colour; click it
-    to change it. Default grey.
+    to change it. Each new layer starts with a colour the build-up does not use yet.
 
 Material
-:   The Rhino material the layer is made of, reported with its quantity. **None** (default) leaves it
+:   The Rhino material the layer is made of, reported with its quantity and used on its solid when
+    **Layer Solids** is on. **None** (default) leaves it
     unset.
 
 Pattern
 :   The hatch pattern sections draw the layer with. Default Solid.
 
-The same editor shows under a zone's Build-up field. The card's buttons duplicate or delete the build-up;
+The window that makes a build-up has the same fields. The card's buttons duplicate or delete the build-up;
 a deleted build-up leaves the zones that used it without one. The editor ends with the depth to formation.
 
 A zone with a build-up:
@@ -216,8 +230,25 @@ A zone with a build-up:
 - reports each layer's volume (plan area × thickness) under **Results**.
 - is measured to formation by [Earthworks](../analysis/earthworks.md) when the card's **Measure to** is
   **Formation** (the default): the material dug out for the build-up counts as cut.
-- shows its layers in every section that crosses it, as bands under the profile, hatched with each layer's
-  pattern and colour on the terrain's `Sections::Build-ups` layer.
+- shows its layers in every MoleHill section that crosses it, as outlined bands under the profile, hatched
+  with each layer's pattern and colour on the terrain's `Sections::Build-ups` layer, and named in the
+  section's key.
+
+### Build-ups in Rhino sections
+
+Rhino fills only closed objects where it cuts them. A zone's surface and its formation are open, so a
+clipping plane shows a build-up as two lines. To see the layers:
+
+1. Tick **Layer Solids** in the tab's toolbar.
+2. Bake the terrain. `ClippingDrawings` works on baked objects, not on the preview.
+3. Add a clipping plane and run Rhino's `ClippingDrawings`.
+4. Set **DisplayColor** to **ByInputObject** in the command's options. Rhino's default, **ByLayer**, draws
+   every pattern in black.
+
+Each layer is cut as an outlined area with its own pattern and colour. The solids go on
+`Zones::Build-ups`, one layer per build-up layer, and each carries its own section style. After changing a
+build-up, bake again and update the drawing. The solids add one object per layer for each separate piece of a
+zone, so leave the switch off when you do not need them.
 
 ## Results
 
@@ -231,17 +262,17 @@ Surface area
 :   True 3D area of the zone's surface.
 
 Elevation
-:   Lowest, area-weighted average and highest elevation.
+:   Lowest (Min), area-weighted average (Avg) and highest (Max) elevation.
 
 Slope
-:   Lowest, area-weighted average and highest slope, in your slope unit.
+:   Lowest (Min), area-weighted average (Avg) and highest (Max) slope, in your slope unit.
 
 Mesh output
 :   How many mesh objects and triangles the zone produced.
 
 Build-up
-:   The build-up's name and depth to formation, then one line per layer: its name, material, thickness and
-    volume. Shown only for a zone with a build-up.
+:   The build-up's name and depth to formation, then a row per layer: its volume, thickness and
+    material. Shown only for a zone with a build-up.
 
 Earthworks
 :   Cut, Fill and Net volume for this zone, measured against the enabled [Earthworks](../analysis/earthworks.md)

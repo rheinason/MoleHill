@@ -146,6 +146,9 @@ internal static class UiTheme
     /// <summary>Edge drawn round a small colour swatch so a colour matching the panel still shows.</summary>
     public static Color SwatchOutline => Color.FromArgb(0, 0, 0, 90);
 
+    /// <summary>The paper a hatch pattern's swatch is drawn on, in both themes: patterns are read as drawings.</summary>
+    public static Color SwatchPaper => Color.FromArgb(245, 245, 242);
+
     // ── Brand ──────────────────────────────────────────────────────────────
     /// <summary>The toolbar icons' green accent (#199D49), used where a control draws a single highlight.</summary>
     public static Color BrandAccent => Color.FromArgb(25, 157, 73);

@@ -62,13 +62,14 @@ internal static class BuildUpParameterCatalog
             (layer, value) => layer.SectionHatchPatternName = string.IsNullOrWhiteSpace(value) ? null : value,
             "The hatch pattern the layer's band is drawn with in sections.",
             optionsFor: layer => ZoneParameterCatalog.HatchPatternOptions(layer.SectionHatchPatternName),
-            picker: ChoicePicker.Plain),
+            picker: ChoicePicker.PatternSwatch),
     };
 
-    /// <summary>One line for a collapsed build-up card: its depth and layer names.</summary>
-    public static string Describe(BuildUpDefinition buildUp, Func<double, string> formatLength) =>
+    /// <summary>One line for a build-up card: its depth, its layers and how many zones an edit reaches. The
+    /// layer names were here too, and never fitted.</summary>
+    public static string Describe(BuildUpDefinition buildUp, int users, Func<double, string> formatLength) =>
         SummaryText.Join(
             formatLength(buildUp.TotalThickness),
             buildUp.Layers.Count == 1 ? "1 layer" : $"{buildUp.Layers.Count} layers",
-            string.Join(", ", buildUp.Layers.Select(layer => layer.Name)));
+            users switch { 0 => "Not used", 1 => "1 zone", _ => $"{users} zones" });
 }

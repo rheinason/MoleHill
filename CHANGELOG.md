@@ -24,12 +24,25 @@ beta prereleases. Earlier versions are recorded only in the git history.
   Earthworks gains **Measure to**: **Formation** (default) counts the dig for the build-up as cut;
   **Finished surface** measures to the top as before. Thickness is vertical, and the formation steps
   vertically where two build-ups meet.
+- **Layer Solids** on the Zones toolbar (off by default) also builds each build-up layer as a closed solid
+  with its own section style, so Rhino's clipping planes and `ClippingDrawings` show the layers after a bake.
+- Scatter on terrain zones plants in a zone with a build-up, and sculpting no longer pulls its formation up to
+  the surface.
+- Sections outline each build-up layer, fit its hatch pattern to the layer's thickness, and name the layers
+  in the section's key.
 - The zone card is shorter and has no drop-downs. Material, Build-up, hatch pattern and output layer are
   picker fields that show the choice with its colour and open a searchable list, with an **x** back to the
   default. Checkboxes and the hatch's Scale and Rotation take one line each, and the hatch is switched on
-  in its section's heading. The chosen build-up's layers are edited right under the zone's Build-up, where
-  **+** makes one for the zone and **Copy** gives the zone its own copy.
-- A build-up's layers are a list (colour, name, thickness) with add, remove and move buttons, and the
+  in its section's heading. The chosen build-up is drawn to scale right under the zone's Build-up.
+- **New build-up…** in a zone's Build-up list makes one in place: a small window with its name and layers, added
+  and assigned on **Create**. **New from …** starts from the one the zone uses. Afterwards a build-up is
+  edited in one place, its card under Build-ups; clicking the drawing on a zone goes there.
+- Hatch patterns are picked from miniatures, and new build-up layers start in different colours.
+- Length fields accept a typed unit: `100mm`, `10 cm`, `4in` or `2ft` is converted to the document's unit. The
+  unit used to be ignored, so `100mm` in a metre document became 100 m. A unit that does not fit the field
+  now reverts.
+- Zone results list each build-up layer on its own row, and name the lowest, average and highest figures.
+- A build-up's layers are a list (colour, pattern, name, thickness) with add, remove and move buttons, and the
   selected layer edited once under it.
 - Card names no longer run under the card's buttons in a narrow panel, and the Zones toolbar's controls
   wrap instead of pushing **Add Zone** out of a 240 px panel.

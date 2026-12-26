@@ -596,8 +596,25 @@ steps vertically at seams (`BuildFormationArrays`). That figure is measured in t
 to the Earthworks summary afterwards as a patched clone (`ApplyFormationEarthworks`), never to the cached
 summary, when the card's `MeasureTo` is `Formation`. **Zones therefore run before analyses and
 annotations**: sections slice the zone meshes along their cut to draw each layer as a hatched band
-(`TerrainAnalysisAnnotationBuilder.BuildUps.cs`, `LayerRole.SectionsBuildUps`, coloured per layer), and a
-section's fingerprint includes the zone stage's when the document has build-ups.
+(`TerrainAnalysisAnnotationBuilder.BuildUps.cs`, `LayerRole.SectionsBuildUps`, coloured per layer, with an
+outline by layer), and a section's fingerprint includes the zone stage's when the document has build-ups.
+A band's pattern scale comes from `HatchPatternSnapshot.ResolveScaleForDepth`, since text-height spacing is
+coarser than most layers. The key's layer rows are placed by `SectionKeyLayout`, called by both
+`MeasureSection` and the drawing so the reserved room and the drawn key agree. In the panel a zone picks a
+build-up, or makes one in the `BuildUpBuilder` (a draft that reaches the document only on Create), and shows it
+as a read-only `BuildUpSectionView`. An existing build-up is edited only on its card in the tab's Build-ups
+section, since an edit reaches every zone using it; `HatchSwatch` fills every swatch as a section
+would.
+
+Rhino's clipping sections fill closed objects only, so the finished and formation meshes give two lines per
+zone. `TerrainDefinition.ShowLayerSolids` (the tab's **Layer Solids** switch, off by default, a build input)
+adds a closed mesh per layer and edge-connected piece (`VerticalSlab` in Core, `AddLayerSolids`,
+`LayerRole.ZoneLayerSolids`). Its section style is `GeneratedRhinoObject.SectionFill`, applied to the object at
+bake, not to the layer, so baking again follows the build-up; the pattern scale comes from the layer's
+thickness, so it holds in any model unit. The top solid's upper face is the finished surface: the preview
+draws solids before the zone's mesh and the bake adds them after it, because the conduit shows the last drawn
+of two coincident faces and Rhino the first added. Anything reading `ZoneObjects` as the zone's surface must
+filter on `LayerRole.Zones`: the formation and the solids share its outline (scatter and sculpt did not).
 Rhino's zone stage reads closed curves, horizontal planar surfaces and hatches; a surface or hatch
 zones by its outer loops only. It orders boundaries through Core `ZonePriorityResolver` using stack position, source
 order, and optional input elevation. Stack-priority zones separate elevation-sorted runs; this makes

@@ -89,6 +89,8 @@ internal static class UiMetrics
     public const int CardTypeIconSize = 10;
 
     /// <summary>Gap between the name line and the type/summary line.</summary>
+    /// <summary>Width of the to-scale layer column in a build-up's section view.</summary>
+    public const int BuildUpColumnWidth = 40;
     public const int CardHeaderLineGap = SpaceXSmall;
     public const int CardAccentWidth = 5;
     public const int CardHorizontalPadding = 8;

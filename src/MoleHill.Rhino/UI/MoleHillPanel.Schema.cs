@@ -113,7 +113,8 @@ public sealed partial class MoleHillPanel
                     parameter.DecimalPlaces,
                     parameter.Help,
                     unitSuffix: ResolveUnitSuffix(unit),
-                    blankText: parameter.BlankText);
+                    blankText: parameter.BlankText,
+                    inline: parameter.Inline);
 
             case ParameterKind.Slider:
                 // The slider track stays in the stored unit (degrees for a slope — the only bounded

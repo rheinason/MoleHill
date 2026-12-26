@@ -96,7 +96,7 @@ The collapsed card shows the number of objects and the station interval, for exa
 - Choose a **Section Width** wider than the area you care about: each section is cut only that wide.
 - Many stations mean many drawings. A long alignment with a 1 m **Station Interval** produces a very large sheet; raise the interval or use **Columns** to keep the grid compact.
 - To see how a design departs from existing ground at every station, set **Compare To** to **Rhino Geometry** or **Another Terrain**.
-- Where the section crosses a zone with a [build-up](../zones/index.md#build-ups), its layers are drawn as bands under the profile, hatched with each layer's own pattern and colour, on `Sections::Build-ups`.
+- Where the section crosses a zone with a [build-up](../zones/index.md#build-ups), its layers are drawn as bands under the profile, each outlined and hatched with its own pattern and colour, on `Sections::Build-ups`. The key under the title names them. The pattern's spacing follows the layer's thickness, so thin layers stay readable; a higher **Vertical Exaggeration** makes them deeper.
 
 ## See also
 

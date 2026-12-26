@@ -20,8 +20,10 @@ internal static partial class TerrainAnalysisAnnotationBuilder
 
     private static class SectionDisplayOrder
     {
-        public const int Fill = -3;
-        public const int Grid = -2;
+        public const int Fill = -5;
+        public const int Grid = -4;
+        public const int BuildUp = -3;
+        public const int BuildUpOutline = -2;
         public const int Existing = -1;
         public const int Proposed = 1;
     }

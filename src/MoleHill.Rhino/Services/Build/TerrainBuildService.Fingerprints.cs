@@ -107,6 +107,7 @@ internal sealed partial class TerrainBuildService
         // Output layers come from the role table, and an automatic hatch scale from the annotation text height.
         builder.Add(snapshot.LayerRoles.Fingerprint);
         builder.Add(terrain.ShowZoneHatches);
+        builder.Add(terrain.ShowLayerSolids);
 
         // The build-ups the zones use, by content: editing one in the library rebuilds the zones using it.
         foreach (BuildUpDefinition buildUp in snapshot.BuildUps.Values.OrderBy(item => item.Id))

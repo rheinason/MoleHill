@@ -5,7 +5,8 @@
 MoleHill works in your document's **model units** and needs real ones (File ‣ Properties ‣ Units). With
 units set to None, terrain creation and builds are blocked and the command line says
 *MoleHill requires model units.* Every length on every card is in model units, and areas and volumes are
-shown in the matching units.
+shown in the matching units. You can still type a length in any unit, such as `100mm` in a metre document: see
+[Number fields](../interface/editors.md#number-fields).
 
 If you change the document's units with scaling, MoleHill scales its stored lengths with the geometry and
 rebuilds. Slopes, angles, percentages and counts do not change.

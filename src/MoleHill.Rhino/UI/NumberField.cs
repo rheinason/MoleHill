@@ -1,6 +1,7 @@
 using Eto.Drawing;
 using Eto.Forms;
 using MoleHill.Core.Analysis;
+using MoleHill.Rhino.Services;
 
 namespace MoleHill.Rhino.UI;
 
@@ -12,7 +13,8 @@ namespace MoleHill.Rhino.UI;
 /// other is a declaration change.
 ///
 /// Typing, selection and clipboard are Windows' own. The reading is ours: <see cref="UserNumber"/> reads the
-/// text, so "3.5", "3,5" and "2,5 m" mean what they say on any machine. The stepper's parser chose point or
+/// text, so "3.5", "3,5" and "2,5 m" mean what they say on any machine, and a typed length unit is converted
+/// to the field's ("100mm" in metres is 0.100). The stepper's parser chose point or
 /// comma by culture and read "3,5" (or a numpad decimal key on a fo-FO keyboard) as 35.
 ///
 /// A commit (Enter, leaving the field, an arrow, Up/Down; Shift steps ×10) reads the text, clamps it,
@@ -107,6 +109,9 @@ internal sealed class NumberField : Panel
         }
     }
 
+    /// <summary>The unit typed text is read in when the field does not show it, because its label does.</summary>
+    public string? TypedUnit { get; set; }
+
     public double MinValue { get; set; } = double.MinValue;
     public double MaxValue { get; set; } = double.MaxValue;
     public double Increment { get; set; } = 1.0;
@@ -120,7 +125,7 @@ internal sealed class NumberField : Panel
     /// <summary>Reads the text as typed so far, clamped, without committing it (for live previews).</summary>
     public bool TryReadTyped(out double value)
     {
-        bool ok = UserNumber.TryParseLeading(TextBox.Text, out value);
+        bool ok = ModelUnits.TryParseTyped(TextBox.Text, TypedUnit ?? _unit, out value);
         value = Clamp(value);
         return ok;
     }

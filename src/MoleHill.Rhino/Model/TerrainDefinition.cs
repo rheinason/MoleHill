@@ -49,6 +49,13 @@ public sealed class TerrainDefinition
     /// </summary>
     public bool ShowZoneHatches { get; set; } = true;
 
+    /// <summary>
+    /// Whether build-ups are also built as closed solids, one per layer, which Rhino's clipping sections and
+    /// drawings can fill. Off by default: a zone's build-up is its formation surface otherwise, and the solids
+    /// add an object per layer and zone. A build input like <see cref="ShowZoneHatches"/>.
+    /// </summary>
+    public bool ShowLayerSolids { get; set; }
+
     public bool ShowAnalysisOutputs { get; set; } = true;
 
     public bool ShowMeshWires { get; set; } = false;

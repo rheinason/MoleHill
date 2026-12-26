@@ -47,9 +47,13 @@ public static class UserNumber
     /// Reads the number at the start of <paramref name="text"/> and ignores what follows, so a field that
     /// shows its unit ("2.5 m") reads back as 2.5 whether or not the user kept the unit.
     /// </summary>
-    public static bool TryParseLeading(string? text, out double value)
+    public static bool TryParseLeading(string? text, out double value) => TryParseLeading(text, out value, out _);
+
+    /// <summary>As above, also giving what followed the number, trimmed: the unit typed, for <see cref="UnitInput"/>.</summary>
+    public static bool TryParseLeading(string? text, out double value, out string rest)
     {
         value = 0.0;
+        rest = string.Empty;
         string trimmed = (text ?? string.Empty).Trim();
 
         // The number is the leading run of number characters; whatever follows is the unit. A run that mixes
@@ -67,7 +71,10 @@ public static class UserNumber
         for (int length = token.Length; length > 0; length--)
         {
             if (TryParse(token[..length], out value))
+            {
+                rest = trimmed[length..].Trim();
                 return true;
+            }
         }
 
         return false;

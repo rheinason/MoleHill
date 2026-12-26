@@ -50,7 +50,7 @@ internal static class ZoneParameterCatalog
             "Its texture mapping and scale are set in Rhino's material editor.",
             optionsFor: zone => MaterialOptions(zone.MaterialName),
             picker: ChoicePicker.MaterialSwatch),
-        // Drawn by the panel: the picker, New/Copy, and the chosen build-up's layers under it.
+        // Drawn by the panel: the picker with its New entries, and the chosen build-up drawn under it.
         ZoneParam.Choice(
             "buildUp",
             "Build-up",
@@ -88,15 +88,16 @@ internal static class ZoneParameterCatalog
             (zone, value) => zone.HatchPatternName = string.IsNullOrWhiteSpace(value) ? null : value,
             "The hatch pattern. Patterns in the document are listed, as well as Rhino's built-in ones.",
             optionsFor: zone => HatchPatternOptions(zone.HatchPatternName),
-            picker: ChoicePicker.Plain),
-        ZoneParam.Number(
+            picker: ChoicePicker.PatternSwatch),
+        ZoneParam.OptionalNumber(
             "hatchScale",
             "Scale",
             zone => zone.HatchScale,
             (zone, value) => zone.HatchScale = value,
-            "Scale of the hatch pattern. 0 picks a scale from the annotation text height, so the pattern " +
-            "reads at the drawing's scale.",
-            min: 0,
+            // Nothing to show greyed: the scale is worked out in the build, from the annotation text height.
+            inheritedValue: _ => 0.0,
+            help: "Scale of the hatch pattern. Leave it blank (Auto) to take a scale from the annotation text " +
+                "height, so the pattern reads at the drawing's scale.",
             decimalPlaces: 2,
             inline: true),
         ZoneParam.Number(
@@ -138,7 +139,7 @@ internal static class ZoneParameterCatalog
         string.IsNullOrWhiteSpace(zone.LayerName) ? null : AnalysisFormatting.GetLeafLayerName(zone.LayerName!);
 
     /// <summary>"None", then every build-up by name. A deleted one the zone still names stays listed as
-    /// missing, so the row says what the zone asks for. New and Copy are the field's buttons, not options.</summary>
+    /// missing, so the row says what the zone asks for. The panel adds its New entries, which are actions.</summary>
 
     internal static IReadOnlyList<(string Key, string Label)> BuildUpOptions(
         IReadOnlyList<BuildUpDefinition> library,

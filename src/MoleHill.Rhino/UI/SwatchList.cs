@@ -109,7 +109,7 @@ internal sealed class SwatchList : Drawable
             float x = UiMetrics.SpaceMedium;
             float swatchTop = top + (RowHeight - swatch) / 2f;
             g.FillRectangle(UiTheme.MutedText, x - 1, swatchTop - 1, swatch + 2, swatch + 2);
-            g.FillRectangle(Color.FromArgb(row.Argb), x, swatchTop, swatch, swatch);
+            HatchSwatch.Fill(g, new RectangleF(x, swatchTop, swatch, swatch), Color.FromArgb(row.Argb), row.PatternName);
             x += swatch + UiMetrics.SpaceMedium;
 
             Color ink = selected ? UiTheme.SegmentSelectedText : Enabled ? UiTheme.PrimaryText : UiTheme.MutedText;

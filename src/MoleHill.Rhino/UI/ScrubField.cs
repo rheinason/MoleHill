@@ -22,6 +22,7 @@ internal sealed class ScrubField : Panel
     private readonly Drawable _display;
     private readonly string _label;
     private readonly Func<double, string> _format;
+    private readonly Func<string?, double?> _parse;
     private readonly Action<double, bool> _onChanged;
     private readonly Func<double> _resetValue;
     private readonly double? _min;
@@ -39,6 +40,7 @@ internal sealed class ScrubField : Panel
         string label,
         double value,
         Func<double, string> format,
+        Func<string?, double?> parse,
         Action<double, bool> onChanged,
         Func<double> resetValue,
         double? min = null,
@@ -49,6 +51,7 @@ internal sealed class ScrubField : Panel
         _label = label;
         _value = value;
         _format = format;
+        _parse = parse;
         _onChanged = onChanged;
         _resetValue = resetValue;
         _min = min;
@@ -179,9 +182,10 @@ internal sealed class ScrubField : Panel
     /// <summary>A click swaps the chip for a text box until it loses focus or takes Enter.</summary>
     private void PromptForValue()
     {
+        string initialText = _format(_value);
         var box = new TextBox
         {
-            Text = _format(_value),
+            Text = initialText,
             Width = Math.Max(UiMetrics.Chs(8), _display.Width),
             Height = UiMetrics.CompactControlHeight
         };
@@ -194,7 +198,8 @@ internal sealed class ScrubField : Panel
                 return;
 
             closed = true;
-            if (commit && MoleHill.Core.Analysis.UserNumber.TryParseLeading(box.Text, out double parsed))
+            // Untouched text is a rounding of the value, not an edit. The star marks an automatic value.
+            if (commit && box.Text != initialText && _parse(box.Text?.TrimEnd('*', ' ')) is double parsed)
                 Commit(parsed, live: false);
 
             Content = _display;

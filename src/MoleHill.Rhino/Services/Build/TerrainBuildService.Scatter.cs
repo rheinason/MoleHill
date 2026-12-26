@@ -126,7 +126,9 @@ internal sealed partial class TerrainBuildService
                 if (definition.UseTerrainZones)
                 {
                     using var joined = new RhinoMesh();
-                    joined.Append(build.ZoneObjects.Where(item => item.ZoneId.HasValue && definition.ZoneIds.Contains(item.ZoneId.Value))
+                    // The zone's surface only. Its formation and layer solids have the same outline, and a
+                    // region counts loops even/odd, so a second one emptied it: nothing was planted.
+                    joined.Append(build.ZoneObjects.Where(item => item.Role == LayerRole.Zones && item.ZoneId.HasValue && definition.ZoneIds.Contains(item.ZoneId.Value))
                         .Select(item => item.Geometry).OfType<RhinoMesh>());
                     joined.Vertices.CombineIdentical(true, true);
                     foreach (Polyline border in joined.GetNakedEdges() ?? Array.Empty<Polyline>())

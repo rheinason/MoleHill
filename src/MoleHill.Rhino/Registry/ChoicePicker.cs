@@ -11,8 +11,11 @@ internal enum ChoicePicker
     /// <summary>Not a picker: segments or a drop-down, as the option count decides.</summary>
     None,
 
-    /// <summary>A picker with names only (hatch patterns).</summary>
+    /// <summary>A picker with names only, or with swatches its row draws itself (build-ups).</summary>
     Plain,
+
+    /// <summary>A picker of hatch patterns, each drawn in miniature.</summary>
+    PatternSwatch,
 
     /// <summary>A picker of render materials, each with its colour.</summary>
     MaterialSwatch,

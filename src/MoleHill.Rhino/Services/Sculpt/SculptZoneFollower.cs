@@ -1,3 +1,4 @@
+using MoleHill.Rhino.Model;
 using MoleHill.Core.Sculpting;
 using Rhino.Geometry;
 using RhinoMesh = Rhino.Geometry.Mesh;
@@ -97,7 +98,10 @@ internal sealed class SculptZoneFollower
         _boundSources = sources;
     }
 
+    /// <summary>The zones' surfaces. A formation or layer solid lies below the ground, and following it would
+    /// pull it up onto the surface.</summary>
     private static RhinoMesh[] EligibleSources(IReadOnlyList<GeneratedRhinoObject> zones) => zones
+        .Where(zone => zone.Role == LayerRole.Zones)
         .Select(zone => zone.Geometry as RhinoMesh)
         .Where(mesh => mesh != null && mesh.Faces.QuadCount == 0 && mesh.Faces.Count > 0)
         .Cast<RhinoMesh>()

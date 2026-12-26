@@ -26,6 +26,7 @@ internal sealed class CardStack
     private readonly Action _rebuild;
     private readonly HashSet<Guid> _collapsed = new();
     private readonly List<Guid> _ids = new();
+    private readonly Dictionary<Guid, Control> _cards = new();
     private readonly Dictionary<Guid, Panel> _targets = new();
     private readonly Dictionary<Guid, (Panel Strip, Color Accent)> _strips = new();
     private Guid _terrainId;
@@ -90,6 +91,7 @@ internal sealed class CardStack
         _targets.Clear();
         _strips.Clear();
         _ids.Clear();
+        _cards.Clear();
         _dragOver = null;
         Layout.Items.Clear();
     }
@@ -122,8 +124,14 @@ internal sealed class CardStack
             WireCardDrop(wrapper, id);
         }
 
+        _cards[id] = wrapper;
         Add(wrapper);
     }
+
+    /// <summary>How far down the stack card <paramref name="id"/> starts, once laid out; null when it is not shown.</summary>
+    public int? TopOf(Guid id) => _cards.TryGetValue(id, out Control? card)
+        ? (int)Math.Round(card.PointToScreen(PointF.Empty).Y - Layout.PointToScreen(PointF.Empty).Y)
+        : null;
 
     /// <summary>The coloured strip down a card's left edge.</summary>
     public static Panel CreateStrip(Color accent) =>

@@ -63,7 +63,7 @@ Escape closes the popup from either the search box or the grid.
   counts and redraw-only **Show Issues** binding), `.Editors.cs` (form-control vocabulary -
   `CreateSourceEditor`/`CreateNumericEditor`/`CreateDropDownEditor`/...), `.Schema.cs` (schema to
   card-row builder for registry-driven modifier, analysis and annotation cards), `.Status.cs` (the detailed live/final build log,
-  copy log, copy case, and structured diagnostic formatting), and per-tab card builders `.Modifiers.cs`, `.Zones.cs` (with `.BuildUps.cs`, the document build-up cards in a folding section at the foot of the Zones tab and the layer-list editor a zone's Build-up row also shows, and `.Pickers.cs`, the picker rows),
+  copy log, copy case, and structured diagnostic formatting), and per-tab card builders `.Modifiers.cs`, `.Zones.cs` (with `.BuildUps.cs`, the document build-up cards in a folding section at the foot of the Zones tab and the layer-list editor they share with the builder window, and `.Pickers.cs`, the picker rows),
   `.Analysis.cs`, `.Annotations.cs`, `.Objects.cs`, `.LayerPickers.cs`. The Analysis and
   Annotations tabs are separate top to bottom - separate stacks, toolbars, card maps, card builders and
   definition types - because analyses and annotations are separate content families
@@ -243,8 +243,14 @@ margin on the scrollable, not the content: the pinning stopped the scan dialog's
 - `PickerField.cs` - Blender's library field: the chosen document thing (material, build-up, layer,
   pattern) as swatch + name + chevron in one drawn field, opening a `SearchableMenu`. Rows declare it with
   `ChoicePicker` on a `Choice`; `MoleHillPanel.Pickers.cs` builds the row (short label, field, x back to the
-  default, extra buttons) and the swatches. Opt-in: the zone and build-up cards use it, other cards keep
+  default) and the swatches. Opt-in: the zone and build-up cards use it, other cards keep
   their drop-downs.
+- `BuildUpSectionView.cs` - a build-up drawn as a small section, layers to scale and led out to their names;
+  what a zone shows of its build-up. A click goes to the build-up's card, the one place it is edited.
+- `BuildUpBuilder.cs` - the small window that makes a build-up in place, from a zone's Build-up list or **Add
+  Build-up**. It edits a draft through the card's own layer editor and hands it over once, on Create.
+- `HatchSwatch.cs` - fills an area as a section would (solid, or pattern lines on paper); used by the section
+  view, the layer list and the pattern pickers.
 - `SwatchList.cs` / `SwatchListRow.cs` - Blender's UI list: colour, name and value per row, one row
   selected, edited once under the list. The build-up layers use it, with add/remove/move buttons beside.
 - `CardSectionToggle.cs` - a `CardSection` heading's on/off checkbox (Blender's panel-header switch),

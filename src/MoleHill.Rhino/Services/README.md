@@ -161,6 +161,7 @@ layer table, dimension styles, and layouts can act on. See `docs/architecture.md
   scale from the style's effective text height (`TextHeight * DimensionScale`). `ListStyleNames` feeds the
   Annotations tab's style picker; `LayerRoleService.ResolveAnnotationStyleName`/`SetAnnotationStyle` read
   and write the Annotation role's style on the document's template copy.
+- `GeneratedSectionFill.cs` - the section style a baked closed solid carries, so Rhino fills it where cut.
 - `HatchPatternService.cs` - the same boundary for hatch patterns, whose indices are document-scoped.
   Creates Rhino's built-in patterns on demand, reuses a user-authored pattern of the same name untouched,
   and degrades an unresolvable pattern to Solid so a fill never silently disappears.

@@ -519,7 +519,7 @@ public sealed partial class MoleHillPanel
             if (unloaded || timerDisposed)
                 return;
             double number = committedValue;
-            if (!cancel && (!UserNumber.TryParseLeading(valueText.Text, out number) || !double.IsFinite(number)))
+            if (!cancel && (!ModelUnits.TryParseTyped(valueText.Text, null, out number) || !double.IsFinite(number)))
                 number = committedValue;
             textEditActive = false;
             Commit(number);

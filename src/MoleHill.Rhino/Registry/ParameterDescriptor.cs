@@ -404,10 +404,12 @@ internal sealed class ParameterDescriptor<TDefinition>
         ParameterUnit unit = ParameterUnit.None,
         Func<TDefinition, bool>? visibleWhen = null,
         Func<TerrainDefinition, TDefinition, double>? inheritedValueFromTerrain = null,
-        string blankText = "Auto") =>
+        string blankText = "Auto",
+        bool inline = false) =>
         new()
         {
             Kind = ParameterKind.OptionalNumber,
+            Inline = inline,
             BlankText = blankText,
             Key = key,
             Label = label,

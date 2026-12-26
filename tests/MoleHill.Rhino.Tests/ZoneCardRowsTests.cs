@@ -31,7 +31,7 @@ public sealed class ZoneCardRowsTests
     {
         Assert.Equal(ChoicePicker.MaterialSwatch, Row("material").Picker);
         Assert.Equal(ChoicePicker.Plain, Row("buildUp").Picker);
-        Assert.Equal(ChoicePicker.Plain, Row("hatchPattern").Picker);
+        Assert.Equal(ChoicePicker.PatternSwatch, Row("hatchPattern").Picker);
         Assert.Equal(ChoicePicker.LayerSwatch, Row("outputLayer").Picker);
     }
 
@@ -43,6 +43,11 @@ public sealed class ZoneCardRowsTests
     [InlineData("hatchRotation")]
     public void SwitchesAndHatchNumbers_StayOnOneLine(string key) =>
         Assert.True(Row(key).Inline);
+
+    [Fact]
+    public void HatchScale_BlankMeansAutomatic() =>
+        // It read "0.00", which looked like a scale of nothing.
+        Assert.Equal(ParameterKind.OptionalNumber, Row("hatchScale").Kind);
 
     [Fact]
     public void HatchSection_HeadingSwitchesTheZonesHatch()

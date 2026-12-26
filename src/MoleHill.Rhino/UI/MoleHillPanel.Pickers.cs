@@ -38,7 +38,7 @@ public sealed partial class MoleHillPanel
     /// <summary>
     /// A choice as a library field. Picking from the list calls <paramref name="choose"/>; the x (shown only
     /// when the options have a default and something else is chosen) chooses the default.
-    /// <paramref name="trailing"/> buttons go after the x (a build-up's New/Copy); <paramref name="swatchFor"/>
+    /// <paramref name="swatchFor"/>
     /// draws an option's swatch where the picker kind cannot (a build-up's stack).
     /// </summary>
     private Control CreatePickerEditor(
@@ -48,8 +48,7 @@ public sealed partial class MoleHillPanel
         Action<string> choose,
         string help,
         ChoicePicker picker,
-        Func<string, Image?>? swatchFor = null,
-        params Control?[] trailing)
+        Func<string, Image?>? swatchFor = null)
     {
         var field = CreatePickerField(options, selected, choose, picker, swatchFor);
         ApplyHelp(field, help);
@@ -60,7 +59,7 @@ public sealed partial class MoleHillPanel
                 $"Clear: {options.First(option => option.Key == ZoneParameterCatalog.DefaultKey).Label}.")
             : null;
 
-        return CreateInlineRow(label, help, field, new Control?[] { clear }.Concat(trailing).ToArray());
+        return CreateInlineRow(label, help, field, clear);
     }
 
     /// <summary>The field alone: the chosen option with its swatch, opening the list of every option.</summary>
@@ -96,11 +95,14 @@ public sealed partial class MoleHillPanel
         return field;
     }
 
-    /// <summary>A picker option's swatch: a material's or a layer's colour; none for the default or a plain picker.</summary>
+    /// <summary>A picker option's swatch: a material's or a layer's colour, a pattern in miniature; none for the default or a plain picker.</summary>
     private static Image? PickerSwatch(ChoicePicker picker, string key)
     {
         if (string.IsNullOrEmpty(key) || RhinoDoc.ActiveDoc is not { } doc)
             return null;
+
+        if (picker == ChoicePicker.PatternSwatch)
+            return HatchSwatch.Image(UiTheme.SwatchPlaceholder, key);
 
         int? argb = picker switch
         {

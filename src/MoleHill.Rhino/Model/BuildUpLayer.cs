@@ -13,8 +13,8 @@ public sealed class BuildUpLayer
     [ModelLength]
     public double Thickness { get; set; } = 0.1;
 
-    /// <summary>The Rhino render material the layer is made of, by name; null for none. Not drawn in 3D
-    /// yet: it names the material for quantities and for downstream tools.</summary>
+    /// <summary>The Rhino render material the layer is made of, by name; null for none. It names the
+    /// material for quantities, and is the material of the layer's solid when those are built.</summary>
     public string? MaterialName { get; set; }
 
     /// <summary>The hatch pattern the layer is drawn with in a section; null is Solid.</summary>

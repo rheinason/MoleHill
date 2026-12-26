@@ -155,7 +155,7 @@ Other pieces in this folder:
 - `BuildUpParameterCatalog.cs` — a build-up layer's rows, split into `LineRows` (Name, Thickness, Section
   Colour: shown in the layer list and edited for the selected layer) and `DetailRows` (Material, Pattern:
   pickers under them), and the build-up's one-line description. The zone's Build-up row is drawn by the
-  panel (picker, + / Copy, and the layer editor). The build-up cards are document cards, drawn at
+  panel (a picker with its New entries, and the build-up drawn under it). The build-up cards are document cards, drawn at
   the foot of the Zones tab by `UI/MoleHillPanel.BuildUps.cs`.
 - `GeometryInputParameterCatalog.cs` — the boundary-peel rows (`Enabled`, `Max Edge`, `Max Angle`,
   `Slope Limit`) shared by Triangulate and Add Geometry, declared once the way `ObjectParameterCatalog`

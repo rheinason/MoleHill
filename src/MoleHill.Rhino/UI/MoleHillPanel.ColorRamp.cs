@@ -96,6 +96,10 @@ public sealed partial class MoleHillPanel
                 : null;
         }
 
-        return text => UserNumber.TryParseLeading(text, out double value) ? value : null;
+        // An elevation or a cut depth is a length, shown without its unit but typed in any.
+        string? unit = analysis.GetType().IsDefined(typeof(ModelLengthMembersAttribute), inherit: true)
+            ? ResolveUnitSuffix(ParameterUnit.ModelLength)
+            : null;
+        return text => ModelUnits.TryParseTyped(text, unit, out double value) ? value : null;
     }
 }

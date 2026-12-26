@@ -29,6 +29,9 @@ Terrain analysis math. Pure, unit-tested.
   shared edges without gaps. Vertices are welded by exact position so unwelded seams chain too. The Rhino
   `TerrainSectionSlicer` keeps one per mesh in a weak table.
 - `CurveReviewRules.cs` — the curve inspector's Off/Report/Warn rule settings and their evaluation.
+- `UnitInput.cs` — reads a number typed with a length or area unit into a field's unit (`100mm` in metres is
+  0.1), refusing a unit that does not belong. The UI calls it through `ModelUnits.TryParseTyped`, which knows
+  the document's unit; `UiTokenGuardTests` fails on a UI field that reads a number without it.
 - `SlopeInput.cs` — the single parse/format point for slope values a user reads or types. Converts
   between ratio, percent, promille, degrees and `1:n` pairs; accepts a unit written into the text
   (`25%`, `150prom`, `14deg`, `1:3`, `1v:3h`) so a field takes any unit whatever it displays; and owns

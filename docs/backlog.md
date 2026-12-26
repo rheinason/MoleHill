@@ -892,15 +892,12 @@ and frame-aware slope commands. Vertical curves at bends remain the step after.
 Before it ships:
 - **Compatibility.** The new zone fields need a schema bump, or 1.8.x drops them on save. A bumped file is
   unreadable to 1.8.0 and earlier, which then erase its terrains on save. Wait until 1.8.1 has spread.
-- **Build-up result.** The per-layer volumes sit in a scrolling box about two and a half lines high. Show all.
-- **Hatch Scale** reads `0.00` when it means automatic; show it blank with the inherited value greyed.
-- **One place to edit a build-up.** The same layer editor is open under the zone and in the library.
-- Results: slope shows three decimals, and the min / average / max triples are not labelled.
 
 **Agreed 2026-12-18. Steps 1-3 done (afb0090a); step 4 implemented on `zones-pass` 2026-12-18:** a
 document-level library (`BuildUpDefinition`, saved beside the terrains), formation meshes, per-layer
 quantities, Earthworks **Measure to** (formation by default), and section bands. Per-layer 3D solids
-are not built: the formation surface is the only 3D output, by choice. Zones are a strong feature with low use. The likely reasons: zone
+were left out at first by choice. Added 2026-12-26 as **Layer Solids**, off by default, because Rhino's
+`ClippingDrawings` fills closed objects only and gave two lines per zone. Zones are a strong feature with low use. The likely reasons: zone
 meshes draw black by default (H18 in `ui-backlog.md`), and the only output is coloured meshes, so it is not
 clear why to make a zone. Order agreed with the owner:
 

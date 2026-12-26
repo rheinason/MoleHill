@@ -79,6 +79,13 @@ internal static class LayerRoleRegistry
             new LayerAppearanceDefaults(ColorArgb: FormationArgb, PrintColorArgb: FormationArgb, PlotWeight: 0.13),
             LayerRoleFacets.Mesh),
 
+        // One layer per build-up layer. The solids carry their section colour themselves, as hatches do.
+        new(LayerRole.ZoneLayerSolids, "zone-layer-solids", "Zones — Layer Solids", LayerRole.Zones, "::Build-ups",
+            null,
+            new LayerAppearanceDefaults(PlotWeight: 0.13),
+            LayerRoleFacets.Mesh,
+            ColorFromObject: true),
+
         new(LayerRole.Scatter, "scatter", "Scatter", null, "", TerrainLayerNaming.OutputRoot + "::Scatter",
             new LayerAppearanceDefaults(PlotWeight: 0.13),
             LayerRoleFacets.Block | LayerRoleFacets.Mesh,

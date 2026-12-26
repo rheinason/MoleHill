@@ -76,6 +76,10 @@ Every number shows its unit inside the box (for example `2.500 m`). Lengths are 
 - ++enter++, leaving the field, the small ▴▾ arrows, or ++up++/++down++ commit the value. ++shift++ steps
   ten times as far.
 - Typing never commits per keystroke; text that is not a number reverts.
+- A length can be typed in another unit, and is converted to the document's: `100mm`, `10 cm`, `0.1m`, `4in`
+  (or `4"`) and `2ft` (or `2'`), as well as `km`, `yd` and `mi`. In a metre document `100mm` becomes
+  `0.100 m`. A bare number is in the unit shown. Areas read the same way (`5 m2`). A unit that does not fit
+  the field (`5%` in a length), a fraction, or feet and inches together (`5'6"`) reverts.
 - Both `3.5` and `3,5` are read as 3.5, and `2,5 m` as 2.5 m.
 - Fields with a minimum or maximum clamp to them.
 

@@ -167,6 +167,9 @@ internal sealed partial class TerrainController
             attributes.PlotWeight = generated.PlotWeight.Value;
         }
 
+        if (generated.SectionFill is { } fill)
+            ApplySectionFill(doc, attributes, fill);
+
         if (generated.DisplayOrder != 0)
             attributes.DisplayOrder = generated.DisplayOrder;
 
@@ -174,6 +177,27 @@ internal sealed partial class TerrainController
         if (trackOwnership)
             ApplyOutputRenderAttributes(doc, terrain, attributes);
         return attributes;
+    }
+
+    /// <summary>On the object, not its layer, so baking again always shows the build-up as it is now, while the
+    /// layer stays the user's to style.</summary>
+    private static void ApplySectionFill(RhinoDoc doc, ObjectAttributes attributes, GeneratedSectionFill fill)
+    {
+        int pattern = HatchPatternService.EnsurePattern(doc, fill.HatchPatternName);
+        if (pattern < 0)
+            pattern = HatchPatternService.EnsurePattern(doc, HatchPatternService.SolidPatternName);
+
+        using var style = new SectionStyle
+        {
+            SectionFillRule = ObjectSectionFillRule.SolidObjects,
+            HatchIndex = pattern,
+            HatchScale = fill.HatchScale,
+            HatchPatternColor = GetOpaqueColor(System.Drawing.Color.FromArgb(fill.ColorArgb)),
+            BoundaryVisible = true,
+            BoundaryColor = System.Drawing.Color.Black
+        };
+        attributes.SetCustomSectionStyle(style);
+        attributes.SectionAttributesSource = ObjectSectionAttributesSource.FromObject;
     }
 
     private static void ApplyInstanceUserStrings(ObjectAttributes attributes, IReadOnlyDictionary<string, string>? userStrings)
@@ -805,6 +829,10 @@ internal sealed partial class TerrainController
         {
             List<GeneratedRhinoObject> zoneObjects = displayState.ZoneObjects
                 .Where(item => TerrainDisplayState.IsZoneOutputShown(terrain, item))
+                // A layer solid's upper face is the finished surface. Of two baked faces in one place Rhino
+                // shows the one added first (seen live; the preview shows the last drawn), and that must be
+                // the zone's own.
+                .OrderBy(item => item.Role == LayerRole.ZoneLayerSolids)
                 .ToList();
             IReadOnlyDictionary<string, (string Material, bool Assign)> layerMaterials =
                 PlanZoneLayerMaterials(doc, terrain, zoneObjects, replacedIds.ToHashSet(), restyledLayers);

@@ -50,6 +50,9 @@ internal sealed class GeneratedRhinoObject
 
     public string? MaterialName { get; init; }
 
+    /// <summary>How Rhino fills the object where it is cut; null leaves that to its layer.</summary>
+    public GeneratedSectionFill? SectionFill { get; init; }
+
     public string? InstanceDefinitionName { get; init; }
 
     public MarkerBlockTemplate MarkerBlockTemplate { get; init; }
