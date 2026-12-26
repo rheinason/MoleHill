@@ -69,7 +69,7 @@ internal sealed partial class TerrainController
     }
 
     private bool CanFollowDrag(RhinoDoc doc, TerrainDefinition terrain) =>
-        terrain.LiveUpdateEnabled && terrain.IsVisible && terrain.ShowTerrainMesh &&
+        terrain.FollowsDrags && terrain.IsVisible && terrain.ShowTerrainMesh &&
         _sculptSessionTerrainId != terrain.TerrainId &&
         _runtimeCaches.TryGetValue((doc.RuntimeSerialNumber, terrain.TerrainId), out TerrainRuntimeCache? cache) &&
         cache.DisplayState?.TerrainMesh != null;

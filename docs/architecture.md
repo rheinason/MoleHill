@@ -2376,7 +2376,7 @@ or Shear, terrains that use the object as a modifier source follow it. `Services
   that changed the document keeps its last frame until the real build publishes.
 - One frame is built at a time, always for the newest pose. Frames do not touch the request versions, the
   queue or the merged caches; real builds of a followed terrain wait for the release.
-- Not followed: a terrain with Live Update off, during a sculpt session, edit points and surface or mesh
+- Not followed: a terrain with Live Update or its **Update While Dragging** setting off (`FollowsDrags`), during a sculpt session, edit points and surface or mesh
   control points, and Array and the like (`LiveDragCommands`). Rotate, Scale and Shear show Copy=Yes
   only in Rhino's prompt, so just an English Rhino is recognised there; in another language the terrain
   follows the copy as if it were the original until the command ends. Alt-dragging a duplicate runs as `Drag`, so the

@@ -42,6 +42,26 @@ Not checked: a colour edit made with the mouse on the card itself, and starting 
 posted drag can start late or show one pose near the real cursor; a drag re-lists edited points in another order,
 so a regular grid may triangulate the other way after the release.
 
+Live drag limits, 2026-12-26 (Release, i7-13700K, RTX 4070 Ti, one maximised view, same fixture with elevation
+colours, 0.5 m contours and two zones; 70 posted moves, single runs). Frame = worker time of one frame, median.
+Held = longest time Rhino did not answer.
+
+| Terrain | Pad frame | Ridge frame | Held in drag | Held after release | Exact mesh after release |
+| --- | --- | --- | --- | --- | --- |
+| 5.8k points, Remesh, 128k faces | 67 ms | 107 ms | under 8 ms | 16 ms | 0.4 s |
+| Same, 472k faces | 106 ms | 153 ms | 14 ms | 27 ms | 0.8-0.9 s |
+| Same, 979k faces | 178-198 ms | 247 ms | 24 ms | 78 ms | 1.2-1.8 s |
+| Same, 1.83M faces | 312-355 ms | 776 ms | 52 ms | 128 ms | 2.0-3.2 s |
+| 23k points, no Remesh, 43k faces | 116 ms | 251 ms | under 8 ms | 83 ms | 0.2-0.3 s |
+| 91k points, no Remesh, 163k faces | 366-375 ms | 844 ms | 14 ms | 338 ms | 0.7-1.1 s |
+| 207k points, no Remesh, 376k faces | 820-859 ms | 1683 ms | 43 ms | 909 ms | 1.6-2.7 s |
+
+The limit is the survey, not the finished mesh. With 91k points a pad frame is 300 ms of build: Grade Path
+160-200, Grade Pad 50, boundary trim 55, Smooth 20; a ridge frame adds Triangulate at 330. The hold after a release is the
+snapshot on Rhino's thread, which visits every survey point object even when none changed (319 ms at 91k).
+**Update While Dragging** off: no frames, the rebuild still runs on release; on again: follows. The panel's
+checkbox reaches the terrain both ways (set in code, not clicked).
+
 Scatter stress, 2026-11-07: `HostedScatterStressTests` exercised a three-level block containing
 80 nested mesh leaves (40,960 canopy faces) plus a Brep trunk on a 12,800-triangle terrain. Counts
 10,000 and 50,000 built and baked as block references; 200,000 built with capped point preview.

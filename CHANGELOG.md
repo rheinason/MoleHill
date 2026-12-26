@@ -15,7 +15,8 @@ beta prereleases. Earlier versions are recorded only in the git history.
 - The opacity setting now also works in Shaded views while analysis colours are on.
 - Rhino no longer freezes for a moment when a large, coloured terrain finishes building.
 - On a large remeshed terrain the picture during the drag is approximate along sharp edges.
-- It works on terrains with **Live** ticked.
+- It works on terrains with **Live** ticked. **Update While Dragging** in Terrain Settings turns it off; it is on
+  by default.
 
 ## 1.9.0-beta — 2026-12-21
 

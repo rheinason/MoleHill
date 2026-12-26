@@ -21,6 +21,22 @@ public class LiveDragTests
     public void Follows_OnlyCommandsWithOneMovingPose(string? command, bool expected) =>
         Assert.Equal(expected, LiveDragCommands.Follows(command));
 
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public void FollowsDrags_NeedsBothLiveAndItsOwnSetting(bool live, bool whileDragging, bool expected) =>
+        Assert.Equal(expected, new TerrainDefinition { LiveUpdateEnabled = live, UpdateWhileDragging = whileDragging }.FollowsDrags);
+
+    [Fact]
+    public void UpdateWhileDragging_IsOnInADocumentSavedBeforeItAndStaysOffOnceTurnedOff()
+    {
+        Assert.True(System.Text.Json.JsonSerializer.Deserialize<TerrainDefinition>("{}")!.UpdateWhileDragging);
+
+        string saved = System.Text.Json.JsonSerializer.Serialize(new TerrainDefinition { UpdateWhileDragging = false });
+        Assert.False(System.Text.Json.JsonSerializer.Deserialize<TerrainDefinition>(saved)!.UpdateWhileDragging);
+    }
+
     /// <summary>
     /// A drag frame must grade as the release will. Grade Path once chose its method by "is this Final?", so a
     /// path crossing a pad's slope was drawn up to 2.4 m off until the mouse was let go.

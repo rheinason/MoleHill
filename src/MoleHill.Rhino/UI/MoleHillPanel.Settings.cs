@@ -180,6 +180,17 @@ public sealed partial class MoleHillPanel : Panel
 
             MutateSelectedTerrain(terrain => terrain.ShowSlowBuildWarning = _showSlowBuildWarningCheck.Checked != false, scheduleRebuild: false);
         };
+        ApplyHelp(
+            _updateWhileDraggingCheck,
+            "The terrain follows while you drag, move, copy, rotate or scale geometry it is made from. When off, it "
+                + "rebuilds once you let go. Needs Live to be on.");
+        _updateWhileDraggingCheck.CheckedChanged += (_, _) =>
+        {
+            if (_isRefreshing)
+                return;
+
+            MutateSelectedTerrain(terrain => terrain.UpdateWhileDragging = _updateWhileDraggingCheck.Checked != false, scheduleRebuild: false);
+        };
         ApplyHelp(_replacePreviousBakesCheck, "When baking, delete this terrain's previously baked document objects before adding the new bake set.");
         _replacePreviousBakesCheck.CheckedChanged += (_, _) =>
         {
@@ -316,6 +327,7 @@ public sealed partial class MoleHillPanel : Panel
                 new StackLayoutItem(surfaceImageRow, HorizontalAlignment.Stretch),
                 new StackLayoutItem(opacityRow, HorizontalAlignment.Stretch),
                 new StackLayoutItem(terrainDisplayRow, HorizontalAlignment.Stretch),
+                new StackLayoutItem(_updateWhileDraggingCheck, HorizontalAlignment.Left),
                 new StackLayoutItem(previewLineWeightRow, HorizontalAlignment.Stretch),
                 new StackLayoutItem(toleranceRow, HorizontalAlignment.Stretch),
                 new StackLayoutItem(slopeUnitRow, HorizontalAlignment.Stretch),
