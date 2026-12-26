@@ -89,6 +89,24 @@ public static class UserNumber
         Format(value, decimals <= 0 ? "0" : "0." + new string('#', decimals));
 
     /// <summary>
+    /// Writes <paramref name="value"/> with <paramref name="decimals"/> decimals, and up to three more when
+    /// that rounding would change a small value visibly: 0.0025 at three decimals is "0.0025", not "0.003",
+    /// which reads as a different thickness from the one typed.
+    /// </summary>
+    public static string FormatLegible(double value, int decimals)
+    {
+        const double VisibleChange = 0.005;
+        for (int places = decimals; double.IsFinite(value) && places <= decimals + 3 && places <= 15; places++)
+        {
+            double shown = Math.Round(value, places);
+            if (shown != 0.0 && Math.Abs(shown - value) <= VisibleChange * Math.Abs(value))
+                return Format(value, "F" + places.ToString(CultureInfo.InvariantCulture));
+        }
+
+        return Format(value, "F" + decimals.ToString(CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>
     /// Appends a unit the way it is written after a number: a symbol unit (%, ‰, °) touches the number
     /// ("25%"), a word or abbreviation is spaced ("2.5 m").
     /// </summary>

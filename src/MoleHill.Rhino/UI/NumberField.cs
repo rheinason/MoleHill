@@ -162,7 +162,7 @@ internal sealed class NumberField : Panel
             return;
 
         _echoing = true;
-        _echoed = UserNumber.WithUnit(UserNumber.Format(_value, "F" + _decimals), _unit);
+        _echoed = UserNumber.WithUnit(_decimals == 0 ? UserNumber.Format(_value, "F0") : UserNumber.FormatLegible(_value, _decimals), _unit);
         TextBox.Text = _echoed;
         _echoing = false;
     }

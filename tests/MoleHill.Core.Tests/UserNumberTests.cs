@@ -83,6 +83,19 @@ public class UserNumberTests
     }
 
     [Theory]
+    [InlineData(2.5, 3, "2.500")]
+    [InlineData(0.1, 3, "0.100")]
+    [InlineData(0.0025, 3, "0.0025")]
+    [InlineData(0.0025, 2, "0.0025")]
+    [InlineData(-0.0127, 3, "-0.0127")]
+    [InlineData(0.1016, 3, "0.102")]
+    [InlineData(1.0 / 3000.0, 3, "0.000333")]
+    [InlineData(0.0, 3, "0.000")]
+    [InlineData(1e-12, 3, "0.000")]
+    public void FormatLegible_AddsDecimalsOnlyWhereRoundingWouldMislead(double value, int decimals, string expected) =>
+        Assert.Equal(expected, UserNumber.FormatLegible(value, decimals));
+
+    [Theory]
     [InlineData("2.5", "m", "2.5 m")]
     [InlineData("25", "%", "25%")]
     [InlineData("14", "°", "14°")]

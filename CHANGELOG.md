@@ -40,7 +40,7 @@ beta prereleases. Earlier versions are recorded only in the git history.
 - Hatch patterns are picked from miniatures, and new build-up layers start in different colours.
 - Length fields accept a typed unit: `100mm`, `10 cm`, `4in` or `2ft` is converted to the document's unit. The
   unit used to be ignored, so `100mm` in a metre document became 100 m. A unit that does not fit the field
-  now reverts.
+  now reverts. Small values show the decimals they need: `2.5mm` in a metre document reads `0.0025 m`.
 - Zone results list each build-up layer on its own row, and name the lowest, average and highest figures.
 - A build-up's layers are a list (colour, pattern, name, thickness) with add, remove and move buttons, and the
   selected layer edited once under it.

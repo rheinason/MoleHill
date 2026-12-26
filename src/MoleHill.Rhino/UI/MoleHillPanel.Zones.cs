@@ -1,5 +1,6 @@
 using Eto.Drawing;
 using Eto.Forms;
+using MoleHill.Core.Analysis;
 using MoleHill.Rhino.Model;
 using MoleHill.Rhino.Registry;
 using MoleHill.Shared;
@@ -375,7 +376,7 @@ public sealed partial class MoleHillPanel
         ModelUnitContext unitContext = ModelUnitContext.FromDocument(RhinoDoc.ActiveDoc);
         if (!unitContext.IsSupported)
             unitContext = ModelUnitContext.FromUnitSystem(UnitSystem.Meters);
-        return unitContext.FormatLength(value);
+        return UserNumber.WithUnit(UserNumber.FormatLegible(value, 2), unitContext.Abbreviation);
     }
 
     /// <summary>The zone's resolved display color: the override when set, else its colour layer's

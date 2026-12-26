@@ -10,7 +10,7 @@ anything you want to colour, assign to a layer, measure or plant into separately
 Zones are drawing and measurement, not modelling. They do not move any ground. To change the ground
 under an area, use a [modifier](../modifiers/index.md) such as [Grade Pad](../modifiers/grade-pad.md).
 
-![The Zones tab with three zone cards, Paving, Lawn and Beds, beside the split zone meshes in the viewport.](../images/zones/tab-overview.webp){ .screenshot }
+![The Zones tab with four zone cards, Planting, Path, Road and Lawn, beside the zone meshes in the viewport.](../images/zones/tab-overview.webp){ .screenshot }
 
 ## Usage
 
@@ -121,6 +121,8 @@ Tick Priority by elevation when stacked inputs should resolve by elevation."
 
 ### Material and Build-up
 
+![A zone card with the Carriageway build-up picked, drawn to scale under the field with its four layers.](../images/zones/zone-card.webp){ .screenshot }
+
 Material and Build-up are picker fields, the way Blender picks a material: the field shows what the zone
 uses, with its colour, and clicking it opens a list of the alternatives (with a search box when the list is
 long). The **x** beside a field goes back to the default, which the field shows greyed.
@@ -148,7 +150,11 @@ Build-up
     a build-up named after the zone: set its name and layers, then press **Create** to add it to the
     document and use it here. **New from …** starts from a copy of the build-up the zone uses, so this
     zone's layers can differ from other zones'. **Cancel** or Esc makes nothing, and one Undo takes back a
-    Create. A build-up that has been deleted is
+    Create.
+
+    ![The New Build-up window with its name, one layer called Turf, and the Create and Cancel buttons.](../images/zones/new-build-up.webp){ .screenshot }
+
+    A build-up that has been deleted is
     listed as "Deleted build-up (missing)", and the terrain's diagnostics say so.
 
 ### Outline and Hatch
@@ -200,6 +206,8 @@ edited here, on its card, and nowhere else: an edit changes every zone that uses
 the build-up in miniature: its layers' section colours, stacked to their thickness. The line under the
 name gives its depth, its number of layers and how many zones use it.
 
+![A build-up card: its list of layers, and the selected layer's name, thickness, material and pattern.](../images/zones/build-up-card.webp){ .screenshot }
+
 The layers are a list, top first: each row shows the layer's section colour and pattern, its name and its thickness.
 Click a row to select it; the buttons beside the list add a layer under the others, remove the selected
 one, and move it up or down. The selected layer is edited under the list:
@@ -234,6 +242,8 @@ A zone with a build-up:
   with each layer's pattern and colour on the terrain's `Sections::Build-ups` layer, and named in the
   section's key.
 
+![A section drawn at four times the height, with the layers of three build-ups under the surface and named in the key.](../images/zones/build-up-section.webp){ .screenshot }
+
 ### Build-ups in Rhino sections
 
 Rhino fills only closed objects where it cuts them. A zone's surface and its formation are open, so a
@@ -245,10 +255,12 @@ clipping plane shows a build-up as two lines. To see the layers:
 4. Set **DisplayColor** to **ByInputObject** in the command's options. Rhino's default, **ByLayer**, draws
    every pattern in black.
 
+![Baked zones cut by a clipping plane, each build-up layer filled with its own pattern and colour.](../images/zones/layer-solids-cut.webp){ .screenshot }
+
 Each layer is cut as an outlined area with its own pattern and colour. The solids go on
 `Zones::Build-ups`, one layer per build-up layer, and each carries its own section style. After changing a
 build-up, bake again and update the drawing. The solids add one object per layer for each separate piece of a
-zone, so leave the switch off when you do not need them.
+zone, so leave the switch off when you do not need them. On a large terrain they also make builds noticeably slower.
 
 ## Results
 

@@ -100,6 +100,10 @@ process (see "Known broken" below). So this lane runs them **inside** a disposab
    and changed finished meshes (override: `-AcceptOutputChanges`). Improvements and new metrics are reported
    but do not fail.
 
+No scenario has zones. Measured apart on 2026-12-26 (122,500 points, 243,602 faces, 12 zones, i7-13700K, medians
+of 5 builds in one Rhino): the Zones stage takes about 0.9 s, build-ups with formation add nothing measurable, a
+section across them 0.14 s, and **Layer Solids** (48 solids) another 1.4 s.
+
 | Scenario | Fixture | Phases |
 |---|---|---|
 | `geometry-heavy` | 62,500-point survey, Triangulate -> Grade Pad -> Grade Path -> Smooth -> Remesh | `cold`, `pad-edit` |
