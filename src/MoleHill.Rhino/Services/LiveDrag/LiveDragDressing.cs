@@ -51,6 +51,9 @@ internal sealed class LiveDragDressing
 
     public IReadOnlySet<Guid> ContourAnnotationIds => _contours.Select(style => style.Annotation.Id).ToHashSet();
 
+    /// <summary>Whether <see cref="Color"/> reads the ground before grading. Only cut/fill does.</summary>
+    public bool NeedsBaseSurface => _colorizer?.MeasuresAgainstBase == true;
+
     public void Color(Mesh mesh, Mesh? baseMesh, ulong baseFingerprint) =>
         _colorizer?.ColorFrame(mesh, baseMesh, baseFingerprint);
 

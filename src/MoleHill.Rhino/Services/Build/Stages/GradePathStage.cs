@@ -61,17 +61,12 @@ internal static class GradePathStage
         double gradePathTolerance = toleranceProfile.GradePathTolerance;
         var pathResolveTimer = Stopwatch.StartNew();
         IReadOnlyList<ConstraintPolyline> pathBarriers = TerrainBuildService.UpstreamBreaklines(build, modifier.GradeThroughBreaklines);
-        ResolvedGradePathInputs resolvedInputs = ResolveGradePathInputs(snapshot, vertices, vertexCount, faces, faceCount, modifier, pathBarriers, curveTolerance, gradePathTolerance);
+        ResolvedGradePathInputs resolvedInputs = ResolveGradePathInputs(snapshot, modifier, pathBarriers, curveTolerance, gradePathTolerance);
         pathResolveTimer.Stop();
         build.RecordTiming(
             "Grade Path Resolve",
             pathResolveTimer.Elapsed,
-            $"{resolvedInputs.Paths.Length:N0} paths; constraints {resolvedInputs.ConstraintElapsed.TotalSeconds:0.##} s of it",
-            TerrainBuildService.StageTimingDiagnosticThresholdMs);
-        build.RecordTiming(
-            "Grade Path Constraints",
-            resolvedInputs.ConstraintElapsed,
-            $"{resolvedInputs.Constraints.Length:N0} constraints over {vertexCount:N0} verts",
+            $"{resolvedInputs.Paths.Length:N0} paths",
             TerrainBuildService.StageTimingDiagnosticThresholdMs);
         foreach (VariablePathWidthResolver.Diagnostic diagnostic in resolvedInputs.WidthDiagnostics)
             build.Diagnostics.Add(diagnostic.Message);
@@ -112,23 +107,16 @@ internal static class GradePathStage
                 $"Grade Path invalidated {dirtyStageKeys.Count} overlapping downstream grading stage(s): {string.Join(", ", dirtyStageKeys.Select(TerrainStageKey.GetBase))}.");
         }
 
-        // A hard constraint elsewhere on the terrain (a distant Grade Pad boundary) says nothing about
-        // whether this corridor's explicit assembly will be rejected, so only one that crosses or
-        // overlaps the path's own constraints may reorder the tiers.
-        bool hasInteractingHardConstraints = false;
-        if (pathBarriers.Count > 0 && resolvedInputs.Constraints.Length > 0)
-        {
-            var conflictSummary = TerrainBuildService.AnalyzeHardConstraintConflicts(resolvedInputs.Constraints, pathBarriers, gradePathTolerance);
-            hasInteractingHardConstraints = conflictSummary.HasConflicts;
-            build.Diagnostics.Add(conflictSummary.CreateSummaryMessage());
-            if (conflictSummary.CreateSampleMessage() is string sampleMessage)
-                build.Diagnostics.Add(sampleMessage);
-        }
-
-        bool preferSplitKeep = TerrainBuildHeuristics.ShouldPreferSplitKeepGradePath(
+        // The paths' own constraints are what later stages keep, and what says whether a hard constraint is in
+        // the way. The grader needs only that yes or no, and not until it has cut its windows, so the two run
+        // side by side.
+        Task<PathConstraints> constraintWork = Task.Run(() => CreatePathConstraints(
+            vertices, vertexCount, faces, faceCount, resolvedInputs.Paths, pathBarriers, gradePathTolerance));
+        bool DecideSplitKeep() => pathBarriers.Count > 0 && TerrainBuildHeuristics.ShouldPreferSplitKeepGradePath(
             mode,
-            hasInteractingHardConstraints,
+            constraintWork.GetAwaiter().GetResult().Conflicts?.HasConflicts == true,
             faceCount);
+        var windowNotes = new List<string>();
         string topologyStageKey = TerrainStageKey.CreateGradingTopology(stageKey, "Path");
         var coreTimer = Stopwatch.StartNew();
         GradingResult? gradingResult = GradePathsWindowed(
@@ -139,12 +127,26 @@ internal static class GradePathStage
             resolvedInputs.Paths,
             pathBarriers,
             gradePathTolerance,
-            preferSplitKeep,
+            DecideSplitKeep,
             runtimeCache,
             stageKey,
-            build.Diagnostics,
+            windowNotes,
             out string? warning);
         coreTimer.Stop();
+        PathConstraints constraints = constraintWork.GetAwaiter().GetResult();
+        build.RecordTiming(
+            "Grade Path Constraints",
+            constraints.Elapsed,
+            $"{constraints.Items.Length:N0} constraints over {vertexCount:N0} verts, made while grading",
+            TerrainBuildService.StageTimingDiagnosticThresholdMs);
+        if (constraints.Conflicts is { } conflictSummary)
+        {
+            build.Diagnostics.Add(conflictSummary.CreateSummaryMessage());
+            if (conflictSummary.CreateSampleMessage() is string sampleMessage)
+                build.Diagnostics.Add(sampleMessage);
+        }
+
+        build.Diagnostics.AddRange(windowNotes);
         runtimeCache.CoreCaseRecorder?.RecordPath(
             modifier.Label,
             vertices,
@@ -154,7 +156,7 @@ internal static class GradePathStage
             resolvedInputs.Paths,
             pathBarriers,
             gradePathTolerance,
-            preferSplitKeep,
+            DecideSplitKeep(),
             gradingResult != null,
             gradingResult?.VertexCount,
             gradingResult?.FaceCount,
@@ -192,7 +194,7 @@ internal static class GradePathStage
         }
 
         TerrainBuildService.AddOutputPolylinesAsBreaklines(gradingResult.OutputPolylines, build);
-        AddPersistentElevationConstraints(build, resolvedInputs.Constraints);
+        AddPersistentElevationConstraints(build, constraints.Items);
         runtimeCache.GradingTopologyEntries[topologyStageKey] = TerrainBuildService.BuildPathTopologySummary(
             vertices,
             vertexCount,
@@ -265,10 +267,6 @@ internal static class GradePathStage
 
     private static ResolvedGradePathInputs ResolveGradePathInputs(
         TerrainBuildSnapshot snapshot,
-        double[] vertices,
-        int vertexCount,
-        int[] faces,
-        int faceCount,
         GradePathModifierDefinition modifier,
         IReadOnlyList<ConstraintPolyline> hardConstraints,
         double curveTolerance,
@@ -284,26 +282,38 @@ internal static class GradePathStage
             gradePathTolerance,
             out int barrierStops,
             out int piecesLeftToConstraints);
-        var constraintTimer = Stopwatch.StartNew();
-        var constraintSet = pathArray.Length == 0
-            ? new PathGrader.ConstraintSet
-            {
-                Constraints = Array.Empty<ConstraintPolyline>(),
-                SuggestedEdgeLength = 0.0
-            }
-            : PathGrader.CreateConstraints(vertices, vertexCount, faces, faceCount, pathArray, gradePathTolerance);
-        constraintTimer.Stop();
 
         return new ResolvedGradePathInputs
         {
             Paths = pathArray,
-            Constraints = constraintSet.Constraints,
-            SuggestedEdgeLength = constraintSet.SuggestedEdgeLength,
             WidthDiagnostics = widthDiagnostics,
             BarrierStops = barrierStops,
-            PiecesLeftToConstraints = piecesLeftToConstraints,
-            ConstraintElapsed = constraintTimer.Elapsed
+            PiecesLeftToConstraints = piecesLeftToConstraints
         };
+    }
+
+    private static PathConstraints CreatePathConstraints(
+        double[] vertices,
+        int vertexCount,
+        int[] faces,
+        int faceCount,
+        PathGrader.PathDefinition[] paths,
+        IReadOnlyList<ConstraintPolyline> pathBarriers,
+        double tolerance)
+    {
+        var timer = Stopwatch.StartNew();
+        ConstraintPolyline[] items = PathGrader.CreateConstraints(vertices, vertexCount, faces, faceCount, paths, tolerance).Constraints;
+        TimeSpan elapsed = timer.Elapsed;
+
+        // A hard constraint elsewhere on the terrain (a distant Grade Pad boundary) says nothing about
+        // whether this corridor's explicit assembly will be rejected, so only one that crosses or
+        // overlaps the path's own constraints may reorder the tiers.
+        return new PathConstraints(
+            items,
+            pathBarriers.Count > 0 && items.Length > 0
+                ? TerrainBuildService.AnalyzeHardConstraintConflicts(items, pathBarriers, tolerance)
+                : null,
+            elapsed);
     }
 
     private static GradingResult? GradePathsWindowed(
@@ -314,7 +324,7 @@ internal static class GradePathStage
         PathGrader.PathDefinition[] paths,
         IReadOnlyList<ConstraintPolyline> hardConstraints,
         double tolerance,
-        bool preferSplitKeep,
+        Func<bool> decideSplitKeep,
         TerrainRuntimeCache runtimeCache,
         string memoKey,
         List<string> diagnostics,
@@ -328,22 +338,23 @@ internal static class GradePathStage
                 Terrain = new IndexedTriMesh(vertices, vertexCount, faces, faceCount),
                 Paths = paths,
                 HardConstraints = hardConstraints,
-                ModelTolerance = tolerance,
-                PreferSplitKeep = preferSplitKeep
+                ModelTolerance = tolerance
             },
-            previous, next, diagnostics);
+            previous, next, diagnostics, decideSplitKeep);
         runtimeCache.GradingWindowMemos[memoKey] = next;
         warning = outcome.ErrorMessage;
         return outcome.Result;
     }
 
+    /// <param name="Items">What the paths add for later stages to keep.</param>
+    /// <param name="Conflicts">Where they meet the hard constraints; null with nothing to compare.</param>
+    /// <param name="Elapsed">How long <c>PathGrader.CreateConstraints</c> took; see the Pad equivalent.</param>
+    private sealed record PathConstraints(
+        ConstraintPolyline[] Items, ConstraintConflictDiagnostics.ConflictSummary? Conflicts, TimeSpan Elapsed);
+
     private sealed class ResolvedGradePathInputs
     {
         public required PathGrader.PathDefinition[] Paths { get; init; }
-
-        public required ConstraintPolyline[] Constraints { get; init; }
-
-        public required double SuggestedEdgeLength { get; init; }
 
         public IReadOnlyList<VariablePathWidthResolver.Diagnostic> WidthDiagnostics { get; init; } =
             Array.Empty<VariablePathWidthResolver.Diagnostic>();
@@ -353,8 +364,5 @@ internal static class GradePathStage
 
         /// <summary>Path pieces inside a closed hard constraint (a graded pad), left to it.</summary>
         public int PiecesLeftToConstraints { get; init; }
-
-        /// <summary>How long <c>PathGrader.CreateConstraints</c> took; see the Pad equivalent.</summary>
-        public TimeSpan ConstraintElapsed { get; init; }
     }
 }

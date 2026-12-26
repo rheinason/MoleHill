@@ -318,6 +318,32 @@ public class GradingWindowsTests(ITestOutputHelper output)
         Assert.Equal(cold.Faces, incremental.Faces);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GradePathWindowed_SplitKeepDecidedLate_AsksOnceAndEqualsTheProperty(bool splitKeep)
+    {
+        Terrain(out double[] v, out int[] f);
+        PathGrader.PathDefinition Road(double y) =>
+            new(new double[] { 20, y, 180, y + 5 }, new double[] { 4.0, 5.0 }, 2, width: 4.0, slopeAngleDeg: 30.0, maxDistance: 8.0);
+        PathGradeRequest Request(bool prefer) => new()
+        {
+            Terrain = IndexedTriMesh.FromArrays(v, f), Paths = new[] { Road(20), Road(80) }, ModelTolerance = 0.001, PreferSplitKeep = prefer
+        };
+        int asked = 0;
+
+        GradingResult late = PathGrader.GradeWindowed(Request(!splitKeep), previous: null, new GradingWindows.Memo(), new List<string>(), () =>
+        {
+            Interlocked.Increment(ref asked);
+            return splitKeep;
+        }).Result!;
+        GradingResult early = PathGrader.GradeWindowed(Request(splitKeep), previous: null, new GradingWindows.Memo(), new List<string>()).Result!;
+
+        Assert.Equal(1, asked);
+        Assert.Equal(early.Vertices, late.Vertices);
+        Assert.Equal(early.Faces, late.Faces);
+    }
+
     /// <summary>
     /// A Grade Pad stage input captured from a Retaining Wall stacked before a ring pad: one unowned face sat
     /// in a pocket pinched to the window's rim at a vertex, and grading the window filled that pocket with a

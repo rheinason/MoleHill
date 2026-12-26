@@ -2358,6 +2358,8 @@ or Shear, terrains that use the object as a modifier source follow it. `Services
   worker copy that is thrown away, so untouched cards are cache hits and touched ones run their real code. A
   stage may ask whether a build is `Preview`, never whether it is `Final`: Grade Path once did, and drew paths
   crossing a pad's slope up to 2.4 m off until the release (`LiveDragTests` guards it). It builds no analyses, labels, zones or scatter.
+  Nor does it trim the ungraded surface unless the colours measure against it (`LiveDragDressing.NeedsBaseSurface`:
+  cut/fill with no reference picked); without it `TerrainBuildResult.BaseMesh` is null.
 - **Refinement cards are carried, not run.** A Remesh, Retopo or Simplify (`ModifierTypeDescriptor.CarriesDrag`)
   whose settled result is over `DragRefinementFaceLimit` is skipped with everything below it: Core's
   `SurfaceHeightChange` measures what moved above the card and lifts the finished mesh by it. That part of a

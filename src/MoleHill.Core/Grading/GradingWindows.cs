@@ -138,14 +138,15 @@ public static class GradingWindows
                 memberFaces[owner[f]].Add(f);
         }
 
-        HashSet<EdgeKey>[] interfaces = InterfaceEdges(vertices, faces, faceCount, owner, memberFaces);
-        Phase("interfaces");
         int reused = 0;
         var keys = new UInt128[windows.Count];
         var parts = new (UInt128 Faces, UInt128 Context)[windows.Count];
         var locals = new (double[] V, int[] F)[windows.Count];
         var boxes = new (double MinX, double MinY, double MaxX, double MaxY)[windows.Count];
-        Parallel.For(0, windows.Count, w =>
+        HashSet<EdgeKey>[] interfaces = Array.Empty<HashSet<EdgeKey>>();
+        Parallel.Invoke(
+            () => interfaces = InterfaceEdges(vertices, faces, faceCount, owner, memberFaces),
+            () => Parallel.For(0, windows.Count, w =>
         {
             if (memberFaces[w].Count == 0)
                 return;
@@ -153,8 +154,8 @@ public static class GradingWindows
             boxes[w] = CoveringBox(windows[w], locals[w].V);
             parts[w] = WindowKey(locals[w].V, locals[w].F, boxes[w], windows[w].Items, context);
             keys[w] = Combine(parts[w]);
-        });
-        Phase("extract+key");
+        }));
+        Phase("interfaces+extract+key");
         long gradeMs = 0, weldMs = 0;
 
         for (int w = 0; w < windows.Count; w++)
@@ -1188,23 +1189,9 @@ public static class GradingWindows
     /// </summary>
     private static HashSet<EdgeKey> BoundaryEdges(double[] v, int[] f, int faceCount)
     {
-        var uses = IndexedMeshTools.CreateEdgeKeyMap<int>(faceCount * 3);
-        for (int t = 0; t < faceCount; t++)
-        {
-            for (int k = 0; k < 3; k++)
-            {
-                long edge = PackEdge(f[t * 3 + k], f[t * 3 + ((k + 1) % 3)]);
-                uses[edge] = uses.GetValueOrDefault(edge) + 1;
-            }
-        }
-
         var result = new HashSet<EdgeKey>();
-        foreach ((long edge, int count) in uses)
-        {
-            if (count != 1)
-                continue;
+        foreach (long edge in MeshTopologyValidator.BoundaryEdgeKeys(f, faceCount))
             result.Add(EdgeByCoordinates(v, (int)(edge >> 32), (int)(edge & 0xFFFFFFFFL)));
-        }
 
         return result;
     }

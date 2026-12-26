@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using MoleHill.Core.Engine;
 
 namespace MoleHill.Core.Grading;
@@ -7,7 +8,8 @@ namespace MoleHill.Core.Grading;
 /// Each cell is a singly linked list threaded through one array and appended in vertex order, so
 /// nearest-point ties resolve exactly as per-cell lists would - including duplicate XY vertices at
 /// different Z - without a list object per cell. The index covers every vertex of the terrain, so it is built
-/// at the first lookup: a split whose cuts all run from edge to edge places its points by edge and makes none.
+/// only after a few lookups: a split whose cuts all run from edge to edge places its points by edge and makes
+/// none, and a simple outline makes a couple at its corners, which reading through the vertices answers sooner.
 /// </summary>
 internal sealed class GlobalPointLookup
 {
@@ -18,6 +20,9 @@ internal sealed class GlobalPointLookup
     private readonly List<int> _next = new();
     private readonly HashSet<int> _private = new();
     private bool _isIndexed;
+
+    private const int ScannedLookups = 12;
+    private int _scans;
 
     public GlobalPointLookup(List<double> vertices, double tolerance)
     {
@@ -92,9 +97,15 @@ internal sealed class GlobalPointLookup
 
     private bool TryFind(Point2D point, out int index)
     {
-        EnsureIndexed();
         long cellX = ToCell(point.X);
         long cellY = ToCell(point.Y);
+        if (!_isIndexed && _scans < ScannedLookups)
+        {
+            _scans++;
+            return TryScan(point, cellX, cellY, out index);
+        }
+
+        EnsureIndexed();
         double bestDistanceSquared = double.MaxValue;
         int bestIndex = -1;
 
@@ -121,6 +132,38 @@ internal sealed class GlobalPointLookup
 
         index = bestIndex;
         return bestIndex >= 0;
+    }
+
+    /// <summary>What the index would answer, ties included: the nearest, then the first cell visited, then the
+    /// lowest vertex.</summary>
+    private bool TryScan(Point2D point, long cellX, long cellY, out int index)
+    {
+        ReadOnlySpan<double> vertices = CollectionsMarshal.AsSpan(_vertices);
+        double bestDistanceSquared = double.MaxValue;
+        long bestCell = 0;
+        index = -1;
+        for (int offset = 0; offset + 2 < vertices.Length; offset += 3)
+        {
+            double deltaX = vertices[offset] - point.X;
+            double deltaY = vertices[offset + 1] - point.Y;
+            double distanceSquared = (deltaX * deltaX) + (deltaY * deltaY);
+            if (!(distanceSquared <= _toleranceSquared) || distanceSquared > bestDistanceSquared || _private.Contains(offset / 3))
+                continue;
+
+            long stepX = ToCell(vertices[offset]) - cellX, stepY = ToCell(vertices[offset + 1]) - cellY;
+            if (Math.Abs(stepX) > 1 || Math.Abs(stepY) > 1)
+                continue;
+
+            long cell = (stepX * 3) + stepY;
+            if (distanceSquared == bestDistanceSquared && cell >= bestCell)
+                continue;
+
+            bestDistanceSquared = distanceSquared;
+            bestCell = cell;
+            index = offset / 3;
+        }
+
+        return index >= 0;
     }
 
     private void Register(int index, double x, double y)

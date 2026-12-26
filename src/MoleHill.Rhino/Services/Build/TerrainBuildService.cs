@@ -179,7 +179,7 @@ internal sealed partial class TerrainBuildService
                 result => DescribeModifierMeshResult("Boundary Roles", result),
                 out currentMeshFingerprint,
                 shouldCancel);
-            if (baseMesh != null)
+            if (baseMesh != null && !(mode == TerrainBuildMode.Drag && runtimeCache.DragSkipsBaseSurface))
             {
                 string trimBaseKey = TerrainStageKey.ForMode(mode, "boundary-roles:base");
                 usedStageKeys.Add(trimBaseKey);
@@ -198,8 +198,12 @@ internal sealed partial class TerrainBuildService
         }
 
         build.PrimaryMesh = currentMesh;
-        build.BaseMesh = baseMesh ?? currentMesh;
-        build.BaseMeshFingerprint = baseMesh == null ? currentMeshFingerprint : baseMeshFingerprint;
+        if (mode != TerrainBuildMode.Drag || !runtimeCache.DragSkipsBaseSurface)
+        {
+            build.BaseMesh = baseMesh ?? currentMesh;
+            build.BaseMeshFingerprint = baseMesh == null ? currentMeshFingerprint : baseMeshFingerprint;
+        }
+
         latency?.Mark(
             TerrainLatencyPhase.GeometryReady,
             currentMesh == null ? "no mesh" : $"{currentMesh.Vertices.Count:N0} verts, {currentMesh.Faces.Count:N0} faces");

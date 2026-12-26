@@ -10,6 +10,8 @@ namespace MoleHill.Core.Engine;
 /// </summary>
 internal static class BreaklineTJunctions
 {
+    private const int EveryPairLimit = 512;
+
     /// <summary>
     /// Returns <paramref name="segments"/> (flat index pairs) with each segment split at every vertex within
     /// <paramref name="tolerance"/> of its interior, in order along it. Returns the input array itself when no
@@ -39,16 +41,21 @@ internal static class BreaklineTJunctions
                 Math.Max(xyCoords[a * 2 + 1], xyCoords[b * 2 + 1]) + tolerance);
         }
 
-        SpatialHashGrid2D grid = SpatialHashGrid2D.Build(bounds, valid);
-        var scratch = new SpatialHashGrid2D.QueryScratch(segmentCount);
+        // A single terrain face being re-triangulated has a few points and segments: trying every pair costs
+        // less than making the index, and thousands of such faces are cut in one split.
+        bool tryEveryPair = (long)segmentCount * vertexCount <= EveryPairLimit;
+        SpatialHashGrid2D? grid = tryEveryPair ? null : SpatialHashGrid2D.Build(bounds, valid);
+        SpatialHashGrid2D.QueryScratch? scratch = tryEveryPair ? null : new SpatialHashGrid2D.QueryScratch(segmentCount);
         var candidates = new List<int>(16);
+        for (int s = 0; tryEveryPair && s < segmentCount; s++)
+            candidates.Add(s);
         List<(double T, int Vertex)>?[] splits = new List<(double, int)>?[segmentCount];
         double toleranceSquared = tolerance * tolerance;
 
         for (int v = 0; v < vertexCount; v++)
         {
             double x = xyCoords[v * 2], y = xyCoords[v * 2 + 1];
-            grid.GatherCandidates(Bounds2D.FromPoint(x, y), candidates, scratch);
+            grid?.GatherCandidates(Bounds2D.FromPoint(x, y), candidates, scratch);
             foreach (int s in candidates)
             {
                 int a = segments[s * 2], b = segments[s * 2 + 1];

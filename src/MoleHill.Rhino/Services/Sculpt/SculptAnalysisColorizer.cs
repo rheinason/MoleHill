@@ -191,6 +191,10 @@ internal sealed class SculptAnalysisColorizer
         }
     }
 
+    /// <summary>These colours compare the terrain with its own ground before grading (cut/fill with no
+    /// reference picked), so <see cref="ColorFrame"/> needs that surface.</summary>
+    public bool MeasuresAgainstBase => _measuresAgainstBase;
+
     /// <summary>
     /// Colours one drag frame. Cut/fill with no reference of its own measures against the terrain's base
     /// surface, which a dragged survey object moves too, so it follows <paramref name="baseFingerprint"/>.

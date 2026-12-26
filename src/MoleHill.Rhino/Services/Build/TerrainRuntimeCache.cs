@@ -53,6 +53,10 @@ internal sealed class TerrainRuntimeCache
     /// <summary>On the worker copy of a drag frame only: what the frames of that drag share.</summary>
     public LiveDragBaselines? DragBaselines { get; set; }
 
+    /// <summary>Drag frames only: nothing on screen is measured against the ground before grading, so the build
+    /// leaves that surface out (<see cref="TerrainBuildResult.BaseMesh"/> is null).</summary>
+    public bool DragSkipsBaseSurface { get; set; }
+
     /// <summary>What the last snapshot read from the document. The UI thread's alone; workers never see it.</summary>
     public SourceObjectCache SourceObjects { get; } = new();
 

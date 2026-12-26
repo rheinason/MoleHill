@@ -45,7 +45,10 @@ public static class TerrainBoundaryTrimmer
         if (split == null)
             return null;
 
-        bool[] insideOuter = ClassifyUnion(split, outers, tolerance, defaultWhenEmpty: true);
+        // With nothing but outer loops the split has classified against exactly these areas already.
+        bool[] insideOuter = hides.Count == 0 && shows.Count == 0
+            ? Array.ConvertAll(split.FaceAreaIndex, static area => area >= 0)
+            : ClassifyUnion(split, outers, tolerance, defaultWhenEmpty: true);
         bool[] insideHide = ClassifyUnion(split, hides, tolerance, defaultWhenEmpty: false);
         bool[] insideShow = ClassifyUnion(split, shows, tolerance, defaultWhenEmpty: false);
         var keep = new bool[split.FaceCount];

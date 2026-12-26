@@ -69,7 +69,6 @@ internal sealed class LiveDragSession : IDisposable
     public Task<LiveDragFrame?> Start(LiveDragPose pose, TerrainRuntimeCache workerCache)
     {
         LastPose = pose;
-        workerCache.DragBaselines = _baselines;
         Running = Task.Run(() =>
         {
             try
@@ -109,7 +108,6 @@ internal sealed class LiveDragSession : IDisposable
             {
                 for (int i = 0; i < workerCaches.Count; i++)
                 {
-                    workerCaches[i].DragBaselines = _baselines;
                     var pose = new LiveDragPose
                     {
                         ObjectIds = objectIds,
@@ -144,6 +142,8 @@ internal sealed class LiveDragSession : IDisposable
         if (posed == null)
             return null;
 
+        workerCache.DragBaselines = _baselines;
+        workerCache.DragSkipsBaseSurface = !_dressing.NeedsBaseSurface;
         TerrainBuildResult build = _buildService.Build(
             posed, workerCache, TerrainBuildMode.Drag, () => _cancellation.IsCancellationRequested);
         if (build.PrimaryMesh is not { Faces.Count: > 0 } mesh)

@@ -83,6 +83,12 @@ one slot, medians of 5: ridge 640 / 518 / 691 / 523 ms; pad and path unchanged. 
 Scripted builds, not a real mouse. Re-triangulating only around the line was not done: on a gridded survey the
 diagonals are ties, so a local result could differ from the build on release.
 
+2026-12-26, Grade Path and the boundary trim: the path's constraints are made while its windows are cut, a drag
+frame leaves out the ungraded surface unless cut/fill colours read it, and the shared split and open-edge helpers
+cost less. Full drag builds, 91k points, old / new / old / new in one slot, medians of 5: pad 388 / 265 / 322 / 274
+ms, path 234 / 184 / 214 / 183 ms, ridge 508 / 427 / 501 / 411 ms. All 60 mesh hashes agree, and so do 24 whole
+frames compared with their colours (cut/fill, slope, elevation; pad and ridge). Scripted builds, not a real mouse.
+
 Scatter stress, 2026-11-07: `HostedScatterStressTests` exercised a three-level block containing
 80 nested mesh leaves (40,960 canopy faces) plus a Brep trunk on a 12,800-triangle terrain. Counts
 10,000 and 50,000 built and baked as block references; 200,000 built with capped point preview.
