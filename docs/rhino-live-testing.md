@@ -70,6 +70,12 @@ lock, layer change (with and without an event), page space, delete, new point, u
 makes itself. A posted drag of 25 survey points showed one frame, late and at a pose 262 m off, with the same
 numbers on the build before the change; not explained, and not tried with a real mouse.
 
+2026-12-26, pad drags: cut faces are re-triangulated in parallel, and the per-vertex loops of Grade Pad and Grade
+Path too. Old and new build in one Rhino session, 91k points, median build of 5 frames: pad 407 to 302 ms, path 258
+to 229 ms, ridge 731 to 650 ms. All 15 finished meshes had the same hash on both builds. Boundary trim 55 to 37 ms.
+What is left of a pad frame is spread thin: Grade Path about 150 ms, because its path crosses the site and so shares
+its window with the pad, Grade Pad 60, trim 37, stair 20, Smooth 20.
+
 Scatter stress, 2026-11-07: `HostedScatterStressTests` exercised a three-level block containing
 80 nested mesh leaves (40,960 canopy faces) plus a Brep trunk on a 12,800-triangle terrain. Counts
 10,000 and 50,000 built and baked as block references; 200,000 built with capped point preview.

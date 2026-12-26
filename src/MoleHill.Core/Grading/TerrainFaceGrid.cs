@@ -579,6 +579,33 @@ internal class TerrainFaceGrid
     }
 
     /// <summary>
+    /// A copy of <paramref name="vertices"/> laid back on this terrain: the same XY, with Z from
+    /// <see cref="InterpolateZ"/>. In parallel, since each vertex is a lookup of its own - the before-grading
+    /// surface of a whole graded mesh is one of the larger costs of a grade.
+    /// </summary>
+    public double[] DrapeVertices(double[] vertices, int vertexCount)
+    {
+        var draped = new double[vertices.Length];
+        if (vertexCount == 0)
+            return draped;
+
+        System.Threading.Tasks.Parallel.ForEach(
+            System.Collections.Concurrent.Partitioner.Create(0, vertexCount, 2048),
+            range =>
+            {
+                for (int i = range.Item1; i < range.Item2; i++)
+                {
+                    double x = vertices[i * 3];
+                    double y = vertices[(i * 3) + 1];
+                    draped[i * 3] = x;
+                    draped[(i * 3) + 1] = y;
+                    draped[(i * 3) + 2] = InterpolateZ(x, y);
+                }
+            });
+        return draped;
+    }
+
+    /// <summary>
     /// Containing face and barycentric weights at (px, py); false when the point lies outside the
     /// mesh. Same search as <see cref="TryInterpolateZ"/> — used to interpolate per-vertex attributes
     /// other than Z (e.g. a direction field).

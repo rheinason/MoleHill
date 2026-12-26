@@ -16,6 +16,8 @@ beta prereleases. Earlier versions are recorded only in the git history.
 - Rhino no longer freezes for a moment when a large, coloured terrain finishes building.
 - Editing one object of a terrain made from tens of thousands of survey points holds Rhino up for less than half as
   long as before.
+- Grading and terrain boundaries build faster on large surveys, so a dragged pad keeps up better: about a quarter
+  less time per update with 90,000 points.
 - On a large remeshed terrain the picture during the drag is approximate along sharp edges.
 - It works on terrains with **Live** ticked. **Update While Dragging** in Terrain Settings turns it off; it is on
   by default.

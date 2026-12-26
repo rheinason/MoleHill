@@ -44,6 +44,7 @@ each changed file carries a "Modified for MoleHill" note under its copyright hea
 |---|---|
 | `TriangleNet.csproj` | Retargeted to `net7.0` and built as part of the MoleHill solution. |
 | `Configuration.cs` | A fixed random seed, so the same input always produces the same triangulation. |
+| `Log.cs` | Writes are locked, because MoleHill triangulates small faces on several threads. |
 | `Mesh.cs` | Incremental editing: `TryInsertPoint`, `CanDeletePoint` and `TryDeletePoint`, used by `TinEngine` for single-point edits. |
 | `Meshing/GenericMesher.cs` | Skips the quality-refinement pass when no quality or conforming option is requested. |
 | `Meshing/QualityMesher.cs` | Creates its large refinement workspace lazily, only when refinement or an incremental edit needs it. |

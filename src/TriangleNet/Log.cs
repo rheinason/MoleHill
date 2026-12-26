@@ -2,6 +2,7 @@
 // <copyright file="Log.cs" company="">
 // Triangle.NET Copyright (c) 2012-2022 Christian Woltering
 // </copyright>
+// Modified for MoleHill: writes are locked, because MoleHill triangulates on several threads. See LICENSES/TriangleNet.md.
 // -----------------------------------------------------------------------
 
 namespace TriangleNet
@@ -102,7 +103,7 @@ namespace TriangleNet
         /// <param name="item"></param>
         public void Add(LogItem item)
         {
-            Data.Add(item);
+            lock (Data) Data.Add(item);
         }
 
         /// <summary>
@@ -110,7 +111,7 @@ namespace TriangleNet
         /// </summary>
         public void Clear()
         {
-            Data.Clear();
+            lock (Data) Data.Clear();
         }
 
         /// <summary>
@@ -119,7 +120,7 @@ namespace TriangleNet
         /// <param name="message">The message.</param>
         public void Info(string message)
         {
-            Data.Add(new LogItem(LogLevel.Info, message));
+            lock (Data) Data.Add(new LogItem(LogLevel.Info, message));
         }
 
         /// <summary>
@@ -129,7 +130,7 @@ namespace TriangleNet
         /// <param name="details">Message details, for example the code location where the error occurred (class, method).</param>
         public void Warning(string message, string details)
         {
-            Data.Add(new LogItem(LogLevel.Warning, message, details));
+            lock (Data) Data.Add(new LogItem(LogLevel.Warning, message, details));
         }
 
         /// <summary>
@@ -139,7 +140,7 @@ namespace TriangleNet
         /// <param name="details">Message details, for example the code location where the error occurred (class, method).</param>
         public void Error(string message, string details)
         {
-            Data.Add(new LogItem(LogLevel.Error, message, details));
+            lock (Data) Data.Add(new LogItem(LogLevel.Error, message, details));
         }
     }
 }

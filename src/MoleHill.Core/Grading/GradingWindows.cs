@@ -980,7 +980,7 @@ public static class GradingWindows
             keyed[m] = (KeyOf(vertices, faces[f * 3], faces[f * 3 + 1], faces[f * 3 + 2]), f);
         }
 
-        Array.Sort(keyed, static (p, q) => Compare(p.Key, q.Key));
+        SortByKey(ref keyed);
         var localOf = new Dictionary<(double, double, double), int>(members.Count);
         var localV = new List<double>(members.Count * 2);
         var localF = new int[members.Count * 3];
@@ -1007,6 +1007,38 @@ public static class GradingWindows
 
             return index;
         }
+    }
+
+    /// <summary>
+    /// Sorts faces by <see cref="Compare"/>: first on the leading coordinate alone, as plain numbers, then each
+    /// run sharing it by the whole key. Swapping nine-coordinate keys about was most of extracting a window.
+    /// </summary>
+    private static void SortByKey(ref (FaceKey Key, int Face)[] keyed)
+    {
+        var leading = new double[keyed.Length];
+        var order = new int[keyed.Length];
+        for (int i = 0; i < keyed.Length; i++)
+        {
+            leading[i] = keyed[i].Key.X0;
+            order[i] = i;
+        }
+
+        Array.Sort(leading, order);
+        var sorted = new (FaceKey Key, int Face)[keyed.Length];
+        for (int i = 0; i < order.Length; i++)
+            sorted[i] = keyed[order[i]];
+
+        for (int start = 0; start < sorted.Length;)
+        {
+            int end = start + 1;
+            while (end < sorted.Length && leading[end].CompareTo(leading[start]) == 0)
+                end++;
+            if (end - start > 1)
+                sorted.AsSpan(start, end - start).Sort(static (p, q) => Compare(p.Key, q.Key));
+            start = end;
+        }
+
+        keyed = sorted;
     }
 
     private static int Compare(FaceKey a, FaceKey b)

@@ -20,13 +20,13 @@ internal sealed class ConstraintCoincidenceSnapper
     private readonly int[] _faces;
     private readonly int _faceCount;
     private VertexRef[] _vertexRefs = Array.Empty<VertexRef>();
-    private SpatialHashGrid2D _vertexIndex;
+    private SpatialHashGrid2D _vertexIndex = null!;
     private EdgeRef[] _edges = Array.Empty<EdgeRef>();
-    private SpatialHashGrid2D _edgeIndex;
+    private SpatialHashGrid2D _edgeIndex = null!;
     private readonly double _tolerance;
     private readonly double _toleranceSquared;
-    private SpatialHashGrid2D.QueryScratch _vertexScratch;
-    private SpatialHashGrid2D.QueryScratch _edgeScratch;
+    private SpatialHashGrid2D.QueryScratch _vertexScratch = null!;
+    private SpatialHashGrid2D.QueryScratch _edgeScratch = null!;
     private readonly List<int> _vertexCandidates = new(8);
     private readonly List<int> _edgeCandidates = new(16);
     private Bounds2D? _region;
@@ -119,8 +119,13 @@ internal sealed class ConstraintCoincidenceSnapper
         BuildIndex(region);
     }
 
-    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(_vertexIndex), nameof(_edgeIndex), nameof(_vertexScratch), nameof(_edgeScratch))]
+    /// <summary>Indexes the vertices and the edges, side by side: each is its own pass over the whole mesh.</summary>
     private void BuildIndex(Bounds2D? region)
+    {
+        System.Threading.Tasks.Parallel.Invoke(() => BuildVertexIndex(region), () => BuildEdgeIndex(region));
+    }
+
+    private void BuildVertexIndex(Bounds2D? region)
     {
         double tolerance = _tolerance;
         double[] vertices = _vertices;
@@ -143,7 +148,12 @@ internal sealed class ConstraintCoincidenceSnapper
         _vertexRefs = vertexRefs.ToArray();
         _vertexIndex = SpatialHashGrid2D.Build(vertexBounds.ToArray());
         _vertexScratch = new SpatialHashGrid2D.QueryScratch(Math.Max(_vertexRefs.Length, 1));
+    }
 
+    private void BuildEdgeIndex(Bounds2D? region)
+    {
+        double tolerance = _tolerance;
+        double[] vertices = _vertices;
         int edgeCapacity = region == null ? Math.Max(_faceCount * 2, 1) : Math.Min(Math.Max(_faceCount * 2, 1), 1024);
         var edgeKeys = new HashSet<long>(edgeCapacity, IndexedMeshTools.EdgeKeyComparer.Instance);
         var edges = new List<EdgeRef>(edgeCapacity);

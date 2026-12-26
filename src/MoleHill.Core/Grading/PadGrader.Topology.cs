@@ -132,7 +132,14 @@ public static partial class PadGrader
 
         pads = OrderPadsForOwnership(pads);
 
-        bool hasBoundaryLoop = TryBuildBoundaryLoop(vertices, faces, faceCount, out var boundaryLoop, out int boundaryVertexCount);
+        // Two passes over the whole terrain that do not need each other.
+        bool hasBoundaryLoop = false;
+        double[] boundaryLoop = Array.Empty<double>();
+        int boundaryVertexCount = 0;
+        TerrainFaceGrid faceGridForConstraints = null!;
+        System.Threading.Tasks.Parallel.Invoke(
+            () => hasBoundaryLoop = TryBuildBoundaryLoop(vertices, faces, faceCount, out boundaryLoop, out boundaryVertexCount),
+            () => faceGridForConstraints = new TerrainFaceGrid(vertices, vertexCount, faces, faceCount));
         var constraints = new List<ConstraintPolyline>(pads.Length * 3 + lockCurves.Length);
         var guidePolylines = new List<ConstraintPolyline>();
         var diagnostics = new GradingDiagnosticCollector();
@@ -147,7 +154,6 @@ public static partial class PadGrader
             padInfluenceDistances[i] = ComputePadTransitionDistance(vertices, vertexCount, pads[i]);
         var coupledShoulderLoops = new List<double[]>();
         var coupledStitchLoops = new List<double[]>();
-        var faceGridForConstraints = new TerrainFaceGrid(vertices, vertexCount, faces, faceCount);
         for (int padIndex = 0; padIndex < pads.Length; padIndex++)
         {
             PadBoundary pad = pads[padIndex];

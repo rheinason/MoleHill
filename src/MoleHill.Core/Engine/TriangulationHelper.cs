@@ -58,9 +58,41 @@ public static class TriangulationHelper
         bool convex = true,
         int segmentSplitting = 0)
     {
+        return Triangulate(xyList, vertexCount, segments, maxArea, minAngle, convex, segmentSplitting, ownMesher: null);
+    }
+
+    /// <summary>
+    /// A mesher one thread may use while others triangulate, through the <c>ownMesher</c> overload. Triangle.NET's
+    /// default predicates are one shared object with scratch buffers, which is what the lock here protects;
+    /// this one carries its own. Never share it between threads.
+    /// </summary>
+    /// <remarks>
+    /// It also reuses one triangle pool: a pool reserves 16 KB, which for a face cut into three triangles is
+    /// nearly all the work, and enough garbage to make parallel workers slower than one. A mesh it returns is
+    /// therefore valid only until its next triangulation - extract the arrays first.
+    /// </remarks>
+    internal static GenericMesher CreateOwnMesher()
+    {
+        var predicates = new TriangleNet.RobustPredicates();
+        var pool = new TriangleNet.TrianglePool();
+        return new GenericMesher(new TriangleNet.Configuration(() => predicates, () => pool.Restart()));
+    }
+
+    /// <summary>
+    /// As the public overload, but with <paramref name="ownMesher"/> (see <see cref="CreateOwnMesher"/>) it
+    /// takes no lock, so many small triangulations can run side by side. The result is the same either way.
+    /// </summary>
+    internal static TriangulationOutcome Triangulate(
+        List<double> xyList, int vertexCount,
+        List<(int a, int b)> segments,
+        double maxArea, double minAngle,
+        bool convex,
+        int segmentSplitting,
+        GenericMesher? ownMesher)
+    {
         bool hasSegs = segments.Count > 0;
         bool hasQuality = maxArea > 0 || minAngle > 0;
-        var mesher = new GenericMesher();
+        GenericMesher mesher = ownMesher ?? new GenericMesher();
         var failureDetails = new List<string>(5);
 
         // A breakline ending on another leaves a vertex on the other's segment. Split the containing
@@ -182,9 +214,16 @@ public static class TriangulationHelper
             try
             {
                 IMesh mesh;
-                lock (TriangulateLock)
+                if (ownMesher != null)
                 {
                     mesh = mesher.Triangulate(poly, opts, qualityOptions!);
+                }
+                else
+                {
+                    lock (TriangulateLock)
+                    {
+                        mesh = mesher.Triangulate(poly, opts, qualityOptions!);
+                    }
                 }
                 if (mesh.Triangles.Count > 0)
                     return mesh;

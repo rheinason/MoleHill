@@ -112,8 +112,10 @@ public static class TerrainBoundaryTrimmer
 
     private static Result Compact(MeshAreaSplitter.SplitResult split, bool[] keep, int keptCount, bool showRestored)
     {
-        var remap = new Dictionary<int, int>();
-        var vertices = new List<double>();
+        var remap = new int[split.VertexCount];
+        Array.Fill(remap, -1);
+        int vertexCount = 0;
+        var vertices = new List<double>(split.VertexCount * 3);
         var faces = new int[keptCount * 3];
         int output = 0;
         for (int faceIndex = 0; faceIndex < split.FaceCount; faceIndex++)
@@ -123,9 +125,10 @@ public static class TerrainBoundaryTrimmer
             for (int corner = 0; corner < 3; corner++)
             {
                 int source = split.Faces[(faceIndex * 3) + corner];
-                if (!remap.TryGetValue(source, out int target))
+                int target = remap[source];
+                if (target < 0)
                 {
-                    target = remap.Count;
+                    target = vertexCount++;
                     remap[source] = target;
                     vertices.Add(split.Vertices[source * 3]);
                     vertices.Add(split.Vertices[(source * 3) + 1]);
@@ -138,7 +141,7 @@ public static class TerrainBoundaryTrimmer
         return new Result
         {
             Vertices = vertices.ToArray(),
-            VertexCount = remap.Count,
+            VertexCount = vertexCount,
             Faces = faces,
             FaceCount = keptCount,
             ShowRestoredAnyFace = showRestored

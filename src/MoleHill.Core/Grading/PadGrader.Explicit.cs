@@ -143,15 +143,7 @@ public static partial class PadGrader
         }
 
         double[] graded = assembled.Vertices;
-        var original = new double[graded.Length];
-        for (int i = 0; i < assembled.VertexCount; i++)
-        {
-            double x = graded[i * 3];
-            double y = graded[i * 3 + 1];
-            original[i * 3] = x;
-            original[i * 3 + 1] = y;
-            original[i * 3 + 2] = terrain.InterpolateZ(x, y);
-        }
+        double[] original = terrain.DrapeVertices(graded, assembled.VertexCount);
 
         const string modeMessage =
             "Grade Pad topology mode: explicit batter construction (ruled side-slopes welded into terrain).";

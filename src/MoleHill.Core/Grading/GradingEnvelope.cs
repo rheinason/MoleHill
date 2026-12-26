@@ -119,7 +119,35 @@ internal static class GradingEnvelope
         double lengthTolerance = GradingTolerances.ModelToleranceOrDefault(modelTolerance);
         var ground = new GroundBand(terrain, lengthTolerance);
 
-        for (int i = 0; i < vertexCount; i++)
+        // Each point is checked on its own; the violations are put back in vertex order afterwards.
+        var gate = new object();
+        System.Threading.Tasks.Parallel.ForEach(
+            System.Collections.Concurrent.Partitioner.Create(0, vertexCount, 2048),
+            range =>
+            {
+                var found = new List<GradingEnvelopeViolation>();
+                FindInRange(range.Item1, range.Item2, vertices, ground.CreateQuery(), designs, insideFootprintIsPolygon, zTolerance, lengthTolerance, found);
+                if (found.Count == 0)
+                    return;
+                lock (gate)
+                    violations.AddRange(found);
+            });
+        violations.Sort(static (a, b) => a.VertexIndex.CompareTo(b.VertexIndex));
+        return violations;
+    }
+
+    private static void FindInRange(
+        int start,
+        int end,
+        double[] vertices,
+        GroundBand.Query ground,
+        IReadOnlyList<DesignLine> designs,
+        bool insideFootprintIsPolygon,
+        double zTolerance,
+        double lengthTolerance,
+        List<GradingEnvelopeViolation> violations)
+    {
+        for (int i = start; i < end; i++)
         {
             double x = vertices[i * 3];
             double y = vertices[(i * 3) + 1];
@@ -159,8 +187,6 @@ internal static class GradingEnvelope
             if (z > high + zTolerance || z < low - zTolerance)
                 violations.Add(new GradingEnvelopeViolation(i, x, y, z, (groundLow + groundHigh) * 0.5, low, high));
         }
-
-        return violations;
     }
 
     /// <summary>Distance to the line and the design height at its closest point.</summary>
@@ -216,8 +242,6 @@ internal static class GradingEnvelope
         private readonly IndexedTriMesh _terrain;
         private readonly double _tolerance;
         private readonly SpatialHashGrid2D _grid;
-        private readonly List<int> _candidates = new(16);
-        private readonly SpatialHashGrid2D.QueryScratch _scratch;
 
         public GroundBand(IndexedTriMesh terrain, double tolerance)
         {
@@ -237,17 +261,31 @@ internal static class GradingEnvelope
             }
 
             _grid = SpatialHashGrid2D.Build(bounds);
-            _scratch = new SpatialHashGrid2D.QueryScratch(terrain.FaceCount);
         }
 
-        public bool TryGet(double x, double y, out double low, out double high)
+        /// <summary>One worker's view of the band: the shared index with buffers of its own.</summary>
+        public Query CreateQuery() => new(this);
+
+        public sealed class Query
+        {
+            private readonly GroundBand _band;
+            private readonly List<int> _candidates = new(16);
+            private readonly SpatialHashGrid2D.QueryScratch _scratch = new(sparse: true);
+
+            public Query(GroundBand band) => _band = band;
+
+            public bool TryGet(double x, double y, out double low, out double high) =>
+                _band.TryGet(x, y, _candidates, _scratch, out low, out high);
+        }
+
+        private bool TryGet(double x, double y, List<int> candidates, SpatialHashGrid2D.QueryScratch scratch, out double low, out double high)
         {
             low = double.MaxValue;
             high = double.MinValue;
-            _grid.GatherCandidates(Bounds2D.FromPoint(x, y, _tolerance), _candidates, _scratch);
+            _grid.GatherCandidates(Bounds2D.FromPoint(x, y, _tolerance), candidates, scratch);
             double[] v = _terrain.Vertices;
             int[] f = _terrain.Faces;
-            foreach (int face in _candidates)
+            foreach (int face in candidates)
             {
                 int a = f[face * 3] * 3, b = f[(face * 3) + 1] * 3, c = f[(face * 3) + 2] * 3;
                 double det = ((v[b + 1] - v[c + 1]) * (v[a] - v[c])) + ((v[c] - v[b]) * (v[a + 1] - v[c + 1]));
