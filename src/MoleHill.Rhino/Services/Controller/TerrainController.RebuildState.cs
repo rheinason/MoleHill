@@ -46,6 +46,10 @@ internal sealed partial class TerrainController
 
         public CancellationTokenSource? WorkerCancellation { get; set; }
 
+        /// <summary>The document as the newest build read it. While no newer version is requested, it still
+        /// describes the document, and a drag can start from it at once.</summary>
+        public (long Version, TerrainBuildSnapshot Snapshot)? LastSnapshot { get; set; }
+
         public List<Task> RetiredWorkers { get; } = new();
 
         public ConcurrentQueue<QueuedBuildProgress> ProgressUpdates { get; } = new();

@@ -249,6 +249,51 @@ internal static class RhinoGeometryConversions
     }
 
     /// <summary>
+    /// A mesh's triangles with its vertices as stored, bypassing the cached arrays stages exchange, which are
+    /// rounded to single precision (half a metre at 7,000 km north). The mesh is read as it is, not normalized.
+    /// </summary>
+    public static MoleHill.Core.Engine.IndexedTriMesh ReadStoredMesh(Mesh mesh)
+    {
+        ExtractedMeshData data = BuildMeshData(mesh);
+        return new MoleHill.Core.Engine.IndexedTriMesh(data.Vertices, data.VertexCount, data.Faces, data.FaceCount);
+    }
+
+    /// <summary>
+    /// A copy of <paramref name="source"/> with the given positions, one per vertex, and new normals. For
+    /// drawing: the copy keeps every face as it was, whatever the move did to it, and carries no cached arrays.
+    /// </summary>
+    public static unsafe Mesh CopyWithVertices(Mesh source, double[] vertices)
+    {
+        Mesh mesh = source.DuplicateMesh();
+        int count = mesh.Vertices.Count;
+        if (vertices.Length < count * 3)
+            throw new ArgumentException($"{vertices.Length / 3} positions for {count} vertices.", nameof(vertices));
+
+        mesh.Vertices.UseDoublePrecisionVertices = true;
+        MeshUnsafeLock access = mesh.GetUnsafeLock(true);
+        try
+        {
+            Point3f* points = access.VertexPoint3fArray(out int pointCount);
+            Point3d* exact = access.VertexPoint3dArray(out int exactCount);
+            if (pointCount != count || exactCount != count)
+                throw new InvalidOperationException($"Mesh arrays do not match: {pointCount}/{exactCount}/{count} vertices.");
+            for (int i = 0; i < count; i++)
+            {
+                double x = vertices[i * 3], y = vertices[(i * 3) + 1], z = vertices[(i * 3) + 2];
+                exact[i] = new Point3d(x, y, z);
+                points[i] = new Point3f((float)x, (float)y, (float)z);
+            }
+        }
+        finally
+        {
+            mesh.ReleaseUnsafeLock(access);
+        }
+
+        MeshNormalOrientation.ComputeNormalsConsistentlyWound(mesh);
+        return mesh;
+    }
+
+    /// <summary>
     /// Writes vertices and triangles straight into an empty mesh's arrays: what
     /// <c>Vertices.Add(double, double, double)</c> and <c>Faces.AddFace</c> store, double-precision vertices
     /// included (adding a double turns them on), without a native call per element (~7 ms per 100k-face

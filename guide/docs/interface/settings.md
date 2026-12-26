@@ -55,6 +55,12 @@ document, except **Slope Units**, which is a personal preference.
 :   On by default. Before a preview or exact rebuild, warns you when recent timings or the size of the mesh
     suggest the build may take a long time, so you can cancel instead of waiting.
 
+**Update While Dragging**
+:   On by default. The terrain follows while you drag geometry it is made from, or move its control points,
+    use the gumball, or run Move, Copy, Rotate, Scale or Shear. The exact terrain is built when you let go.
+    Turn it off to rebuild only then, for example on a very large terrain. It has no effect while
+    [**Live**](toolbar.md) is off.
+
 **Preview Line Weight**
 :   A slider from 0.3x to 4x, default 1.0x. Multiplies the on-screen thickness of every line the terrain
     previews (contours, waterflow, sections, annotation) so a busy plan stays readable on a dense display.

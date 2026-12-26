@@ -299,15 +299,15 @@ public static class MeshTopologyValidator
         int edgeCount = checked(faceCount * 3);
         int maxStart = 0;
         bool dense = true;
-        for (int face = 0; face < faceCount; face++)
+        for (int offset = 0; offset < edgeCount; offset += 3)
         {
-            for (int corner = 0; corner < 3; corner++)
-            {
-                int start = Math.Min(faces[face * 3 + corner], faces[face * 3 + (corner + 1) % 3]);
-                if (start < 0 || start > edgeCount / 2)
-                    dense = false;
-                maxStart = Math.Max(maxStart, start);
-            }
+            int a = faces[offset], b = faces[offset + 1], c = faces[offset + 2];
+            int lowest = Math.Min(a, Math.Min(b, c));
+            // The middle corner: the greatest of the three edges' starts.
+            int start = Math.Max(Math.Min(a, b), Math.Max(Math.Min(b, c), Math.Min(c, a)));
+            if (lowest < 0 || start > edgeCount / 2)
+                dense = false;
+            maxStart = Math.Max(maxStart, start);
         }
 
         // Sparse source ids must not determine an allocation size. Keep the original sorted-key
@@ -329,27 +329,31 @@ public static class MeshTopologyValidator
         }
 
         var offsets = new int[maxStart + 2];
-        for (int face = 0; face < faceCount; face++)
-            for (int corner = 0; corner < 3; corner++)
-                offsets[Math.Min(faces[face * 3 + corner], faces[face * 3 + (corner + 1) % 3]) + 1]++;
+        for (int offset = 0; offset < edgeCount; offset += 3)
+        {
+            int a = faces[offset], b = faces[offset + 1], c = faces[offset + 2];
+            offsets[Math.Min(a, b) + 1]++;
+            offsets[Math.Min(b, c) + 1]++;
+            offsets[Math.Min(c, a) + 1]++;
+        }
+
         for (int vertex = 0; vertex <= maxStart; vertex++)
             offsets[vertex + 1] += offsets[vertex];
         var fill = (int[])offsets.Clone();
         var targets = new int[edgeCount];
-        for (int face = 0; face < faceCount; face++)
+        for (int offset = 0; offset < edgeCount; offset += 3)
         {
-            for (int corner = 0; corner < 3; corner++)
-            {
-                int a = faces[face * 3 + corner], b = faces[face * 3 + (corner + 1) % 3];
-                targets[fill[Math.Min(a, b)]++] = Math.Max(a, b);
-            }
+            int a = faces[offset], b = faces[offset + 1], c = faces[offset + 2];
+            targets[fill[Math.Min(a, b)]++] = Math.Max(a, b);
+            targets[fill[Math.Min(b, c)]++] = Math.Max(b, c);
+            targets[fill[Math.Min(c, a)]++] = Math.Max(c, a);
         }
 
         var boundaryKeys = new List<long>();
         for (int vertex = 0; vertex <= maxStart; vertex++)
         {
             int end = offsets[vertex + 1];
-            Array.Sort(targets, offsets[vertex], end - offsets[vertex]);
+            SortTargets(targets, offsets[vertex], end);
             for (int index = offsets[vertex]; index < end;)
             {
                 int next = index + 1;
@@ -364,6 +368,27 @@ public static class MeshTopologyValidator
         }
         return boundaryKeys.ToArray();
     }
+
+    /// <summary>A vertex starts a handful of edges, too few to be worth a library sort's set-up.</summary>
+    private static void SortTargets(int[] targets, int start, int end)
+    {
+        if (end - start > 16)
+        {
+            Array.Sort(targets, start, end - start);
+            return;
+        }
+
+        for (int i = start + 1; i < end; i++)
+        {
+            int value = targets[i], slot = i;
+            for (; slot > start && targets[slot - 1] > value; slot--)
+                targets[slot] = targets[slot - 1];
+            targets[slot] = value;
+        }
+    }
+
+    /// <summary>Keys of the edges one face uses, as <see cref="IndexedMeshTools.GetEdgeKey"/> packs them.</summary>
+    internal static long[] BoundaryEdgeKeys(int[] faces, int faceCount) => BuildBoundaryEdgeKeys(faces, faceCount, out _);
 
     private static int CountRun(long[] sortedValues, int start)
     {

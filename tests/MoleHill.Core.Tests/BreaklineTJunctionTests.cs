@@ -56,6 +56,41 @@ public class BreaklineTJunctionTests
         Assert.Equal(new[] { 0, 3, 3, 2, 2, 1, 4, 2 }, split);
     }
 
+    /// <summary>A few points are compared pair by pair, more through an index; a crowd of far-off segments
+    /// forces the index on the same junctions, and must change nothing.</summary>
+    [Fact]
+    public void SplitAtVertices_FewPointsOrMany_SplitsAlike()
+    {
+        var random = new Random(12);
+        int splitRuns = 0;
+        for (int run = 0; run < 200; run++)
+        {
+            const int points = 9, lines = 5, crowd = 200;
+            var few = new List<double>();
+            for (int i = 0; i < points * 2; i++)
+                few.Add(random.Next(5));
+            var fewSegments = new List<int>();
+            for (int i = 0; i < lines * 2; i++)
+                fewSegments.Add(random.Next(points));
+            var many = new List<double>(few);
+            var manySegments = new List<int>(fewSegments);
+            for (int i = 0; i < crowd; i++)
+            {
+                many.AddRange(new double[] { 1000 + i, 1000, 1000 + i, 1001 });
+                manySegments.AddRange(new[] { points + (i * 2), points + (i * 2) + 1 });
+            }
+
+            int[] small = BreaklineTJunctions.SplitAtVertices(few.ToArray(), fewSegments.ToArray(), 1e-6, out int smallCount);
+            int[] large = BreaklineTJunctions.SplitAtVertices(many.ToArray(), manySegments.ToArray(), 1e-6, out int largeCount);
+
+            Assert.Equal(largeCount, smallCount);
+            Assert.Equal(large.Take(small.Length), small);
+            splitRuns += smallCount > 0 ? 1 : 0;
+        }
+
+        Assert.True(splitRuns > 50, $"only {splitRuns} runs split anything");
+    }
+
     [Fact]
     public void SplitAtVertices_VertexOffTheLineOrAtAnEnd_LeavesSegmentsAlone()
     {

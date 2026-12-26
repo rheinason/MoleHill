@@ -72,10 +72,7 @@ internal sealed class SculptLiveContours
             for (int li = 0; li < styleOfLevel.Length; li++)
             {
                 bool isMajor = TerrainBuildService.IsMajorContourLevel(tracer.Levels[li], annotation, tolerance);
-                LayerRole role = TerrainBuildService.ResolveContourLevelRole(annotation, isMajor);
-                LayerAppearance appearance = roles.Appearance(role);
-                Color color = TerrainDisplayColors.Resolve(doc, roles.Path(role), null, annotation.ColorArgb, appearance);
-                int width = appearance.ScalePreviewWidth(terrain.PreviewLineWeight);
+                (Color color, int width) = ResolveStyle(doc, terrain, roles, annotation, isMajor);
                 if (!styleIndex.TryGetValue((color.ToArgb(), width), out int style))
                 {
                     style = _styles.Count;
@@ -97,6 +94,17 @@ internal sealed class SculptLiveContours
             });
             _annotationIds.Add(annotation.Id);
         }
+    }
+
+    /// <summary>How the preview draws one of the annotation's contours. Reads the document's layers.</summary>
+    internal static (Color Color, int Width) ResolveStyle(
+        RhinoDoc doc, TerrainDefinition terrain, LayerRoleTable roles, ContourAnnotationDefinition annotation, bool isMajor)
+    {
+        LayerRole role = TerrainBuildService.ResolveContourLevelRole(annotation, isMajor);
+        LayerAppearance appearance = roles.Appearance(role);
+        return (
+            TerrainDisplayColors.Resolve(doc, roles.Path(role), null, annotation.ColorArgb, appearance),
+            appearance.ScalePreviewWidth(terrain.PreviewLineWeight));
     }
 
     /// <summary>Re-traces the faces a dab (or an undo) moved.</summary>

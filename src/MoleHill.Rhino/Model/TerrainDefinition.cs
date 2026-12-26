@@ -20,6 +20,13 @@ public sealed class TerrainDefinition
 
     public bool LiveUpdateEnabled { get; set; } = true;
 
+    /// <summary>Whether the terrain follows source geometry while Rhino drags it. Off, it rebuilds on release only.
+    /// Has no effect without <see cref="LiveUpdateEnabled"/>.</summary>
+    public bool UpdateWhileDragging { get; set; } = true;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool FollowsDrags => LiveUpdateEnabled && UpdateWhileDragging;
+
     public bool IsVisible { get; set; } = true;
 
     public bool IsLocked { get; set; } = false;

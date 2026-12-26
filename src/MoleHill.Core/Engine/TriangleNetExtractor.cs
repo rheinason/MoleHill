@@ -84,15 +84,31 @@ public static class TriangleNetExtractor
 
             int boundaryEdgeCount = 0;
             bool isValid = true;
-            for (int face = 0; face < triangles.Length; face++)
+            void CheckRange(int from, int to)
+            {
+                int boundary = 0;
+                for (int face = from; face < to; face++)
+                {
+                    if (!Volatile.Read(ref isValid))
+                        return;
+                    if (!TryCheckFace(face, ref boundary))
+                    {
+                        Volatile.Write(ref isValid, false);
+                        return;
+                    }
+                }
+
+                Interlocked.Add(ref boundaryEdgeCount, boundary);
+            }
+
+            bool TryCheckFace(int face, ref int boundary)
             {
                 Triangle triangle = triangles[face];
                 if (ReferenceEquals(triangle.GetVertex(0), triangle.GetVertex(1)) ||
                     ReferenceEquals(triangle.GetVertex(1), triangle.GetVertex(2)) ||
                     ReferenceEquals(triangle.GetVertex(2), triangle.GetVertex(0)))
                 {
-                    isValid = false;
-                    break;
+                    return false;
                 }
 
                 for (int localEdge = 0; localEdge < 3; localEdge++)
@@ -100,15 +116,12 @@ public static class TriangleNetExtractor
                     ITriangle? neighbor = triangle.GetNeighbor((localEdge + 2) % 3);
                     if (neighbor == null)
                     {
-                        boundaryEdgeCount++;
+                        boundary++;
                         continue;
                     }
 
                     if (neighbor is not Triangle neighborTriangle)
-                    {
-                        isValid = false;
-                        break;
-                    }
+                        return false;
 
                     int neighborFace = FindFace(
                         neighborTriangle,
@@ -120,14 +133,19 @@ public static class TriangleNetExtractor
                         !SharesEdge(triangle, localEdge, neighborTriangle) ||
                         !HasReciprocalReference(neighborTriangle, triangle))
                     {
-                        isValid = false;
-                        break;
+                        return false;
                     }
                 }
 
-                if (!isValid)
-                    break;
+                return true;
             }
+
+            const int Batch = 8192;
+            if (triangles.Length <= Batch)
+                CheckRange(0, triangles.Length);
+            else
+                Parallel.For(0, (triangles.Length + Batch - 1) / Batch, batch =>
+                    CheckRange(batch * Batch, Math.Min(triangles.Length, (batch + 1) * Batch)));
 
             return new NativeAdjacency(
                 triangles,
@@ -234,25 +252,44 @@ public static class TriangleNetExtractor
     internal static Result Extract(IMesh mesh, bool includeNativeAdjacency)
     {
         Triangle[] meshTriangles = mesh.Triangles.ToArray();
-        var vertRefToIdx = new Dictionary<Vertex, int>(ReferenceEqualityComparer.Instance);
         var allVerts = new List<Vertex>(mesh.Vertices.Count);
-
         foreach (var v in mesh.Vertices)
-        {
-            vertRefToIdx[v] = allVerts.Count;
             allVerts.Add(v);
+
+        // Corner vertices are looked up by reference. A vertex's ID nearly always finds it directly; the
+        // dictionary is only for the rest (IDs that repeat, or are -1 after an incremental edit).
+        var indexById = new int[allVerts.Count];
+        Array.Fill(indexById, -1);
+        Dictionary<Vertex, int>? vertRefToIdx = null;
+        for (int i = 0; i < allVerts.Count; i++)
+        {
+            int id = allVerts[i].ID;
+            if ((uint)id < (uint)indexById.Length && indexById[id] < 0)
+                indexById[id] = i;
+            else
+                (vertRefToIdx ??= new Dictionary<Vertex, int>(ReferenceEqualityComparer.Instance))[allVerts[i]] = i;
         }
 
-        foreach (var tri in meshTriangles)
+        int faceCount = meshTriangles.Length;
+        var faces = new int[faceCount * 3];
+        for (int i = 0; i < faceCount; i++)
         {
             for (int k = 0; k < 3; k++)
             {
-                var v = tri.GetVertex(k);
-                if (!vertRefToIdx.ContainsKey(v))
+                Vertex v = meshTriangles[i].GetVertex(k);
+                int index = (uint)v.ID < (uint)indexById.Length ? indexById[v.ID] : -1;
+                if (index < 0 || !ReferenceEquals(allVerts[index], v))
                 {
-                    vertRefToIdx[v] = allVerts.Count;
-                    allVerts.Add(v);
+                    vertRefToIdx ??= new Dictionary<Vertex, int>(ReferenceEqualityComparer.Instance);
+                    if (!vertRefToIdx.TryGetValue(v, out index))
+                    {
+                        index = allVerts.Count;
+                        vertRefToIdx[v] = index;
+                        allVerts.Add(v);
+                    }
                 }
+
+                faces[i * 3 + k] = index;
             }
         }
 
@@ -265,16 +302,6 @@ public static class TriangleNetExtractor
             xy[i * 2] = vertex.X;
             xy[i * 2 + 1] = vertex.Y;
             sourceIds[i] = vertex.ID;
-        }
-
-        int faceCount = meshTriangles.Length;
-        var faces = new int[faceCount * 3];
-        for (int i = 0; i < faceCount; i++)
-        {
-            var tri = meshTriangles[i];
-            faces[i * 3] = vertRefToIdx[tri.GetVertex(0)];
-            faces[i * 3 + 1] = vertRefToIdx[tri.GetVertex(1)];
-            faces[i * 3 + 2] = vertRefToIdx[tri.GetVertex(2)];
         }
 
         NativeAdjacency? adjacency = includeNativeAdjacency

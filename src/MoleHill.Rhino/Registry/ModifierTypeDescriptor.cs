@@ -65,6 +65,12 @@ internal abstract class ModifierTypeDescriptor
     public virtual string? InertReason(ModifierDefinition modifier, TerrainBuildSnapshot snapshot) => null;
 
     /// <summary>
+    /// True for a card that lays new triangles over the terrain without meaning to move it. While an object is
+    /// dragged, a large one is not re-run: the ground's change above it is carried onto the finished mesh.
+    /// </summary>
+    public virtual bool CarriesDrag => false;
+
+    /// <summary>
     /// The one-line text shown on the collapsed card (source counts, key values). Empty when a type has none.
     /// </summary>
     public virtual string Summarize(ModifierDefinition modifier) => string.Empty;

@@ -2,6 +2,7 @@
 // <copyright file="TrianglePool.cs" company="">
 // Triangle.NET Copyright (c) 2012-2022 Christian Woltering
 // </copyright>
+// Modified for MoleHill: `TryReserve` and `Take` hand out triangles by index, for the parallel `Dwyer`. See LICENSES/TriangleNet.md.
 // -----------------------------------------------------------------------
 
 namespace TriangleNet
@@ -68,10 +69,8 @@ namespace TriangleNet
             }
             else if (count < size)
             {
-                triangle = pool[count / BLOCKSIZE][count % BLOCKSIZE];
-                triangle.id = triangle.hash;
-
-                Cleanup(triangle);
+                // Creates it if a triangulation that failed never took one it had reserved.
+                triangle = Take(count);
 
                 count++;
             }
@@ -99,6 +98,69 @@ namespace TriangleNet
 
                 count = ++size;
             }
+
+            return triangle;
+        }
+
+        /// <summary>
+        /// Counts the first <paramref name="n"/> triangles of an unused pool as handed out, for the caller to
+        /// fetch by index with <see cref="Take"/>, from several threads if it likes. Every one of them must be.
+        /// </summary>
+        /// <returns>False, changing nothing, when the pool is in use.</returns>
+        internal bool TryReserve(int n)
+        {
+            if (count != 0 || stack.Count != 0)
+            {
+                return false;
+            }
+
+            int blocks = (n + BLOCKSIZE - 1) / BLOCKSIZE;
+            int length = pool.Length;
+
+            while (length <= blocks)
+            {
+                length *= 2;
+            }
+
+            if (length != pool.Length)
+            {
+                Array.Resize(ref pool, length);
+            }
+
+            for (int i = 0; i < blocks; i++)
+            {
+                if (pool[i] == null)
+                {
+                    pool[i] = new Triangle[BLOCKSIZE];
+                }
+            }
+
+            count = n;
+            size = Math.Max(size, n);
+
+            return true;
+        }
+
+        /// <summary>
+        /// Gets the reserved triangle with the given index, as the index-th call of <see cref="Get"/> would have.
+        /// </summary>
+        internal Triangle Take(int index)
+        {
+            var block = pool[index / BLOCKSIZE];
+            var triangle = block[index % BLOCKSIZE];
+
+            if (triangle == null)
+            {
+                triangle = new Triangle();
+                triangle.hash = index;
+                block[index % BLOCKSIZE] = triangle;
+            }
+            else
+            {
+                Cleanup(triangle);
+            }
+
+            triangle.id = triangle.hash;
 
             return triangle;
         }

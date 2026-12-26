@@ -100,6 +100,7 @@ internal sealed partial class TerrainController
 
     private void ClearDocumentState(uint docSerial)
     {
+        ForgetWarmUp();
         _states.Remove(docSerial);
         _pendingTerrainEdits.Remove(docSerial);
         _terrainUndoRecords.RemoveWhere(item => item.docSerial == docSerial);

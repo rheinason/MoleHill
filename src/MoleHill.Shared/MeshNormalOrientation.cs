@@ -54,8 +54,8 @@ internal static class MeshNormalOrientation
     /// </summary>
     /// <remarks>
     /// <c>UnifyNormals</c> was ~40 ms of every normalization on a 111k-face terrain, and every mesh-producing
-    /// stage normalizes its output, which the grading stages have already oriented upward. This check is a
-    /// sort of three keys per face, a fraction of that.
+    /// stage normalizes its output, which the grading stages have already oriented upward. This check groups
+    /// the edges by the vertex they leave, a fraction of that.
     /// </remarks>
     public static bool HasConsistentWinding(Mesh mesh)
     {
@@ -63,37 +63,53 @@ internal static class MeshNormalOrientation
         if (faceCount == 0)
             return true;
 
-        // Rented, not allocated: at 111k faces the key buffer is ~2.7 MB, a large-object-heap allocation
+        // Rented, not allocated: at 111k faces the edge buffers are ~2.7 MB, large-object-heap allocations
         // per normalization, and the full collections those provoked landed inside whatever stage ran
         // next (measured as +40 ms on the cold build's Ponding analysis, which had not changed).
-        int keyCount = faceCount * 3;
-        long[] rented = System.Buffers.ArrayPool<long>.Shared.Rent(keyCount);
+        int vertexCount = mesh.Vertices.Count;
+        int edgeCount = faceCount * 3;
+        System.Buffers.ArrayPool<int> pool = System.Buffers.ArrayPool<int>.Shared;
+        int[] lastFrom = pool.Rent(vertexCount);
+        int[] target = pool.Rent(edgeCount);
+        int[] previous = pool.Rent(edgeCount);
         try
         {
-            Span<long> directed = rented.AsSpan(0, keyCount);
+            // The edges leaving each vertex form a chain, a handful long, which every new one is held against.
+            Array.Fill(lastFrom, -1, 0, vertexCount);
             for (int face = 0; face < faceCount; face++)
             {
                 MeshFace meshFace = mesh.Faces[face];
-                if (meshFace.IsQuad)
+                if (meshFace.IsQuad ||
+                    !TryAdd(face * 3, meshFace.A, meshFace.B) ||
+                    !TryAdd((face * 3) + 1, meshFace.B, meshFace.C) ||
+                    !TryAdd((face * 3) + 2, meshFace.C, meshFace.A))
+                {
                     return false;
-
-                directed[face * 3] = ((long)meshFace.A << 32) | (uint)meshFace.B;
-                directed[(face * 3) + 1] = ((long)meshFace.B << 32) | (uint)meshFace.C;
-                directed[(face * 3) + 2] = ((long)meshFace.C << 32) | (uint)meshFace.A;
-            }
-
-            directed.Sort();
-            for (int i = 1; i < directed.Length; i++)
-            {
-                if (directed[i] == directed[i - 1])
-                    return false;
+                }
             }
 
             return true;
         }
         finally
         {
-            System.Buffers.ArrayPool<long>.Shared.Return(rented);
+            pool.Return(lastFrom);
+            pool.Return(target);
+            pool.Return(previous);
+        }
+
+        bool TryAdd(int edge, int from, int to)
+        {
+            int first = lastFrom[from];
+            for (int other = first; other >= 0; other = previous[other])
+            {
+                if (target[other] == to)
+                    return false;
+            }
+
+            target[edge] = to;
+            previous[edge] = first;
+            lastFrom[from] = edge;
+            return true;
         }
     }
 }

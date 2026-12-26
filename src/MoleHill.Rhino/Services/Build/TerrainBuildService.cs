@@ -33,10 +33,10 @@ internal sealed partial class TerrainBuildService
         Func<bool>? shouldCancel = null,
         Action<TerrainBuildProgress>? reportProgress = null,
         TerrainLatencyScope? latency = null,
-        Action<RhinoMesh, RhinoMesh?>? publishInterimGeometry = null)
+        Action<RhinoMesh, RhinoMesh?>? onGeometryReady = null)
     {
         TerrainBuildSnapshot snapshot = TerrainBuildSnapshotBuilder.Create(doc, terrain);
-        return Build(snapshot, runtimeCache, mode, shouldCancel, reportProgress, latency, publishInterimGeometry);
+        return Build(snapshot, runtimeCache, mode, shouldCancel, reportProgress, latency, onGeometryReady);
     }
 
     public TerrainBuildResult Build(
@@ -46,11 +46,11 @@ internal sealed partial class TerrainBuildService
         Func<bool>? shouldCancel = null,
         Action<TerrainBuildProgress>? reportProgress = null,
         TerrainLatencyScope? latency = null,
-        Action<RhinoMesh, RhinoMesh?>? publishInterimGeometry = null) =>
+        Action<RhinoMesh, RhinoMesh?>? onGeometryReady = null) =>
         // Everything a build writes - drawn labels, results, Status messages - uses point decimals, as Rhino
         // does, whatever the Windows locale; formatting sites need not each remember to say so.
         MoleHill.Rhino.Registry.SummaryText.Invariant(() =>
-            BuildCore(snapshot, runtimeCache, mode, shouldCancel, reportProgress, latency, publishInterimGeometry));
+            BuildCore(snapshot, runtimeCache, mode, shouldCancel, reportProgress, latency, onGeometryReady));
 
     private TerrainBuildResult BuildCore(
         TerrainBuildSnapshot snapshot,
@@ -59,14 +59,14 @@ internal sealed partial class TerrainBuildService
         Func<bool>? shouldCancel,
         Action<TerrainBuildProgress>? reportProgress,
         TerrainLatencyScope? latency,
-        Action<RhinoMesh, RhinoMesh?>? publishInterimGeometry)
+        Action<RhinoMesh, RhinoMesh?>? onGeometryReady)
     {
         var totalTimer = Stopwatch.StartNew();
         TerrainDefinition terrain = snapshot.Terrain;
         var build = new TerrainBuildResult
         {
             Mode = mode,
-            HasDeferredOutputs = mode == TerrainBuildMode.Preview
+            HasDeferredOutputs = mode != TerrainBuildMode.Final
         };
         var usedStageKeys = new HashSet<string>(StringComparer.Ordinal);
         RhinoMesh? currentMesh = null;
@@ -86,6 +86,10 @@ internal sealed partial class TerrainBuildService
             step++;
             reportProgress?.Invoke(TerrainBuildProgress.ForStep(stage, step, stepCount, totalTimer.Elapsed));
         }
+
+        // Drag frames only: what the last final build handed to the stage about to run.
+        StageCacheEntry? settledIncoming = null;
+        bool carriedPastStack = false;
 
         foreach (var indexedModifier in terrain.Modifiers.Select((modifier, index) => (modifier, index)).Where(item => item.modifier.IsEnabled))
         {
@@ -113,6 +117,21 @@ internal sealed partial class TerrainBuildService
             string stageKey = TerrainStageKey.ForMode(mode, TerrainStageKey.CreateModifier(modifier));
             usedStageKeys.Add(stageKey);
 
+            StageCacheEntry? settledOutput = null;
+            if (mode == TerrainBuildMode.Drag)
+            {
+                runtimeCache.StageEntries.TryGetValue(stageKey, out settledOutput);
+                if (descriptor.CarriesDrag && currentMesh != null &&
+                    TryCarryDragChange(snapshot, terrain, runtimeCache, settledIncoming, settledOutput,
+                        currentMesh, currentMeshFingerprint) is { } carried)
+                {
+                    currentMesh = carried;
+                    carriedPastStack = true;
+                    AddSettledCardObjects(build, runtimeCache, terrain.Modifiers.Skip(indexedModifier.index));
+                    break;
+                }
+            }
+
             var context = new ModifierBuildContext
             {
                 Snapshot = snapshot,
@@ -138,15 +157,16 @@ internal sealed partial class TerrainBuildService
             currentMeshFingerprint = context.CurrentMeshFingerprint;
             baseMesh = context.BaseMesh;
             baseMeshFingerprint = context.BaseMeshFingerprint;
+            settledIncoming = settledOutput;
         }
 
         TriangulateModifierDefinition? boundaryOwner = GetBoundaryOwner(terrain);
         bool hasShapeBoundaries = boundaryOwner != null &&
             (boundaryOwner.OuterBoundaries.HasReferences || boundaryOwner.HideBoundaries.HasReferences || boundaryOwner.ShowBoundaries.HasReferences);
-        if (currentMesh != null && hasShapeBoundaries)
+        if (currentMesh != null && hasShapeBoundaries && !carriedPastStack)
         {
             ThrowIfCancellationRequested(shouldCancel);
-            string trimCurrentKey = TerrainStageKey.ForMode(mode, "boundary-roles:current");
+            string trimCurrentKey = TerrainStageKey.ForMode(mode, BoundaryRolesStageKey);
             usedStageKeys.Add(trimCurrentKey);
             RhinoMesh currentInput = currentMesh;
             currentMesh = ExecuteCachedMeshStage(
@@ -159,7 +179,7 @@ internal sealed partial class TerrainBuildService
                 result => DescribeModifierMeshResult("Boundary Roles", result),
                 out currentMeshFingerprint,
                 shouldCancel);
-            if (baseMesh != null)
+            if (baseMesh != null && !(mode == TerrainBuildMode.Drag && runtimeCache.DragSkipsBaseSurface))
             {
                 string trimBaseKey = TerrainStageKey.ForMode(mode, "boundary-roles:base");
                 usedStageKeys.Add(trimBaseKey);
@@ -178,21 +198,25 @@ internal sealed partial class TerrainBuildService
         }
 
         build.PrimaryMesh = currentMesh;
-        build.BaseMesh = baseMesh ?? currentMesh;
+        if (mode != TerrainBuildMode.Drag || !runtimeCache.DragSkipsBaseSurface)
+        {
+            build.BaseMesh = baseMesh ?? currentMesh;
+            build.BaseMeshFingerprint = baseMesh == null ? currentMeshFingerprint : baseMeshFingerprint;
+        }
+
         latency?.Mark(
             TerrainLatencyPhase.GeometryReady,
             currentMesh == null ? "no mesh" : $"{currentMesh.Vertices.Count:N0} verts, {currentMesh.Faces.Count:N0} faces");
 
-        // The mesh the user is waiting to see is finished here, but the result is not returned until the
-        // final-only output stages below have run - measured at 5.1 s of a 7.5 s wait on a 244k-face
-        // terrain with drainage analyses enabled. Hand it over now when the caller asked for that. The
-        // caller copies before displaying, because the stages below keep reading `currentMesh`.
+        // The mesh the user is waiting to see is finished here, but the final-only output stages below have
+        // yet to run - measured at 5.1 s of a 7.5 s wait on a 244k-face terrain with drainage analyses. Handed
+        // over now, it can be coloured meanwhile and even shown early. The stages below keep reading it, so
+        // a caller that shows it copies it first.
         var dependentOutputsTimer = new Stopwatch();
-        if (publishInterimGeometry != null && mode == TerrainBuildMode.Final && currentMesh != null)
+        if (onGeometryReady != null && mode == TerrainBuildMode.Final && currentMesh != null)
         {
             ThrowIfCancellationRequested(shouldCancel);
-            publishInterimGeometry(currentMesh, baseMesh);
-            latency?.Mark(TerrainLatencyPhase.InterimPublished);
+            onGeometryReady(currentMesh, baseMesh);
         }
 
         dependentOutputsTimer.Start();

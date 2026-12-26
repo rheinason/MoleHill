@@ -215,6 +215,10 @@ faces, chunk the display mesh by the same world tiles Remesh uses so an edit re-
 and for moving a boundary or rail, modelled on the Sculpt and Relax Route sessions. Without it,
 editing source geometry stays commit-only whatever the pipeline costs.
 
+*Shipped 2026-12-23 without a session of our own: Rhino exposes the pose of what it is dragging, so the
+terrain follows Rhino's own drags, control points and gumball. See `architecture.md`, "Dragging source
+geometry".*
+
 **Phase 5. Exact floors.** Roadmap levers 2 and 3, then per-card pinned evaluation for graders (the
 interactive plan's Step 5). Only after Phase 0 shows which floor is largest at this size.
 

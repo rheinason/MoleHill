@@ -20,6 +20,7 @@ file that needs Rhino's runtime must be added to that `Exclude` at its new path.
 | `Objects/` | Object-owned transform-aware placement bases, geometry sampling/footprint fitting, and the temporary base-preview conduit |
 | `Import/` | GeoTIFF and raster georeferencing, DEM sampling, LandXML, survey import geometry/placement/naming, project-base plane, document north, Displace's heightmap image loader (`HeightmapImageLoader`: System.Drawing to 8-bit luminance, file stamp, small decode cache), the surface-image decoder (`RasterImageDecoder`: windowed, box-filtered RGBA from streamed TIFF strips/tiles or System.Drawing) |
 | `CurveReview/` | The curve-review conduit, form, rules, labeller and analysis |
+| `LiveDrag/` | Terrain that follows a source object while Rhino drags it: the pose, the frame, its colours/contours/zones, and one session per terrain (`TerrainController.LiveDrag.cs` drives them; see architecture → Dragging source geometry) |
 | `Sculpt/` | The sculpt session controller and its field codec, mask builder, live contours, normal patcher, colouriser and zone follower |
 | `Commands/` | `*CommandService` / `*CommandAlgorithms` backing the `mh*` commands, the shared slope option, route-suggestion options/readout, script runner, option cache, toolbar installer |
 | (root) | Shared utilities: `RhinoSourceResolver`, `TerrainMeshProjection`, `ModelUnits`, `ModelUnitGuard`, `SlopeUnitPreference`, `ReferenceEqualityComparer`, `ResolvedSourceObject`, `TerrainRegionState` |

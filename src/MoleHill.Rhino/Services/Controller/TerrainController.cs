@@ -90,6 +90,8 @@ internal sealed partial class TerrainController
         RhinoApp.Idle += OnIdle;
         SurfaceImageService.Changed += OnSurfaceImageChanged;
         global::Rhino.Commands.Command.UndoRedo += OnUndoRedo;
+        global::Rhino.Commands.Command.BeginCommand += OnBeginLiveDragCommand;
+        global::Rhino.Commands.Command.EndCommand += OnEndLiveDragCommand;
         _displayConduit.Enabled = true;
     }
 
@@ -115,6 +117,9 @@ internal sealed partial class TerrainController
         RhinoApp.Idle -= OnIdle;
         SurfaceImageService.Changed -= OnSurfaceImageChanged;
         global::Rhino.Commands.Command.UndoRedo -= OnUndoRedo;
+        global::Rhino.Commands.Command.BeginCommand -= OnBeginLiveDragCommand;
+        global::Rhino.Commands.Command.EndCommand -= OnEndLiveDragCommand;
+        EndLiveDrag();
         _displayConduit.Enabled = false;
 
         var workers = new List<(CancellationTokenSource? Cancellation, Task? Task)>();

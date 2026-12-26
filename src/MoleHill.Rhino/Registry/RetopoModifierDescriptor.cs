@@ -14,6 +14,7 @@ internal sealed class RetopoModifierDescriptor : ModifierTypeDescriptor
     public override string DisplayName => "Retopo";
     public override string IconName => "ModRetopo";
     public override int SortOrder => 4;
+    public override bool CarriesDrag => true;
     public override string Subtitle => "Quads that follow the terrain's creases";
     public override ModifierDefinition Create(UnitSystem unitSystem) => new RetopoModifierDefinition();
     public override void RunBuildStage(ModifierBuildContext context) => RetopoStage.Run(context);

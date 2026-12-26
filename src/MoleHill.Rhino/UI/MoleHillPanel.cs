@@ -38,6 +38,7 @@ public sealed partial class MoleHillPanel : Panel
 
     private readonly Label _previewLineWeightValue = new() { TextColor = UiTheme.MutedText, Width = 34 };
     private readonly CheckBox _showSlowBuildWarningCheck = new() { Text = "Warn Before Slow Builds" };
+    private readonly CheckBox _updateWhileDraggingCheck = new() { Text = "Update While Dragging" };
     private readonly CheckBox _replacePreviousBakesCheck = new() { Text = "Replace Previously Baked" };
     private readonly Button _untrackSelectedBakesButton = new() { Text = "Untrack Selected" };
     private readonly Button _untrackAllBakesButton = new() { Text = "Untrack All" };
@@ -419,6 +420,7 @@ public sealed partial class MoleHillPanel : Panel
                 _showWiresCheck.Checked = false;
                 SetPreviewLineWeightControls(1.0);
                 _showSlowBuildWarningCheck.Checked = true;
+                _updateWhileDraggingCheck.Checked = true;
                 _replacePreviousBakesCheck.Checked = false;
                 _untrackSelectedBakesButton.Enabled = false;
                 _untrackAllBakesButton.Enabled = false;
@@ -484,6 +486,7 @@ public sealed partial class MoleHillPanel : Panel
             _showWiresCheck.Checked = selectedTerrain?.ShowMeshWires ?? false;
             SetPreviewLineWeightControls(selectedTerrain?.PreviewLineWeight ?? 1.0);
             _showSlowBuildWarningCheck.Checked = selectedTerrain?.ShowSlowBuildWarning ?? true;
+            _updateWhileDraggingCheck.Checked = selectedTerrain?.UpdateWhileDragging ?? true;
             _replacePreviousBakesCheck.Checked = selectedTerrain?.ReplacePreviouslyBaked ?? false;
             _toleranceStepper.Value = selectedTerrain?.GlobalTolerance ?? 0;
             if (hasModelUnits)

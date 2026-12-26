@@ -3,6 +3,7 @@
 // Triangle Copyright (c) 1993, 1995, 1997, 1998, 2002, 2005 Jonathan Richard Shewchuk
 // Triangle.NET code by Christian Woltering
 // </copyright>
+// Modified for MoleHill: no longer counts its tests in the global statistics (parallel triangulations contended for them), and `InCircle` keeps its intermediate arrays instead of allocating them on every call. See LICENSES/TriangleNet.md.
 // -----------------------------------------------------------------------
 
 namespace TriangleNet
@@ -135,8 +136,6 @@ namespace TriangleNet
             double detleft, detright, det;
             double detsum, errbound;
 
-            Statistic.CounterClockwiseCount++;
-
             detleft = (pa.x - pc.x) * (pb.y - pc.y);
             detright = (pa.y - pc.y) * (pb.x - pc.x);
             det = detleft - detright;
@@ -179,7 +178,6 @@ namespace TriangleNet
                 return det;
             }
 
-            Statistic.CounterClockwiseAdaptCount++;
             return CounterClockwiseAdapt(pa, pb, pc, detsum);
         }
 
@@ -191,8 +189,6 @@ namespace TriangleNet
             double alift, blift, clift;
             double det;
             double permanent, errbound;
-
-            Statistic.InCircleCount++;
 
             adx = pa.x - pd.x;
             bdx = pb.x - pd.x;
@@ -231,7 +227,6 @@ namespace TriangleNet
                 return det;
             }
 
-            Statistic.InCircleAdaptCount++;
             return InCircleAdapt(pa, pb, pc, pd, permanent);
         }
 
@@ -286,8 +281,6 @@ namespace TriangleNet
                 // reasonably accurate) result, avoiding any possibility of
                 // division by zero.
                 denominator = 0.5 / CounterClockwise(dest, apex, org);
-                // Don't count the above as an orientation test.
-                Statistic.CounterClockwiseCount--;
             }
 
             dx = (yao * dodist - ydo * aodist) * denominator;
@@ -386,8 +379,6 @@ namespace TriangleNet
                 // reasonably accurate) result, avoiding any possibility of
                 // division by zero.
                 denominator = 0.5 / CounterClockwise(dest, apex, org);
-                // Don't count the above as an orientation test.
-                Statistic.CounterClockwiseCount--;
             }
 
             dx = (yao * dodist - ydo * aodist) * denominator;
@@ -636,11 +627,7 @@ namespace TriangleNet
             double detleft, detright;
             double detlefttail, detrighttail;
             double det, errbound;
-            // Edited to work around index out of range exceptions (changed array length from 4 to 5).
-            // See unsafe indexing in FastExpansionSumZeroElim.
-            double[] B = new double[5], u = new double[5];
-            double[] C1 = new double[8], C2 = new double[12], D = new double[16];
-            double B3;
+            double B0, B1, B2, B3;
             int C1length, C2length, Dlength;
 
             double u3;
@@ -664,11 +651,9 @@ namespace TriangleNet
             detleft = (double)(acx * bcy); c = (double)(splitter * acx); abig = (double)(c - acx); ahi = c - abig; alo = acx - ahi; c = (double)(splitter * bcy); abig = (double)(c - bcy); bhi = c - abig; blo = bcy - bhi; err1 = detleft - (ahi * bhi); err2 = err1 - (alo * bhi); err3 = err2 - (ahi * blo); detlefttail = (alo * blo) - err3;
             detright = (double)(acy * bcx); c = (double)(splitter * acy); abig = (double)(c - acy); ahi = c - abig; alo = acy - ahi; c = (double)(splitter * bcx); abig = (double)(c - bcx); bhi = c - abig; blo = bcx - bhi; err1 = detright - (ahi * bhi); err2 = err1 - (alo * bhi); err3 = err2 - (ahi * blo); detrighttail = (alo * blo) - err3;
 
-            _i = (double)(detlefttail - detrighttail); bvirt = (double)(detlefttail - _i); avirt = _i + bvirt; bround = bvirt - detrighttail; around = detlefttail - avirt; B[0] = around + bround; _j = (double)(detleft + _i); bvirt = (double)(_j - detleft); avirt = _j - bvirt; bround = _i - bvirt; around = detleft - avirt; _0 = around + bround; _i = (double)(_0 - detright); bvirt = (double)(_0 - _i); avirt = _i + bvirt; bround = bvirt - detright; around = _0 - avirt; B[1] = around + bround; B3 = (double)(_j + _i); bvirt = (double)(B3 - _j); avirt = B3 - bvirt; bround = _i - bvirt; around = _j - avirt; B[2] = around + bround;
+            _i = (double)(detlefttail - detrighttail); bvirt = (double)(detlefttail - _i); avirt = _i + bvirt; bround = bvirt - detrighttail; around = detlefttail - avirt; B0 = around + bround; _j = (double)(detleft + _i); bvirt = (double)(_j - detleft); avirt = _j - bvirt; bround = _i - bvirt; around = detleft - avirt; _0 = around + bround; _i = (double)(_0 - detright); bvirt = (double)(_0 - _i); avirt = _i + bvirt; bround = bvirt - detright; around = _0 - avirt; B1 = around + bround; B3 = (double)(_j + _i); bvirt = (double)(B3 - _j); avirt = B3 - bvirt; bround = _i - bvirt; around = _j - avirt; B2 = around + bround;
 
-            B[3] = B3;
-
-            det = Estimate(4, B);
+            det = B0 + B1 + B2 + B3;
             errbound = ccwerrboundB * detsum;
             if ((det >= errbound) || (-det >= errbound))
             {
@@ -693,6 +678,14 @@ namespace TriangleNet
             {
                 return det;
             }
+
+            // Allocated only now: almost every call has returned by here. They are not part of the workspace,
+            // so that this test may be called on a shared instance from several threads.
+            // Edited to work around index out of range exceptions (changed array length from 4 to 5).
+            // See unsafe indexing in FastExpansionSumZeroElim.
+            double[] B = new double[5], u = new double[5];
+            double[] C1 = new double[8], C2 = new double[12], D = new double[16];
+            B[0] = B0; B[1] = B1; B[2] = B2; B[3] = B3;
 
             s1 = (double)(acxtail * bcy); c = (double)(splitter * acxtail); abig = (double)(c - acxtail); ahi = c - abig; alo = acxtail - ahi; c = (double)(splitter * bcy); abig = (double)(c - bcy); bhi = c - abig; blo = bcy - bhi; err1 = s1 - (ahi * bhi); err2 = err1 - (alo * bhi); err3 = err2 - (ahi * blo); s0 = (alo * blo) - err3;
             t1 = (double)(acytail * bcx); c = (double)(splitter * acytail); abig = (double)(c - acytail); ahi = c - abig; alo = acytail - ahi; c = (double)(splitter * bcx); abig = (double)(c - bcx); bhi = c - abig; blo = bcx - bhi; err1 = t1 - (ahi * bhi); err2 = err1 - (alo * bhi); err3 = err2 - (ahi * blo); t0 = (alo * blo) - err3;
@@ -741,7 +734,6 @@ namespace TriangleNet
 
             double bdxcdy1, cdxbdy1, cdxady1, adxcdy1, adxbdy1, bdxady1;
             double bdxcdy0, cdxbdy0, cdxady0, adxcdy0, adxbdy0, bdxady0;
-            double[] bc = new double[4], ca = new double[4], ab = new double[4];
             double bc3, ca3, ab3;
             int axbclen, axxbclen, aybclen, ayybclen, alen;
             int bxcalen, bxxcalen, bycalen, byycalen, blen;
@@ -753,32 +745,19 @@ namespace TriangleNet
             double adxtail, bdxtail, cdxtail, adytail, bdytail, cdytail;
             double adxadx1, adyady1, bdxbdx1, bdybdy1, cdxcdx1, cdycdy1;
             double adxadx0, adyady0, bdxbdx0, bdybdy0, cdxcdx0, cdycdy0;
-            double[] aa = new double[4], bb = new double[4], cc = new double[4];
             double aa3, bb3, cc3;
             double ti1, tj1;
             double ti0, tj0;
-            // Edited to work around index out of range exceptions (changed array length from 4 to 5).
-            // See unsafe indexing in FastExpansionSumZeroElim.
-            double[] u = new double[5], v = new double[5];
             double u3, v3;
             int temp8len, temp16alen, temp16blen, temp16clen;
             int temp32alen, temp32blen, temp48len, temp64len;
-            double[] axtbb = new double[8], axtcc = new double[8], aytbb = new double[8], aytcc = new double[8];
             int axtbblen, axtcclen, aytbblen, aytcclen;
-            double[] bxtaa = new double[8], bxtcc = new double[8], bytaa = new double[8], bytcc = new double[8];
             int bxtaalen, bxtcclen, bytaalen, bytcclen;
-            double[] cxtaa = new double[8], cxtbb = new double[8], cytaa = new double[8], cytbb = new double[8];
             int cxtaalen, cxtbblen, cytaalen, cytbblen;
-            double[] axtbc = new double[8], aytbc = new double[8], bxtca = new double[8], bytca = new double[8], cxtab = new double[8], cytab = new double[8];
             int axtbclen = 0, aytbclen = 0, bxtcalen = 0, bytcalen = 0, cxtablen = 0, cytablen = 0;
-            double[] axtbct = new double[16], aytbct = new double[16], bxtcat = new double[16], bytcat = new double[16], cxtabt = new double[16], cytabt = new double[16];
             int axtbctlen, aytbctlen, bxtcatlen, bytcatlen, cxtabtlen, cytabtlen;
-            double[] axtbctt = new double[8], aytbctt = new double[8], bxtcatt = new double[8];
-            double[] bytcatt = new double[8], cxtabtt = new double[8], cytabtt = new double[8];
             int axtbcttlen, aytbcttlen, bxtcattlen, bytcattlen, cxtabttlen, cytabttlen;
-            double[] abt = new double[8], bct = new double[8], cat = new double[8];
             int abtlen, bctlen, catlen;
-            double[] abtt = new double[4], bctt = new double[4], catt = new double[4];
             int abttlen, bcttlen, cattlen;
             double abtt3, bctt3, catt3;
             double negate;
@@ -1256,6 +1235,12 @@ namespace TriangleNet
         double[] temp8, temp16a, temp16b, temp16c;
         double[] temp32a, temp32b, temp48, temp64;
 
+        // Intermediate expansions. As in Triangle, each is written before it is read, so none is cleared between calls.
+        double[] bc, ca, ab, aa, bb, cc, u, v, axtbb, axtcc, aytbb, aytcc;
+        double[] bxtaa, bxtcc, bytaa, bytcc, cxtaa, cxtbb, cytaa, cytbb, axtbc, aytbc, bxtca, bytca;
+        double[] cxtab, cytab, axtbct, aytbct, bxtcat, bytcat, cxtabt, cytabt, axtbctt, aytbctt, bxtcatt, bytcatt;
+        double[] cxtabtt, cytabtt, abt, bct, cat, abtt, bctt, catt;
+
         private void AllocateWorkspace()
         {
             fin1 = new double[1152];
@@ -1289,6 +1274,53 @@ namespace TriangleNet
             temp32b = new double[32];
             temp48 = new double[48];
             temp64 = new double[64];
+
+            // u and v: length 5 instead of 4 to work around index out of range exceptions.
+            // See unsafe indexing in FastExpansionSumZeroElim.
+            bc = new double[4];
+            ca = new double[4];
+            ab = new double[4];
+            aa = new double[4];
+            bb = new double[4];
+            cc = new double[4];
+            u = new double[5];
+            v = new double[5];
+            axtbb = new double[8];
+            axtcc = new double[8];
+            aytbb = new double[8];
+            aytcc = new double[8];
+            bxtaa = new double[8];
+            bxtcc = new double[8];
+            bytaa = new double[8];
+            bytcc = new double[8];
+            cxtaa = new double[8];
+            cxtbb = new double[8];
+            cytaa = new double[8];
+            cytbb = new double[8];
+            axtbc = new double[8];
+            aytbc = new double[8];
+            bxtca = new double[8];
+            bytca = new double[8];
+            cxtab = new double[8];
+            cytab = new double[8];
+            axtbct = new double[16];
+            aytbct = new double[16];
+            bxtcat = new double[16];
+            bytcat = new double[16];
+            cxtabt = new double[16];
+            cytabt = new double[16];
+            axtbctt = new double[8];
+            aytbctt = new double[8];
+            bxtcatt = new double[8];
+            bytcatt = new double[8];
+            cxtabtt = new double[8];
+            cytabtt = new double[8];
+            abt = new double[8];
+            bct = new double[8];
+            cat = new double[8];
+            abtt = new double[4];
+            bctt = new double[4];
+            catt = new double[4];
         }
 
         private void ClearWorkspace()

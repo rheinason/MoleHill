@@ -36,7 +36,14 @@ public class TinEngine
     // its subsegments are then only the hull, not the constraints.
     private bool _cachedMeshDroppedSegments;
     private IncrementalTopologyState? _topologyState;
+    // The last full rebuild, for making _topologyState from when a single-point edit first needs it.
+    private RebuildInput? _rebuildInput;
+    // The triangles _cachedMesh is made of, which the next rebuild makes its mesh of; see TakeTrianglePool.
+    private TriangleNet.TrianglePool? _trianglePool;
     private readonly object _gate = new();
+
+    private sealed record RebuildInput(
+        double[] XyCoords, int[] Segments, QualitySettings Quality, bool UseConvexHull, bool IncludeEdgeTopology);
 
     private readonly record struct XyKey(long XBits, long YBits)
     {
@@ -246,7 +253,7 @@ public class TinEngine
             ThrowIfCancellationRequested(shouldCancel);
             reportProgress?.Invoke(new TinEngineBuildProgress(TinEngineBuildPhase.FullRebuildStarting, gateTimer.Elapsed));
             var result = FullRebuild(
-                xyCoords, zValues, segments, quality,
+                xyCoords, zValues, segments, quality, () => TakeTrianglePool(vertexCount),
                 out errorMessage, out IMesh? builtMesh, out bool droppedSegments, useConvexHull, peelSettings, includeEdgeTopology, shouldCancel);
             if (result != null)
             {
@@ -254,8 +261,10 @@ public class TinEngine
                 _cachedResult = result;
                 _cachedMesh = builtMesh as Mesh;
                 _cachedMeshDroppedSegments = droppedSegments;
-                _topologyState = _cachedMesh != null && vertexCount <= IncrementalTopologyVertexLimit
-                    ? CreateTopologyState(_cachedMesh, xyCoords, segments, quality, useConvexHull, includeEdgeTopology)
+                _topologyState = null;
+                _rebuildInput = _cachedMesh != null && vertexCount <= IncrementalTopologyVertexLimit
+                    ? new RebuildInput(
+                        (double[])xyCoords.Clone(), (int[])segments.Clone(), quality, useConvexHull, includeEdgeTopology)
                     : null;
             }
             return result;
@@ -339,7 +348,29 @@ public class TinEngine
             _cachedResult = null;
             _cachedMesh = null;
             _topologyState = null;
+            _rebuildInput = null;
+            _trianglePool = null;
         }
+    }
+
+    /// <summary>
+    /// The triangles of the cached mesh, to build the next one from. That ends the cached mesh, so everything
+    /// cached goes with it: were the rebuild to fail, the next build starts cold. Called at the last moment,
+    /// when triangulation starts, because until then a rebuild can be cancelled and the cache has to survive that.
+    /// </summary>
+    private TriangleNet.TrianglePool TakeTrianglePool(int vertexCount)
+    {
+        _cachedSnapshot = null;
+        _cachedResult = null;
+        _cachedMesh = null;
+        _topologyState = null;
+        _rebuildInput = null;
+
+        // A mesh has about two triangles per vertex. Do not hold on to those of a terrain that was far larger.
+        if (_trianglePool != null && _trianglePool.Capacity > Math.Max(8L * vertexCount, 100_000))
+            _trianglePool = null;
+
+        return _trianglePool ??= new TriangleNet.TrianglePool();
     }
 
     private static Dictionary<XyKey, int> BuildInputIndexByKey(double[] xyCoords)
@@ -441,9 +472,29 @@ public class TinEngine
     {
         result = null;
 
-        if (_cachedMesh == null || _topologyState == null)
+        if (_cachedMesh == null)
         {
             return false;
+        }
+
+        if (_topologyState == null)
+        {
+            // Its lookups cost a good part of a rebuild, and most rebuilds (each frame of a dragged breakline)
+            // are followed by another, so they are made only for an edit that can be one point more or less.
+            if (_rebuildInput is not { } last ||
+                Math.Abs(xyCoords.Length - last.XyCoords.Length) != 2 ||
+                !AreSegmentsEqual(last.Segments, segments))
+            {
+                return false;
+            }
+
+            _topologyState = CreateTopologyState(
+                _cachedMesh, last.XyCoords, last.Segments, last.Quality, last.UseConvexHull, last.IncludeEdgeTopology);
+            _rebuildInput = null;
+            if (_topologyState == null)
+            {
+                return false;
+            }
         }
 
         if (quality.HasConstraints || _topologyState.QualityConstrained)
@@ -604,6 +655,7 @@ public class TinEngine
 
     private static TinResult? FullRebuild(double[] xyCoords, double[] zValues,
                                            int[] segments, QualitySettings quality,
+                                           Func<TriangleNet.TrianglePool> takePool,
                                            out string? errorMessage, out IMesh? builtMesh,
                                            out bool droppedSegments,
                                            bool useConvexHull,
@@ -656,7 +708,7 @@ public class TinEngine
 
         // Attempt 1: Conforming CDT with quality
         ThrowIfCancellationRequested(shouldCancel);
-        var result = TryTriangulate(polygon, vertexCount, segCount, quality, conforming: true, out errorMessage, useConvexHull, shouldCancel);
+        var result = TryTriangulate(polygon, vertexCount, segCount, quality, conforming: true, out errorMessage, useConvexHull, takePool, shouldCancel);
         if (result != null)
         {
             builtMesh = result;
@@ -667,7 +719,7 @@ public class TinEngine
         if (segCount > 0)
         {
             ThrowIfCancellationRequested(shouldCancel);
-            var ncResult = TryTriangulate(polygon, vertexCount, segCount, quality, conforming: false, out _, useConvexHull, shouldCancel);
+            var ncResult = TryTriangulate(polygon, vertexCount, segCount, quality, conforming: false, out _, useConvexHull, takePool, shouldCancel);
             if (ncResult != null)
             {
                 builtMesh = ncResult;
@@ -680,7 +732,7 @@ public class TinEngine
         if (quality.HasConstraints)
         {
             ThrowIfCancellationRequested(shouldCancel);
-            var fallback = TryTriangulate(polygon, vertexCount, segCount, QualitySettings.None, conforming: true, out _, useConvexHull, shouldCancel);
+            var fallback = TryTriangulate(polygon, vertexCount, segCount, QualitySettings.None, conforming: true, out _, useConvexHull, takePool, shouldCancel);
             if (fallback != null)
             {
                 builtMesh = fallback;
@@ -693,7 +745,7 @@ public class TinEngine
         if (segCount > 0 && quality.HasConstraints)
         {
             ThrowIfCancellationRequested(shouldCancel);
-            var ncFallback = TryTriangulate(polygon, vertexCount, segCount, QualitySettings.None, conforming: false, out _, useConvexHull, shouldCancel);
+            var ncFallback = TryTriangulate(polygon, vertexCount, segCount, QualitySettings.None, conforming: false, out _, useConvexHull, takePool, shouldCancel);
             if (ncFallback != null)
             {
                 builtMesh = ncFallback;
@@ -726,7 +778,7 @@ public class TinEngine
                     plainPoly.Add(new Vertex(xyCoords[i * 2], xyCoords[i * 2 + 1]) { ID = i });
                 }
 
-                var mesh = TriangulationHelper.TriangulatePolygon(plainPoly, plainOpts, null);
+                var mesh = TriangulationHelper.TriangulatePolygon(plainPoly, plainOpts, null, takePool());
                 if (mesh.Triangles.Count > 0)
                 {
                     builtMesh = mesh;
@@ -770,6 +822,7 @@ public class TinEngine
                                           bool conforming,
                                           out string? errorMessage,
                                           bool useConvexHull,
+                                          Func<TriangleNet.TrianglePool> takePool,
                                           Func<bool>? shouldCancel = null)
     {
         errorMessage = null;
@@ -800,7 +853,7 @@ public class TinEngine
         IMesh mesh;
         try
         {
-            mesh = TriangulationHelper.TriangulatePolygon(polygon, constraintOpts, qualityOpts);
+            mesh = TriangulationHelper.TriangulatePolygon(polygon, constraintOpts, qualityOpts, takePool());
         }
         catch (Exception ex)
         {

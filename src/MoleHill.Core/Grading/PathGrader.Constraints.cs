@@ -199,10 +199,16 @@ public static partial class PathGrader
         bool resamplePrimaryRails = false)
     {
         double dedupTol = GradingTolerances.ModelToleranceOrDefault(tolerance);
-        bool hasBoundaryLoop = MeshBoundaryLoopBuilder.TryBuildBoundaryLoop(vertices, faces, faceCount, out var boundaryLoop, out int boundaryVertexCount);
+        // Two passes over the whole terrain that do not need each other.
+        bool hasBoundaryLoop = false;
+        double[] boundaryLoop = Array.Empty<double>();
+        int boundaryVertexCount = 0;
+        TerrainFaceGrid faceGrid = null!;
+        System.Threading.Tasks.Parallel.Invoke(
+            () => hasBoundaryLoop = MeshBoundaryLoopBuilder.TryBuildBoundaryLoop(vertices, faces, faceCount, out boundaryLoop, out boundaryVertexCount),
+            () => faceGrid = new TerrainFaceGrid(vertices, vertexCount, faces, faceCount));
         var constraints = new List<ConstraintPolyline>(paths.Length * 5);
         double suggestedEdgeLength = double.MaxValue;
-        var faceGrid = new TerrainFaceGrid(vertices, vertexCount, faces, faceCount);
         PreparedBarriers preparedBarriers = GradingBarriers.Build(barrierConstraints);
         var barrierScratch = new SpatialHashGrid2D.QueryScratch(Math.Max(preparedBarriers.Segments.Length, 1));
         var barrierCandidates = new List<int>(8);

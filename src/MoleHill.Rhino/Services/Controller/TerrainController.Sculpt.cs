@@ -36,6 +36,13 @@ internal sealed partial class TerrainController
         SculptLiveContours? liveContours = null,
         Func<TerrainDefinition, SculptColoring>? recolor = null)
     {
+        // The session continues from the colours and range on screen.
+        if (FindTerrain(doc, terrainId) is { } colored &&
+            GetRuntimeCache(doc.RuntimeSerialNumber, terrainId).DisplayState is { } shown)
+        {
+            FinishColoring(doc, colored, shown);
+        }
+
         _sculptSessionTerrainId = terrainId;
         _sculptSessionPreviewMesh = workingMesh;
         _sculptDisplayTiles = displayTiles;
@@ -100,9 +107,21 @@ internal sealed partial class TerrainController
     internal IReadOnlyList<Mesh>? ResolveSculptTiles(Mesh mesh) =>
         ReferenceEquals(mesh, _sculptSessionPreviewMesh) ? _sculptDisplayTiles?.Meshes : null;
 
-    /// <summary>The mesh to draw for a generated mesh: a sculpt session's live copy of a zone, or itself.</summary>
-    internal Mesh ResolveSculptZoneMesh(Mesh mesh) =>
-        _sculptZoneFollower != null && _sculptZoneFollower.TryResolve(mesh, out Mesh working) ? working : mesh;
+    /// <summary>The mesh to draw for a generated mesh: a sculpt session's or a drag frame's live copy of a
+    /// zone, or itself.</summary>
+    internal Mesh ResolveLiveZoneMesh(Mesh mesh)
+    {
+        if (_sculptZoneFollower != null && _sculptZoneFollower.TryResolve(mesh, out Mesh working))
+            return working;
+
+        foreach (TerrainRuntimeCache cache in _runtimeCaches.Values)
+        {
+            if (cache.DisplayState?.DragFrame is { } frame && frame.ZoneMeshes.TryGetValue(mesh, out Mesh? followed))
+                return followed;
+        }
+
+        return mesh;
+    }
 
     /// <summary>True for a built contour curve that a sculpt session's live contours are drawing over.</summary>
     internal bool IsReplacedBySculptLiveContours(Guid terrainId, Guid? analysisId) =>

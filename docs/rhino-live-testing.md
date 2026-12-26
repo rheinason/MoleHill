@@ -34,6 +34,84 @@ wall gave 2,538 preview and source faces. A downward ray at (7,7) hit the input 
 the hidden mesh. Manual polygon gestures, reopening a saved document and a native full-site
 run remain unverified. The three full textured scans ran through Core, not Rhino.
 
+Live drag, 2026-12-23 (Rhino 8, own slot, worktree build in its own load context, mouse messages posted to the
+slot's viewport). Fixture: 3,721 points, wall, pad, Remesh, Slope colours, contours. Object drag at 55k faces:
+frame builds 19 to 123 ms, about 18 frames a second. At 221k faces: control point 49 to 83 ms after a 293 ms
+first frame, gumball 40 to 59 ms, interactive Move 37 to 80 ms, survey point 48 to 95 ms, 10 to 15 frames a
+second. Esc left the curve and build count unchanged; Undo of a Move rebuilt. These are single runs, not
+baselines. Cut/fill colours were seen to follow on the 52k-face fixture.
+Larger pass the same day: locked survey points every 2 m on a layer, ridge, outer boundary, wall pair, pad, path, stair
+surface, Smooth, Remesh 0.6, two zones and labelled 0.5 m contours, each held frame compared with the build after
+the release. At 128k faces 8 to 12 frames a second (stair surface 19), exact terrain 0.5 to 1.2 s after the release;
+at 528k faces 3.5 to 4 a second and 2.5 to 3.2 s, with at most 81 ms between Rhino redraws. Every card above Remesh
+matched the exact build bit for bit; after Remesh the median error was 0 to 6 mm and 95% was within 17 cm, with
+up to 2 m in a few spots on steep edges (moved wall, path through a pad slope). Held: Rotate, Scale2D, Shear,
+elevation/slope/cut-fill/aspect colours, zones, four viewports, two terrains on one pad, three control points, 25
+survey points, Esc, Undo, Live off, Copy and Rotate Copy=Yes of an object taken by name ignored, memory level over four long drags.
+Latency pass the same day, after the colours moved to the worker. "Held" is the longest time Rhino's message loop
+did not answer a probe sent every 2 ms. 528k faces: after the release 921-923 ms before, 47-84 ms after; during the
+drag 145-160 ms before, 33-48 ms after (77 ms in the first drag of a session), where 32-48 ms is Rhino itself with
+Live off. 128k faces: 195-200 ms before, 19-27 ms after. First frame at 528k 508-611 ms before, about 210 ms
+(pad) and 300-340 ms (ridge) after; the first drag in a fresh Rhino is slower, 625 ms. Worker colours equal the
+document's for all eight colouring analyses. Copy by layer (one, two in a row, Esc, Rotate Copy=Yes, a pad) showed
+original and copy, every card above Remesh identical to the build in all but one Rotate run; a copy of an object
+taken by name changed nothing. Rhino remembers Copy=Yes between commands, so a scripted Rotate must say which it wants.
+Colour edits at 128k faces, four views: 91-155 ms of Rhino's thread per edit before; after, the call takes 1-5 ms
+and Rhino is held for at most 37 ms (one redraw), with the colours there after 53-111 ms. A redraw of the coloured
+terrain in four views went from 77 to 10 ms, the same as uncoloured. All eight analyses end on the same colours,
+range and legend values as colouring from the document; Bake straight after an edit bakes the new colours.
+Not checked: a colour edit made with the mouse on the card itself, and starting a sculpt session during one.
+**Not checked:** a real mouse by hand and Alt-duplicate (a posted Alt tap does not reach Rhino). Traps: a
+posted drag can start late or show one pose near the real cursor; a drag re-lists edited points in another order,
+so a regular grid may triangulate the other way after the release.
+
+Live drag limits, 2026-12-26 (Release, i7-13700K, RTX 4070 Ti, one maximised view, same fixture with elevation
+colours, 0.5 m contours and two zones; 70 posted moves, single runs). Frame = worker time of one frame, median.
+Held = longest time Rhino did not answer.
+
+| Terrain | Pad frame | Ridge frame | Held in drag | Held after release | Exact mesh after release |
+| --- | --- | --- | --- | --- | --- |
+| 5.8k points, Remesh, 128k faces | 67 ms | 107 ms | under 8 ms | 16 ms | 0.4 s |
+| Same, 472k faces | 106 ms | 153 ms | 14 ms | 27 ms | 0.8-0.9 s |
+| Same, 979k faces | 178-198 ms | 247 ms | 24 ms | 78 ms | 1.2-1.8 s |
+| Same, 1.83M faces | 312-355 ms | 776 ms | 52 ms | 128 ms | 2.0-3.2 s |
+| 23k points, no Remesh, 43k faces | 116 ms | 251 ms | under 8 ms | 83 ms | 0.2-0.3 s |
+| 91k points, no Remesh, 163k faces | 366-375 ms | 844 ms | 14 ms | 338 ms | 0.7-1.1 s |
+| 207k points, no Remesh, 376k faces | 820-859 ms | 1683 ms | 43 ms | 909 ms | 1.6-2.7 s |
+
+The limit is the survey, not the finished mesh. With 91k points a pad frame is 300 ms of build: Grade Path
+160-200, Grade Pad 50, boundary trim 55, Smooth 20; a ridge frame adds Triangulate at 330. The hold after a release is the
+snapshot on Rhino's thread, which visits every survey point object even when none changed (319 ms at 91k).
+**Update While Dragging** off: no frames, the rebuild still runs on release; on again: follows. The panel's
+checkbox reaches the terrain both ways (set in code, not clicked).
+
+Later the same day `SourceObjectCache` stopped asking Rhino about unchanged objects. Old and new build in one Rhino
+session, longest hold after a release: 23k points 49-84 ms before, 21-23 ms after; 91k 304-375 ms before, 146-149 ms
+after. 207k, not in the same session: 796-909 ms before, 336-343 ms after. With Live off Rhino alone held 133-134 ms
+at 91k. Drag frames did not change. 22 comparisons of a cached snapshot with a full read were equal: move, hide,
+lock, layer change (with and without an event), page space, delete, new point, undo, layer off, and edits MoleHill
+makes itself. A posted drag of 25 survey points showed one frame, late and at a pose 262 m off, with the same
+numbers on the build before the change; not explained, and not tried with a real mouse.
+
+2026-12-26, pad drags: cut faces are re-triangulated in parallel, and the per-vertex loops of Grade Pad and Grade
+Path too. Old and new build in one Rhino session, 91k points, median build of 5 frames: pad 407 to 302 ms, path 258
+to 229 ms, ridge 731 to 650 ms. All 15 finished meshes had the same hash on both builds. Boundary trim 55 to 37 ms.
+What is left of a pad frame is spread thin: Grade Path about 150 ms, because its path crosses the site and so shares
+its window with the pad, Grade Pad 60, trim 37, stair 20, Smooth 20.
+
+2026-12-26, breakline drags: every frame of a dragged breakline still re-triangulates the whole survey, but the
+exact predicates no longer allocate (458 MB per 91k-point triangulation before), triangles are reused between
+rebuilds, and the divide-and-conquer halves run in parallel. Full drag builds, 91k points, old / new / old / new in
+one slot, medians of 5: ridge 640 / 518 / 691 / 523 ms; pad and path unchanged. All 15 mesh hashes identical.
+Scripted builds, not a real mouse. Re-triangulating only around the line was not done: on a gridded survey the
+diagonals are ties, so a local result could differ from the build on release.
+
+2026-12-26, Grade Path and the boundary trim: the path's constraints are made while its windows are cut, a drag
+frame leaves out the ungraded surface unless cut/fill colours read it, and the shared split and open-edge helpers
+cost less. Full drag builds, 91k points, old / new / old / new in one slot, medians of 5: pad 388 / 265 / 322 / 274
+ms, path 234 / 184 / 214 / 183 ms, ridge 508 / 427 / 501 / 411 ms. All 60 mesh hashes agree, and so do 24 whole
+frames compared with their colours (cut/fill, slope, elevation; pad and ridge). Scripted builds, not a real mouse.
+
 Scatter stress, 2026-11-07: `HostedScatterStressTests` exercised a three-level block containing
 80 nested mesh leaves (40,960 canopy faces) plus a Brep trunk on a 12,800-triangle terrain. Counts
 10,000 and 50,000 built and baked as block references; 200,000 built with capped point preview.

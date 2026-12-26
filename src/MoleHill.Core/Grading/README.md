@@ -298,6 +298,10 @@ superposition of crest and toe, and the pad corner on a symmetric triangulation.
   every vertex with a cell size equal to the model tolerance, so nearly every vertex occupies its own
   cell. Boundary-segment count is essentially free now, and touched-face triangulation scales with
   touched faces, as it should. See `docs/terrain-scalability-review-2026-09-09.md` O16 for the tables.
+  Since 2026-12-26 that lookup is built only once a dozen cut points have been found by position (the first few read
+  through the vertices instead, with the same ties), and touched faces are
+  re-triangulated in parallel (`TouchedFace` results, emitted serially in face order), so neither figure above
+  holds for a loop that only runs from edge to edge.
 - `TerrainFaceGrid` stores cells as flat CSR (key -> slot, slot -> a run of face indices) built by a
   count pass then a fill pass, both in face order: the grid is immutable once built, and a `List<int>`
   per occupied cell cost millions of small objects on a large terrain. Its ray candidate buffer no
