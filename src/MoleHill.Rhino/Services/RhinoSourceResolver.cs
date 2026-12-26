@@ -20,15 +20,23 @@ internal static class RhinoSourceResolver
         out SourceResolutionDiagnostics diagnostics,
         SourceObjectCache? cache = null)
     {
-        var objectsById = new Dictionary<Guid, RhinoObject>();
+        var accepted = new List<RhinoObject>();
         var candidateIds = new HashSet<Guid>();
         var resultDiagnostics = new SourceResolutionDiagnostics();
 
-        void Consider(RhinoObject? obj)
+        void Consider(RhinoObject? obj, SourceObjectCache.Entry? known)
         {
             if (obj == null)
             {
                 resultDiagnostics.MissingReferences++;
+                return;
+            }
+
+            // Asked of Rhino once per object and edit; everything below costs a native call for each question.
+            if (known != null)
+            {
+                if (candidateIds.Add(known.Source.ObjectId))
+                    Accept(obj, known.IsHidden, known.IsLocked, known.Source.LocalBoundingBox);
                 return;
             }
 
@@ -62,17 +70,19 @@ internal static class RhinoSourceResolver
                 return;
             }
 
-            if (obj.IsHidden)
+            Accept(obj, obj.IsHidden, obj.IsLocked, obj.Geometry?.GetBoundingBox(true) ?? BoundingBox.Empty);
+        }
+
+        void Accept(RhinoObject obj, bool isHidden, bool isLocked, BoundingBox objectBounds)
+        {
+            if (isHidden)
                 resultDiagnostics.AcceptedObjectHiddenObjects++;
             else
                 resultDiagnostics.AcceptedNormalOrLayerHiddenObjects++;
 
-            if (obj.IsLocked)
+            if (isLocked)
                 resultDiagnostics.AcceptedLockedObjects++;
-            if (obj.IsSelectable())
-                resultDiagnostics.AcceptedSelectableObjects++;
 
-            BoundingBox objectBounds = cache?.Find(obj)?.LocalBoundingBox ?? obj.Geometry?.GetBoundingBox(true) ?? BoundingBox.Empty;
             if (objectBounds.IsValid)
             {
                 if (resultDiagnostics.AcceptedBounds.IsValid)
@@ -85,11 +95,14 @@ internal static class RhinoSourceResolver
                     resultDiagnostics.AcceptedBounds = objectBounds;
             }
 
-            objectsById[obj.Id] = obj;
+            accepted.Add(obj);
         }
 
         foreach (var objectId in sourceSet.ObjectIds)
-            Consider(doc.Objects.FindId(objectId));
+        {
+            RhinoObject? obj = doc.Objects.FindId(objectId);
+            Consider(obj, obj == null ? null : cache?.Find(obj));
+        }
 
         foreach (var layerPath in sourceSet.LayerPaths)
         {
@@ -103,8 +116,18 @@ internal static class RhinoSourceResolver
             resultDiagnostics.ResolvedLayers++;
             Layer layer = doc.Layers[layerIndex];
 
-            foreach (var layerObject in doc.Objects.FindByLayer(layer))
+            RhinoObject[] layerObjects = doc.Objects.FindByLayer(layer) ?? Array.Empty<RhinoObject>();
+            candidateIds.EnsureCapacity(candidateIds.Count + layerObjects.Length);
+            accepted.EnsureCapacity(accepted.Count + layerObjects.Length);
+            foreach (var layerObject in layerObjects)
             {
+                // Known by a serial number no edit or delete has touched, so not a stale record.
+                if (layerObject != null && cache?.Find(layerObject) is { } known && known.LayerIndex == layerIndex)
+                {
+                    Consider(layerObject, known);
+                    continue;
+                }
+
                 // FindByLayer can expose stale object-table wrappers retained by Rhino. Resolve the ID
                 // back through the active object table; deleted objects cannot be found by ID.
                 RhinoObject? activeObject = layerObject == null ? null : doc.Objects.FindId(layerObject.Id);
@@ -120,13 +143,13 @@ internal static class RhinoSourceResolver
                     continue;
                 }
 
-                Consider(activeObject);
+                Consider(activeObject, null);
             }
         }
 
-        resultDiagnostics.AcceptedObjects = objectsById.Count;
+        resultDiagnostics.AcceptedObjects = accepted.Count;
         diagnostics = resultDiagnostics;
-        return objectsById.Values.ToList();
+        return accepted;
     }
 
     internal static bool IsSupportedSourceSpace(ActiveSpace space)

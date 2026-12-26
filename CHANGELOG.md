@@ -14,6 +14,8 @@ beta prereleases. Earlier versions are recorded only in the git history.
   makes Rhino stutter.
 - The opacity setting now also works in Shaded views while analysis colours are on.
 - Rhino no longer freezes for a moment when a large, coloured terrain finishes building.
+- Editing one object of a terrain made from tens of thousands of survey points holds Rhino up for less than half as
+  long as before.
 - On a large remeshed terrain the picture during the drag is approximate along sharp edges.
 - It works on terrains with **Live** ticked. **Update While Dragging** in Terrain Settings turns it off; it is on
   by default.

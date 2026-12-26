@@ -29,6 +29,33 @@ internal sealed class ResolvedSourceObject
 
     public ulong PlacementFingerprint => _placementFingerprint ??= ObjectPlacementGeometry.ReferenceFingerprint(Geometry);
 
+    private ulong? _fingerprint;
+
+    /// <summary>Everything of this object a build can depend on. Kept, because a survey has many and few change.</summary>
+    public ulong Fingerprint => _fingerprint ??= ComputeFingerprint();
+
+    private ulong ComputeFingerprint()
+    {
+        var builder = new FingerprintBuilder();
+        builder.Add(ObjectId);
+        builder.Add((int)Geometry.ObjectType);
+        builder.Add(LayerPath);
+        builder.Add(GeometryDataCrc);
+        builder.Add(PlacementFingerprint);
+        builder.Add(WorldBoundingBox.IsValid);
+        if (WorldBoundingBox.IsValid)
+        {
+            builder.Add(WorldBoundingBox.Min.X);
+            builder.Add(WorldBoundingBox.Min.Y);
+            builder.Add(WorldBoundingBox.Min.Z);
+            builder.Add(WorldBoundingBox.Max.X);
+            builder.Add(WorldBoundingBox.Max.Y);
+            builder.Add(WorldBoundingBox.Max.Z);
+        }
+
+        return builder.ToUInt64();
+    }
+
     /// <summary>The same unchanged object read again: a fresh copy of its geometry, everything measured kept.</summary>
     public ResolvedSourceObject Again(GeometryBase geometry, string? layerPath) => new()
     {

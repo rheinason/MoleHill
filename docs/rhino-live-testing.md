@@ -62,6 +62,14 @@ snapshot on Rhino's thread, which visits every survey point object even when non
 **Update While Dragging** off: no frames, the rebuild still runs on release; on again: follows. The panel's
 checkbox reaches the terrain both ways (set in code, not clicked).
 
+Later the same day `SourceObjectCache` stopped asking Rhino about unchanged objects. Old and new build in one Rhino
+session, longest hold after a release: 23k points 49-84 ms before, 21-23 ms after; 91k 304-375 ms before, 146-149 ms
+after. 207k, not in the same session: 796-909 ms before, 336-343 ms after. With Live off Rhino alone held 133-134 ms
+at 91k. Drag frames did not change. 22 comparisons of a cached snapshot with a full read were equal: move, hide,
+lock, layer change (with and without an event), page space, delete, new point, undo, layer off, and edits MoleHill
+makes itself. A posted drag of 25 survey points showed one frame, late and at a pose 262 m off, with the same
+numbers on the build before the change; not explained, and not tried with a real mouse.
+
 Scatter stress, 2026-11-07: `HostedScatterStressTests` exercised a three-level block containing
 80 nested mesh leaves (40,960 canopy faces) plus a Brep trunk on a 12,800-triangle terrain. Counts
 10,000 and 50,000 built and baked as block references; 200,000 built with capped point preview.

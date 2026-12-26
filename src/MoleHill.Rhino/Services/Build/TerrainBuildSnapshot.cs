@@ -176,7 +176,6 @@ internal sealed class SourceResolutionDiagnostics
     public int AcceptedNormalOrLayerHiddenObjects { get; set; }
     public int AcceptedObjectHiddenObjects { get; set; }
     public int AcceptedLockedObjects { get; set; }
-    public int AcceptedSelectableObjects { get; set; }
     public int RejectedDeletedObjects { get; set; }
     public int RejectedStaleLayerObjects { get; set; }
     public int RejectedWrongLayerObjects { get; set; }
@@ -193,8 +192,7 @@ internal sealed class SourceResolutionDiagnostics
         string bounds = AcceptedBounds.IsValid
             ? $", XY bounds ({AcceptedBounds.Min.X:G8}, {AcceptedBounds.Min.Y:G8})-({AcceptedBounds.Max.X:G8}, {AcceptedBounds.Max.Y:G8})"
             : string.Empty;
-        return $"{AcceptedObjects:N0} accepted ({AcceptedSelectableObjects:N0} selectable, " +
-               $"{AcceptedLockedObjects:N0} object-locked, {AcceptedObjectHiddenObjects:N0} object-hidden), " +
+        return $"{AcceptedObjects:N0} accepted ({AcceptedLockedObjects:N0} object-locked, {AcceptedObjectHiddenObjects:N0} object-hidden), " +
                $"{RejectedPageSpaceObjects:N0} page-space rejected, " +
                $"{RejectedStaleLayerObjects:N0} stale layer records rejected, " +
                $"{RejectedWrongLayerObjects:N0} remapped-layer records rejected, {ResolvedLayers:N0} layers{bounds}";

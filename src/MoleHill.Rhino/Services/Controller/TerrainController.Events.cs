@@ -18,8 +18,22 @@ internal sealed partial class TerrainController
         ScheduleRelevantTerrains(e.TheObject.Document, e.ObjectId, RhinoDocumentHelpers.GetLayerPath(e.TheObject.Document, e.TheObject.Attributes.LayerIndex));
     }
 
+    /// <summary>Must run for MoleHill's own edits too, so before any event suppression is looked at.</summary>
+    private void ForgetSourceObject(RhinoDoc? doc, RhinoObject? obj)
+    {
+        if (doc == null || obj == null)
+            return;
+
+        foreach (((uint docSerial, _), TerrainRuntimeCache cache) in _runtimeCaches)
+        {
+            if (docSerial == doc.RuntimeSerialNumber)
+                cache.SourceObjects.Forget(obj.RuntimeSerialNumber);
+        }
+    }
+
     private void OnDeleteRhinoObject(object? sender, RhinoObjectEventArgs e)
     {
+        ForgetSourceObject(e.TheObject?.Document, e.TheObject);
         if (_suppressDocEvents > 0 || e.TheObject == null)
             return;
 
@@ -29,6 +43,7 @@ internal sealed partial class TerrainController
 
     private void OnReplaceRhinoObject(object? sender, RhinoReplaceObjectEventArgs e)
     {
+        ForgetSourceObject(e.Document, e.OldRhinoObject);
         if (_suppressDocEvents > 0 || e.OldRhinoObject == null)
             return;
 
@@ -114,6 +129,7 @@ internal sealed partial class TerrainController
 
     private void OnModifyObjectAttributes(object? sender, RhinoModifyObjectAttributesEventArgs e)
     {
+        ForgetSourceObject(e.Document, e.RhinoObject);
         if (_suppressDocEvents > 0 || e.RhinoObject == null)
             return;
 

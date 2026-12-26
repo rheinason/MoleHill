@@ -2414,8 +2414,10 @@ colouring there held Rhino up for 0.8 s after every edit.
 - **Drawing.** Coloured meshes are drawn with `DrawMeshShaded` and a white material. `DrawMeshFalseColors` sends
   the whole mesh to the graphics card on every pass: 61 ms of every frame on 130k faces, orbiting included, and
   123 ms when semi-transparent, against 2-3 ms.
-- **Snapshots.** `SourceObjectCache` keeps what the last snapshot measured, by object id and runtime serial
-  number, for modifier sources only. Points are shared between snapshots; other geometry is copied each time,
+- **Snapshots.** `SourceObjectCache` keeps what the last snapshot read, by runtime serial number, for modifier
+  sources only; an unchanged object costs a lookup instead of a dozen native calls. Moving an object gives it a new
+  number, editing its attributes does not, so `ForgetSourceObject` runs in the delete, replace and attribute events
+  **before** the event-suppression check: a new handler that returns first would leave stale sources. Points are shared between snapshots; other geometry is copied each time,
   because Rhino curves must not be queried from two threads.
 
 Open: `TerrainBuildMode.Preview` (fewer remesh iterations, coarser target) exists and is refused by bake
