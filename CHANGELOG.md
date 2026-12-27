@@ -3,7 +3,14 @@
 Released through Rhino's Package Manager (Yak) as `MoleHill`. Versions before 1.0.0 were
 beta prereleases. Earlier versions are recorded only in the git history.
 
-## Unreleased
+## 1.10.0-beta — 2026-12-27
+
+**Compatibility: update every computer that shares MoleHill files first**
+- **MoleHill 1.8.0 and earlier erase the terrains in a file saved by this version** if the file is saved there. Do
+  not open such a file in them; install 1.8.1 or later on every computer that shares your files.
+- Files saved by this version use terrain schema 35. Versions 1.8.1 to 1.9.1 cannot show or edit their terrains, but
+  keep the data unchanged when they save.
+- Older files open and are upgraded when you save them. Keep a copy of a file you may need in an older version.
 
 **Zones**
 - A zone can carry a **Material** (any render material in the document, shown in Rendered views and kept
@@ -105,6 +112,7 @@ beta prereleases. Earlier versions are recorded only in the git history.
   not preserve every required segment", "XY domains differ") and left the terrain as it was, in all three modes.
 - Retaining walls were drawn black until the terrain had been baked once. They now use their layer's colour.
 - **Bake** on a hidden terrain did nothing without saying so. It now tells you to show the terrain first.
+- A **Detail Size** of 1 cm or less was reset to the default when a file from before 1.7.0 was opened.
 
 ## 1.9.1-beta — 2026-12-21
 
