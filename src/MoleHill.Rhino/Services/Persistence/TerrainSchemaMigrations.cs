@@ -444,12 +444,16 @@ internal static class TerrainSchemaMigrations
         triangulate.Tolerance = 0;
     }
 
+    /// <summary>Schema 21 turned the tolerance into Detail Size, so an older near-zero value takes the default.</summary>
+    /// <remarks>A chosen value is gated on 21, not on the current version: that re-ran the step at every bump and
+    /// reset a fine Detail Size. Zero means never set, so any older document's zero takes the default.</remarks>
     private static void PromoteLegacyDetailSize(
         TerrainDefinition terrain,
         int sourceSchemaVersion,
         ModelUnitContext unitContext)
     {
-        if (sourceSchemaVersion >= TerrainDefinition.CurrentSchemaVersion)
+        if (sourceSchemaVersion >= TerrainDefinition.CurrentSchemaVersion ||
+            (sourceSchemaVersion >= 21 && terrain.GlobalTolerance > 0.0))
             return;
 
         if (!TerrainTolerancePolicy.ShouldPromoteLegacyDetailSize(terrain.GlobalTolerance, unitContext))

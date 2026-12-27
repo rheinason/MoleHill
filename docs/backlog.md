@@ -889,10 +889,9 @@ and frame-aware slope commands. Vertical curves at bends remain the step after.
 
 ### B35 — Zones pass
 
-**Postponed 2026-12-21** after a release review (rendered at 240 and 360 px). 1.8.1 is merged into the branch.
-Before it ships:
-- **Compatibility.** The new zone fields need a schema bump, or 1.8.x drops them on save. A bumped file is
-  unreadable to 1.8.0 and earlier, which then erase its terrains on save. Wait until 1.8.1 has spread.
+**Shipped in 1.10.0-beta (2026-12-27)** with terrain schema 35, after being postponed on 2026-12-21.
+- **Compatibility.** 1.8.1 to 1.9.1 open a schema-35 file without its terrains and keep the data. 1.8.0 and
+  earlier erase the terrains when they save it, so a stable release should wait until 1.8.1 has spread.
 
 **Agreed 2026-12-18. Steps 1-3 done (afb0090a); step 4 implemented on `zones-pass` 2026-12-18:** a
 document-level library (`BuildUpDefinition`, saved beside the terrains), formation meshes, per-layer

@@ -20,6 +20,18 @@ public class TerrainSchemaMigrationTests
     }
 
     [Theory]
+    [InlineData(20, 0.25)]
+    [InlineData(21, 0.005)]
+    [InlineData(34, 0.005)]
+    [InlineData(35, 0.005)]
+    public void DetailSize_FineValue_IsReplacedOnlyBeforeSchema21(int version, double expected)
+    {
+        TerrainDefinition terrain = Load(version, "\"globalTolerance\": 0.005");
+
+        Assert.Equal(expected, terrain.GlobalTolerance, 9);
+    }
+
+    [Theory]
     [InlineData(26, false)]
     [InlineData(27, true)]
     public void Contour_SeparateMajorMinorLayers_IsOffBeforeSchema27(int version, bool expected)

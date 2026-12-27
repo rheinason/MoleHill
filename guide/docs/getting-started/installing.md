@@ -35,7 +35,7 @@ Grasshopper components and the Rhino.Inside.Revit components, so there is only o
 MoleHill is published as a series of `-beta` releases and, from time to time, a stable release. The
 version in the Package Manager is the one you are running; see the project's
 [changelog](https://github.com/rheinason/MoleHill/blob/main/CHANGELOG.md) for what each one changed.
-At the time of writing the current release is **1.7.3-beta**; the latest stable one is **1.6.0**.
+At the time of writing the current release is **1.10.0-beta**; the latest stable one is **1.8.1**.
 
 A beta is a working release, but its file format can move forward between
 versions. A document saved by a newer MoleHill may open read-only, or not at all, in an older one, so

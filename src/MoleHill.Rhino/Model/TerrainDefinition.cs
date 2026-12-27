@@ -6,7 +6,12 @@ namespace MoleHill.Rhino.Model;
 
 public sealed class TerrainDefinition
 {
-    public const int CurrentSchemaVersion = 34;
+    /// <remarks>
+    /// 35 has no migration step: it added zone build-ups, material, outline and hatch, Earthworks' Measure to
+    /// and Update While Dragging, whose defaults suit an older document. The number moved so that a build
+    /// that does not know them refuses the document instead of dropping them on its next save.
+    /// </remarks>
+    public const int CurrentSchemaVersion = 35;
     public const int DefaultTerrainColorArgb = unchecked((int)0xFFC7D2C2);
     public const string DefaultTerrainLayerPath = TerrainLayerNaming.OutputRoot + "::Terrain";
     public const string DefaultAuxiliaryLayerPath = TerrainLayerNaming.OutputRoot + "::Auxiliary";

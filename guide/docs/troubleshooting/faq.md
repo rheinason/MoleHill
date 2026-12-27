@@ -42,6 +42,11 @@ It appears only inside Rhino.Inside.Revit (Revit 2025 or later). In plain Rhino 
 
 Document formats move forward between versions. Keep a copy of important files before updating, and update every machine that opens them.
 
+!!! danger "MoleHill 1.8.0 and earlier can erase terrains"
+    Saving a file from 1.10.0-beta or later in MoleHill 1.8.0 or earlier erases its terrains. Install 1.8.1 or
+    later on every computer that shares your files. Versions 1.8.1 to 1.9.1 cannot show those terrains, but
+    keep them in the file.
+
 ## Where are my terrain's layers?
 
 Under a `MoleHill` root named for the terrain. See [Output problems](output.md#output-is-on-the-wrong-layer).
