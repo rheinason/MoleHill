@@ -56,13 +56,16 @@ param(
     # hosted-perf: ...and this many milliseconds slower absolutely.
     [double]$FloorMs = 25,
 
-    # hosted-perf: write this run to the baseline instead of comparing against it.
+    # hosted-perf: record a new baseline instead of comparing against it, from this many runs, each in a
+    # fresh Rhino. Some stages are fast in one run and slow in the next, so one run is not a baseline.
     [switch]$UpdateBaseline,
+    [ValidateRange(3, 9)]
+    [int]$BaselineRuns = 4,
 
     # hosted-perf: judge an existing result instead of building and spawning. For a host whose shell may
     # not spawn Rhino (breakaway denied): run `tools/rhino-hosted-perf.py --print-script` in a slot you
-    # drive, then pass the result file here.
-    [string]$HostedResult,
+    # drive, then pass the result file here. With -UpdateBaseline, pass at least three (comma separated).
+    [string[]]$HostedResult,
 
     # hosted-perf: a metric the baseline had in a scenario that ran, but this run lacks (a renamed or
     # removed stage), fails the lane. Pass this when that loss is deliberate, then re-baseline.
@@ -276,20 +279,42 @@ try {
         # MoleHill.Core, loaded in isolation inside the slot; a stale incremental build would measure old
         # code and say nothing (see the managed lane's note on 2026-09-19).
         $baselinePath = Join-Path $repoRoot 'tests/perf-baselines/hosted-perf.json'
-        if ($HostedResult) {
-            $resultPath = (Resolve-Path $HostedResult).Path
+        if ($UpdateBaseline) {
+            # Split here as well: 'powershell -File' hands a comma-separated list over as one string.
+            $paths = @($HostedResult | Where-Object { $_ } | ForEach-Object { $_ -split ',' } | ForEach-Object { (Resolve-Path $_.Trim()).Path })
+            if ($paths.Count -eq 0) {
+                Build-HostedTests
+                $paths = @(1..$BaselineRuns | ForEach-Object { Invoke-HostedRun $null "run$_" | Select-Object -Last 1 })
+            }
+            $resultPath = Join-Path (Resolve-Path $laneResults).Path 'combined.json'
+            $python = @(Get-Python)
+            $pythonArgs = @($python | Select-Object -Skip 1) + @((Join-Path $repoRoot 'tools/combine-hosted-perf.py'), '--out', $resultPath) + $paths
+            & $python[0] @pythonArgs | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw 'The runs could not be combined into a baseline; the old one is unchanged.' }
+            $commit = (Get-Content -Raw $resultPath | ConvertFrom-Json).Environment.Commit
+        }
+        elseif ($HostedResult) {
+            if ($HostedResult.Count -ne 1) { throw 'Pass one -HostedResult to judge. Several are only for -UpdateBaseline.' }
+            $resultPath = (Resolve-Path $HostedResult[0]).Path
             Write-Host "Judging an existing result: $resultPath"
             $commit = (Get-Content -Raw $resultPath | ConvertFrom-Json).Environment.Commit
         }
         else {
-            $resultPath = Invoke-HostedRun $baselinePath | Select-Object -Last 1
+            Build-HostedTests
+            $resultPath = Invoke-HostedRun $baselinePath 'hosted-perf' | Select-Object -Last 1
             $commit = (Get-Content -Raw $resultPath | ConvertFrom-Json).Environment.Commit
         }
         Complete-HostedPerf $resultPath $baselinePath $commit
     }
 
-    # Builds, spawns and runs; returns the path of the result file the slot wrote.
-    function Invoke-HostedRun([string]$baselinePath) {
+    # The Python launcher and its arguments, first element the executable.
+    function Get-Python {
+        $launcher = Get-Command py -ErrorAction SilentlyContinue
+        if ($launcher) { return @($launcher.Source, '-3') }
+        return @((Get-Command python -ErrorAction Stop).Source)
+    }
+
+    function Build-HostedTests {
         $testProject = Join-Path $repoRoot 'tests/MoleHill.Rhino.Tests/MoleHill.Rhino.Tests.csproj'
         $buildArguments = @('build', $testProject, '--configuration', 'Release', '--no-incremental', '-p:SkipGrasshopperLibraryCopy=True')
         Write-Host "dotnet $($buildArguments -join ' ')"
@@ -297,11 +322,14 @@ try {
         if ($LASTEXITCODE -ne 0) {
             throw "Release build of the Rhino tests failed (exit $LASTEXITCODE). A slot still holding the test DLL is the usual cause - see docs/rhino-live-testing.md section 2. See $laneResults."
         }
+    }
 
+    # Spawns a fresh Rhino and runs; returns the path of the result file the slot wrote.
+    function Invoke-HostedRun([string]$baselinePath, [string]$name) {
         $binDir = Join-Path $repoRoot 'tests/MoleHill.Rhino.Tests/bin/Release/net8.0'
         $laneFull = (Resolve-Path $laneResults).Path
-        $resultPath = Join-Path $laneFull 'hosted-perf.json'
-        $requestPath = Join-Path $laneFull 'request.json'
+        $resultPath = Join-Path $laneFull "$name.json"
+        $requestPath = Join-Path $laneFull "$name.request.json"
         $commit = (& git rev-parse --short HEAD) 2>$null
         if ((& git status --porcelain) 2>$null) { $commit = "$commit+dirty" }
 
@@ -312,7 +340,7 @@ try {
 
         $request = [ordered]@{
             ResultPath   = $resultPath
-            BaselinePath = $(if ($UpdateBaseline -or -not (Test-Path $baselinePath)) { $null } else { (Resolve-Path $baselinePath).Path })
+            BaselinePath = $(if (-not $baselinePath -or -not (Test-Path $baselinePath)) { $null } else { (Resolve-Path $baselinePath).Path })
             Samples      = $Samples
             Warmups      = 10  # see HostedPerformanceLane.Request.Warmups: fewer measures the JIT, not MoleHill
             Margin       = $Margin
@@ -322,11 +350,9 @@ try {
         }
         ($request | ConvertTo-Json) | Set-Content -Encoding utf8 -Path $requestPath
 
-        $python = Get-Command py -ErrorAction SilentlyContinue
-        $pythonArgs = @()
-        if ($python) { $pythonArgs = @('-3') } else { $python = Get-Command python -ErrorAction Stop }
-        $pythonArgs += @((Join-Path $repoRoot 'tools/rhino-hosted-perf.py'), '--bin', $binDir, '--request', $requestPath)
-        Write-Host "$($python.Name) $($pythonArgs -join ' ')"
+        $python = @(Get-Python)
+        $pythonArgs = @($python | Select-Object -Skip 1) + @((Join-Path $repoRoot 'tools/rhino-hosted-perf.py'), '--bin', $binDir, '--request', $requestPath)
+        Write-Host "$($python[0]) $($pythonArgs -join ' ')"
 
         # The driver reports progress on stdout and errors on stderr. Under ErrorActionPreference=Stop,
         # Windows PowerShell turns a native stderr line into a terminating error, so let the exit code - not
@@ -334,14 +360,14 @@ try {
         $previousPreference = $ErrorActionPreference
         $ErrorActionPreference = 'Continue'
         try {
-            & $python.Source @pythonArgs 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath (Join-Path $laneResults 'driver.log') | Out-Host
+            & $python[0] @pythonArgs 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath (Join-Path $laneResults "$name.driver.log") | Out-Host
             $driverExit = $LASTEXITCODE
         }
         finally {
             $ErrorActionPreference = $previousPreference
         }
         if ($driverExit -ne 0 -or -not (Test-Path $resultPath)) {
-            throw "The hosted run produced no result (driver exit $driverExit). See driver.log in $laneResults."
+            throw "The hosted run produced no result (driver exit $driverExit). See $name.driver.log in $laneResults."
         }
         return $resultPath
     }
@@ -379,7 +405,7 @@ try {
 
         if ($UpdateBaseline) {
             if ($result.PSObject.Properties['Comparison'] -and $result.Comparison) {
-                throw 'This result was compared against a baseline, so it is not a clean baseline itself. Record from a run made without one (./validate.ps1 hosted-perf -UpdateBaseline, or a -HostedResult whose request had no BaselinePath).'
+                throw 'This result was compared against a baseline, so it is not a clean baseline itself. Record from runs made without one.'
             }
             # A partial run must not replace a full baseline: the scenarios it skipped would vanish from
             # the baseline, read as "New" on every later run, and a "New" metric never fails the lane.
@@ -391,8 +417,6 @@ try {
                 }
             }
 
-            # The request carried no baseline, so the result has no comparison: copy it byte for byte
-            # rather than round-tripping it through ConvertTo-Json.
             New-Item -ItemType Directory -Force -Path (Split-Path -Parent $baselinePath) | Out-Null
             Copy-Item -Path $resultPath -Destination $baselinePath -Force
             Write-Host "Baseline written: $baselinePath (commit $commit). Commit it with the change it measures." -ForegroundColor Green

@@ -52,6 +52,24 @@ public class PerfComparisonTests
         Assert.Equal(PerfVerdict.Within, VerdictOf(comparison, "s/cold/wall"));
     }
 
+    /// <summary>
+    /// Some cold stages read 24 ms in one run and 62 ms in the next on the same code. Landing where the baseline's
+    /// slowest run landed is not a regression; going beyond it by the margin and the floor still is.
+    /// </summary>
+    [Theory]
+    [InlineData(62, PerfVerdict.Within)]
+    [InlineData(80, PerfVerdict.Within)]
+    [InlineData(95, PerfVerdict.Regressed)]
+    public void Compare_UnsteadyStage_IsJudgedAgainstTheSlowestBaselineRun(double now, PerfVerdict expected)
+    {
+        PerfRunResult baseline = Run("M", ("s/cold/Constraints", 36));
+        baseline.Metrics["s/cold/Constraints"].SlowestRunMedianMs = 62;
+
+        PerfComparison comparison = PerfComparison.Compare(baseline, Run("M", ("s/cold/Constraints", now)), "b.json", 0.2, 25);
+
+        Assert.Equal(expected, VerdictOf(comparison, "s/cold/Constraints"));
+    }
+
     [Fact]
     public void Compare_FasterByMarginAndFloor_Improves()
     {

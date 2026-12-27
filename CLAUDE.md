@@ -38,7 +38,7 @@ pwsh ./validate.ps1 hosted-perf     # Full-stack timings inside a spawned Rhino 
 
 Performance claims come from the `hosted-perf` lane: it runs the geometry-heavy, analysis-heavy and
 interactive-scale builds inside a real Rhino (isolated Release Core), 5 samples each, and fails on a
-per-stage regression over 20% and 25 ms. Re-baseline (`-UpdateBaseline`) in the same commit as a
+per-stage regression over 20% and 25 ms. Re-baseline (`-UpdateBaseline`, four fresh runs combined) in the same commit as a
 deliberate speed change.
 
 `dotnet test` alone is not acceptance: native tests skip without Rhino and benchmarks return early

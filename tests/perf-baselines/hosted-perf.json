@@ -1,17 +1,17 @@
 {
   "Schema": 1,
   "Environment": {
-    "Commit": "7878c268\u002Bdirty",
+    "Commit": "f0e3d9ef",
     "Machine": "NV14-4070",
     "Processors": 24,
     "Runtime": ".NET 10.0.11",
-    "RhinoVersion": "8.36.26296.17001",
+    "RhinoVersion": "8.37.26307.15001",
     "CoreAssembly": "tests/MoleHill.Rhino.Tests/bin/Release/net8.0/MoleHill.Core.dll",
     "CoreOptimized": true,
     "TestsOptimized": true,
     "PowerThrottlingDisabled": true,
     "CorePinning": "pinned to 16 of 24 logical processors (performance cores, efficiency class 1)",
-    "Timestamp": "2026-12-02T15:42:03.8006156\u002B00:00"
+    "Timestamp": "2026-12-27T00:56:58.3093688+00:00"
   },
   "Scenarios": [
     "geometry-heavy",
@@ -22,1579 +22,1804 @@
   "WarmupsDiscarded": 10,
   "Metrics": {
     "analysis-heavy/cold/Analysis": {
-      "MedianMs": 270.5523,
-      "P95Ms": 275.2526,
-      "MinMs": 265.4577,
-      "MaxMs": 275.2526,
-      "Samples": 5
+      "MedianMs": 307.3842,
+      "SlowestRunMedianMs": 317.6503,
+      "P95Ms": 321.8161,
+      "MinMs": 297.9926,
+      "MaxMs": 321.8161,
+      "Samples": 20
     },
     "analysis-heavy/cold/Analysis Aspect": {
-      "MedianMs": 8.8703,
-      "P95Ms": 9.8622,
-      "MinMs": 8.7315,
-      "MaxMs": 9.8622,
-      "Samples": 5
+      "MedianMs": 8.7669,
+      "SlowestRunMedianMs": 8.7703,
+      "P95Ms": 9.1351,
+      "MinMs": 8.6506,
+      "MaxMs": 9.1351,
+      "Samples": 20
     },
     "analysis-heavy/cold/Analysis Catchments": {
-      "MedianMs": 47.8826,
-      "P95Ms": 51.4024,
-      "MinMs": 46.9876,
-      "MaxMs": 51.4024,
-      "Samples": 5
+      "MedianMs": 88.3476,
+      "SlowestRunMedianMs": 90.3534,
+      "P95Ms": 95.0403,
+      "MinMs": 78.9023,
+      "MaxMs": 95.0403,
+      "Samples": 20
     },
     "analysis-heavy/cold/Analysis Elevation": {
-      "MedianMs": 0.0014,
-      "P95Ms": 0.0016,
-      "MinMs": 0.0011,
-      "MaxMs": 0.0016,
-      "Samples": 5
+      "MedianMs": 0.0011,
+      "SlowestRunMedianMs": 0.0014,
+      "P95Ms": 0.0021,
+      "MinMs": 0.001,
+      "MaxMs": 0.0021,
+      "Samples": 20
     },
     "analysis-heavy/cold/Analysis Ponding": {
-      "MedianMs": 48.3346,
-      "P95Ms": 49.1203,
-      "MinMs": 47.6032,
-      "MaxMs": 49.1203,
-      "Samples": 5
+      "MedianMs": 55.2682,
+      "SlowestRunMedianMs": 57.8989,
+      "P95Ms": 58.6292,
+      "MinMs": 53.6205,
+      "MaxMs": 58.6292,
+      "Samples": 20
     },
     "analysis-heavy/cold/Analysis Slope": {
-      "MedianMs": 105.0047,
-      "P95Ms": 106.5455,
-      "MinMs": 103.8509,
-      "MaxMs": 106.5455,
-      "Samples": 5
+      "MedianMs": 104.5182,
+      "SlowestRunMedianMs": 106.1042,
+      "P95Ms": 108.4778,
+      "MinMs": 102.8889,
+      "MaxMs": 108.4778,
+      "Samples": 20
     },
     "analysis-heavy/cold/Analysis Waterflow from Points": {
-      "MedianMs": 58.1427,
-      "P95Ms": 59.7233,
-      "MinMs": 55.8809,
-      "MaxMs": 59.7233,
-      "Samples": 5
+      "MedianMs": 48.2168,
+      "SlowestRunMedianMs": 51.6389,
+      "P95Ms": 57.706,
+      "MinMs": 44.4919,
+      "MaxMs": 57.706,
+      "Samples": 20
     },
     "analysis-heavy/cold/Build pipeline": {
-      "MedianMs": 576.5072,
-      "P95Ms": 601.3063,
-      "MinMs": 571.3176,
-      "MaxMs": 601.3063,
-      "Samples": 5
+      "MedianMs": 456.1986,
+      "SlowestRunMedianMs": 463.4849,
+      "P95Ms": 481.3697,
+      "MinMs": 446.6493,
+      "MaxMs": 481.3697,
+      "Samples": 20
     },
     "analysis-heavy/cold/Markers": {
-      "MedianMs": 0.0008,
-      "P95Ms": 0.001,
-      "MinMs": 0.0007,
-      "MaxMs": 0.001,
-      "Samples": 5
+      "MedianMs": 0.0034,
+      "SlowestRunMedianMs": 0.0035,
+      "P95Ms": 0.0042,
+      "MinMs": 0.0028,
+      "MaxMs": 0.0042,
+      "Samples": 20
     },
     "analysis-heavy/cold/Objects": {
-      "MedianMs": 0.0017,
-      "P95Ms": 0.0074,
-      "MinMs": 0.0013,
-      "MaxMs": 0.0074,
-      "Samples": 5
+      "MedianMs": 0.0022,
+      "SlowestRunMedianMs": 0.0025,
+      "P95Ms": 0.008,
+      "MinMs": 0.0016,
+      "MaxMs": 0.008,
+      "Samples": 20
     },
     "analysis-heavy/cold/Scatter": {
-      "MedianMs": 0.0013,
-      "P95Ms": 0.0014,
-      "MinMs": 0.0013,
-      "MaxMs": 0.0014,
-      "Samples": 5
+      "MedianMs": 0.0014,
+      "SlowestRunMedianMs": 0.0017,
+      "P95Ms": 0.0021,
+      "MinMs": 0.0011,
+      "MaxMs": 0.0021,
+      "Samples": 20
     },
     "analysis-heavy/cold/Triangulate": {
-      "MedianMs": 299.1257,
-      "P95Ms": 325.0019,
-      "MinMs": 293.7371,
-      "MaxMs": 325.0019,
-      "Samples": 5
+      "MedianMs": 141.3366,
+      "SlowestRunMedianMs": 143.3178,
+      "P95Ms": 151.4744,
+      "MinMs": 138.3432,
+      "MaxMs": 151.4744,
+      "Samples": 20
     },
     "analysis-heavy/cold/Triangulate Cache Store": {
-      "MedianMs": 3.3524,
-      "P95Ms": 4.1132,
-      "MinMs": 3.2194,
-      "MaxMs": 4.1132,
-      "Samples": 5
+      "MedianMs": 3.3855,
+      "SlowestRunMedianMs": 3.544,
+      "P95Ms": 3.8448,
+      "MinMs": 3.2022,
+      "MaxMs": 3.8448,
+      "Samples": 20
     },
     "analysis-heavy/cold/Zones": {
-      "MedianMs": 0.0023,
-      "P95Ms": 0.0024,
-      "MinMs": 0.002,
-      "MaxMs": 0.0024,
-      "Samples": 5
+      "MedianMs": 0.004,
+      "SlowestRunMedianMs": 0.0043,
+      "P95Ms": 0.0046,
+      "MinMs": 0.0032,
+      "MaxMs": 0.0046,
+      "Samples": 20
     },
     "analysis-heavy/cold/wall": {
-      "MedianMs": 576.5182,
-      "P95Ms": 601.3164,
-      "MinMs": 571.335,
-      "MaxMs": 601.3164,
-      "Samples": 5
+      "MedianMs": 456.2088,
+      "SlowestRunMedianMs": 463.4942,
+      "P95Ms": 481.3817,
+      "MinMs": 446.6594,
+      "MaxMs": 481.3817,
+      "Samples": 20
     },
     "analysis-heavy/point-edit/Analysis": {
-      "MedianMs": 261.858,
-      "P95Ms": 264.28,
-      "MinMs": 259.9921,
-      "MaxMs": 264.28,
-      "Samples": 5
+      "MedianMs": 259.3806,
+      "SlowestRunMedianMs": 268.572,
+      "P95Ms": 274.0329,
+      "MinMs": 255.2374,
+      "MaxMs": 274.0329,
+      "Samples": 20
     },
     "analysis-heavy/point-edit/Analysis Aspect": {
-      "MedianMs": 8.7013,
-      "P95Ms": 9.1791,
-      "MinMs": 8.6843,
-      "MaxMs": 9.1791,
-      "Samples": 5
+      "MedianMs": 8.772,
+      "SlowestRunMedianMs": 8.8589,
+      "P95Ms": 9.2242,
+      "MinMs": 8.5886,
+      "MaxMs": 9.2242,
+      "Samples": 20
     },
     "analysis-heavy/point-edit/Analysis Catchments": {
-      "MedianMs": 40.0348,
-      "P95Ms": 40.7273,
-      "MinMs": 39.6221,
-      "MaxMs": 40.7273,
-      "Samples": 5
+      "MedianMs": 41.7862,
+      "SlowestRunMedianMs": 42.8647,
+      "P95Ms": 44.8244,
+      "MinMs": 40.9752,
+      "MaxMs": 44.8244,
+      "Samples": 20
     },
     "analysis-heavy/point-edit/Analysis Elevation": {
-      "MedianMs": 0.0013,
-      "P95Ms": 0.0049,
-      "MinMs": 0.0011,
-      "MaxMs": 0.0049,
-      "Samples": 5
+      "MedianMs": 0.0012,
+      "SlowestRunMedianMs": 0.0014,
+      "P95Ms": 0.0055,
+      "MinMs": 0.0009,
+      "MaxMs": 0.0055,
+      "Samples": 20
     },
     "analysis-heavy/point-edit/Analysis Ponding": {
-      "MedianMs": 51.5306,
-      "P95Ms": 52.2108,
-      "MinMs": 50.8381,
-      "MaxMs": 52.2108,
-      "Samples": 5
+      "MedianMs": 48.0193,
+      "SlowestRunMedianMs": 49.0639,
+      "P95Ms": 50.506,
+      "MinMs": 46.7261,
+      "MaxMs": 50.506,
+      "Samples": 20
     },
     "analysis-heavy/point-edit/Analysis Slope": {
-      "MedianMs": 105.1544,
-      "P95Ms": 105.6933,
-      "MinMs": 104.5783,
-      "MaxMs": 105.6933,
-      "Samples": 5
+      "MedianMs": 104.665,
+      "SlowestRunMedianMs": 105.6553,
+      "P95Ms": 108.6346,
+      "MinMs": 103.6466,
+      "MaxMs": 108.6346,
+      "Samples": 20
     },
     "analysis-heavy/point-edit/Analysis Waterflow from Points": {
-      "MedianMs": 54.7107,
-      "P95Ms": 56.7693,
-      "MinMs": 53.9995,
-      "MaxMs": 56.7693,
-      "Samples": 5
+      "MedianMs": 54.6242,
+      "SlowestRunMedianMs": 59.0619,
+      "P95Ms": 61.5375,
+      "MinMs": 51.3392,
+      "MaxMs": 61.5375,
+      "Samples": 20
     },
     "analysis-heavy/point-edit/Build pipeline": {
-      "MedianMs": 343.1022,
-      "P95Ms": 344.6014,
-      "MinMs": 339.5688,
-      "MaxMs": 344.6014,
-      "Samples": 5
+      "MedianMs": 319.3453,
+      "SlowestRunMedianMs": 326.7626,
+      "P95Ms": 334.6874,
+      "MinMs": 312.4921,
+      "MaxMs": 334.6874,
+      "Samples": 20
     },
     "analysis-heavy/point-edit/Markers": {
-      "MedianMs": 0.0011,
-      "P95Ms": 0.0015,
-      "MinMs": 0.0009,
-      "MaxMs": 0.0015,
-      "Samples": 5
+      "MedianMs": 0.0034,
+      "SlowestRunMedianMs": 0.0036,
+      "P95Ms": 0.0074,
+      "MinMs": 0.0027,
+      "MaxMs": 0.0074,
+      "Samples": 20
     },
     "analysis-heavy/point-edit/Objects": {
-      "MedianMs": 0.0015,
-      "P95Ms": 0.0024,
-      "MinMs": 0.0013,
-      "MaxMs": 0.0024,
-      "Samples": 5
+      "MedianMs": 0.0017,
+      "SlowestRunMedianMs": 0.0023,
+      "P95Ms": 0.0091,
+      "MinMs": 0.0015,
+      "MaxMs": 0.0091,
+      "Samples": 20
     },
     "analysis-heavy/point-edit/Scatter": {
-      "MedianMs": 0.0016,
-      "P95Ms": 0.0017,
-      "MinMs": 0.0014,
-      "MaxMs": 0.0017,
-      "Samples": 5
+      "MedianMs": 0.0015,
+      "SlowestRunMedianMs": 0.0016,
+      "P95Ms": 0.0044,
+      "MinMs": 0.0012,
+      "MaxMs": 0.0044,
+      "Samples": 20
     },
     "analysis-heavy/point-edit/Triangulate": {
-      "MedianMs": 72.4667,
-      "P95Ms": 76.2482,
-      "MinMs": 70.8668,
-      "MaxMs": 76.2482,
-      "Samples": 5
+      "MedianMs": 51.1296,
+      "SlowestRunMedianMs": 52.5263,
+      "P95Ms": 55.4612,
+      "MinMs": 49.7374,
+      "MaxMs": 55.4612,
+      "Samples": 20
     },
     "analysis-heavy/point-edit/Triangulate Cache Store": {
-      "MedianMs": 3.5792,
-      "P95Ms": 4.0358,
-      "MinMs": 3.2547,
-      "MaxMs": 4.0358,
-      "Samples": 5
+      "MedianMs": 3.4116,
+      "SlowestRunMedianMs": 3.467,
+      "P95Ms": 3.9049,
+      "MinMs": 3.2877,
+      "MaxMs": 3.9049,
+      "Samples": 20
     },
     "analysis-heavy/point-edit/Zones": {
-      "MedianMs": 0.0027,
-      "P95Ms": 0.0028,
-      "MinMs": 0.0024,
-      "MaxMs": 0.0028,
-      "Samples": 5
+      "MedianMs": 0.0043,
+      "SlowestRunMedianMs": 0.0046,
+      "P95Ms": 0.0051,
+      "MinMs": 0.0036,
+      "MaxMs": 0.0051,
+      "Samples": 20
     },
     "analysis-heavy/point-edit/wall": {
-      "MedianMs": 343.1109,
-      "P95Ms": 344.6094,
-      "MinMs": 339.5781,
-      "MaxMs": 344.6094,
-      "Samples": 5
+      "MedianMs": 319.3552,
+      "SlowestRunMedianMs": 326.7707,
+      "P95Ms": 334.7037,
+      "MinMs": 312.499,
+      "MaxMs": 334.7037,
+      "Samples": 20
     },
     "geometry-heavy/cold/Analysis": {
-      "MedianMs": 0.0017,
-      "P95Ms": 0.002,
-      "MinMs": 0.0015,
-      "MaxMs": 0.002,
-      "Samples": 5
+      "MedianMs": 0.0014,
+      "SlowestRunMedianMs": 0.0016,
+      "P95Ms": 0.0038,
+      "MinMs": 0.0012,
+      "MaxMs": 0.0038,
+      "Samples": 20
     },
     "geometry-heavy/cold/Build pipeline": {
-      "MedianMs": 580.086,
-      "P95Ms": 668.2049,
-      "MinMs": 549.7401,
-      "MaxMs": 668.2049,
-      "Samples": 5
+      "MedianMs": 497.069,
+      "SlowestRunMedianMs": 517.4405,
+      "P95Ms": 567.3749,
+      "MinMs": 451.4588,
+      "MaxMs": 567.3749,
+      "Samples": 20
     },
     "geometry-heavy/cold/Grade Pad": {
-      "MedianMs": 87.2791,
-      "P95Ms": 155.788,
-      "MinMs": 75.2314,
-      "MaxMs": 155.788,
-      "Samples": 5
+      "MedianMs": 55.8433,
+      "SlowestRunMedianMs": 57.4333,
+      "P95Ms": 93.5053,
+      "MinMs": 51.5001,
+      "MaxMs": 93.5053,
+      "Samples": 20
     },
     "geometry-heavy/cold/Grade Pad Cache Store": {
-      "MedianMs": 1.5642,
-      "P95Ms": 1.628,
-      "MinMs": 1.4504,
-      "MaxMs": 1.628,
-      "Samples": 5
+      "MedianMs": 1.576,
+      "SlowestRunMedianMs": 1.6752,
+      "P95Ms": 1.8283,
+      "MinMs": 1.499,
+      "MaxMs": 1.8283,
+      "Samples": 20
     },
     "geometry-heavy/cold/Grade Pad Constraints": {
-      "MedianMs": 28.5003,
-      "P95Ms": 31.7847,
-      "MinMs": 27.7022,
-      "MaxMs": 31.7847,
-      "Samples": 5
+      "MedianMs": 21.2608,
+      "SlowestRunMedianMs": 22.292,
+      "P95Ms": 22.9317,
+      "MinMs": 20.2016,
+      "MaxMs": 22.9317,
+      "Samples": 20
     },
-    "geometry-heavy/cold/Grade Pad Dirty Scan \u002B Fingerprint": {
-      "MedianMs": 0.011,
-      "P95Ms": 0.0124,
-      "MinMs": 0.0104,
-      "MaxMs": 0.0124,
-      "Samples": 5
+    "geometry-heavy/cold/Grade Pad Dirty Scan + Fingerprint": {
+      "MedianMs": 0.0126,
+      "SlowestRunMedianMs": 0.0143,
+      "P95Ms": 0.0158,
+      "MinMs": 0.0103,
+      "MaxMs": 0.0158,
+      "Samples": 20
     },
     "geometry-heavy/cold/Grade Pad Filter": {
-      "MedianMs": 0.0002,
-      "P95Ms": 0.0002,
-      "MinMs": 0.0001,
-      "MaxMs": 0.0002,
-      "Samples": 5
+      "MedianMs": 0.0001,
+      "SlowestRunMedianMs": 0.0001,
+      "P95Ms": 0.0003,
+      "MinMs": 0,
+      "MaxMs": 0.0003,
+      "Samples": 20
     },
     "geometry-heavy/cold/Grade Pad Inputs": {
-      "MedianMs": 28.5624,
-      "P95Ms": 31.8445,
-      "MinMs": 27.7733,
-      "MaxMs": 31.8445,
-      "Samples": 5
+      "MedianMs": 21.3262,
+      "SlowestRunMedianMs": 22.36,
+      "P95Ms": 22.9969,
+      "MinMs": 20.267,
+      "MaxMs": 22.9969,
+      "Samples": 20
     },
     "geometry-heavy/cold/Grade Pad Locks": {
-      "MedianMs": 0.0012,
-      "P95Ms": 0.0016,
-      "MinMs": 0.0011,
-      "MaxMs": 0.0016,
-      "Samples": 5
+      "MedianMs": 0.0016,
+      "SlowestRunMedianMs": 0.002,
+      "P95Ms": 0.0044,
+      "MinMs": 0.0012,
+      "MaxMs": 0.0044,
+      "Samples": 20
     },
     "geometry-heavy/cold/Grade Pad Output Mesh": {
-      "MedianMs": 6.2879,
-      "P95Ms": 6.6401,
-      "MinMs": 6.0165,
-      "MaxMs": 6.6401,
-      "Samples": 5
+      "MedianMs": 6.1962,
+      "SlowestRunMedianMs": 6.3013,
+      "P95Ms": 6.464,
+      "MinMs": 5.8389,
+      "MaxMs": 6.464,
+      "Samples": 20
     },
     "geometry-heavy/cold/Grade Pad Resolve": {
-      "MedianMs": 28.539,
-      "P95Ms": 31.8218,
-      "MinMs": 27.7417,
-      "MaxMs": 31.8218,
-      "Samples": 5
+      "MedianMs": 21.2994,
+      "SlowestRunMedianMs": 22.3328,
+      "P95Ms": 22.9735,
+      "MinMs": 20.2427,
+      "MaxMs": 22.9735,
+      "Samples": 20
     },
     "geometry-heavy/cold/Grade Pad Topology": {
-      "MedianMs": 47.7831,
-      "P95Ms": 120.5525,
-      "MinMs": 38.9458,
-      "MaxMs": 120.5525,
-      "Samples": 5
+      "MedianMs": 25.9507,
+      "SlowestRunMedianMs": 26.7252,
+      "P95Ms": 63.4983,
+      "MinMs": 22.7808,
+      "MaxMs": 63.4983,
+      "Samples": 20
     },
     "geometry-heavy/cold/Grade Path": {
-      "MedianMs": 74.2336,
-      "P95Ms": 76.205,
-      "MinMs": 61.0861,
-      "MaxMs": 76.205,
-      "Samples": 5
+      "MedianMs": 87.0406,
+      "SlowestRunMedianMs": 91.6607,
+      "P95Ms": 103.5916,
+      "MinMs": 78.4644,
+      "MaxMs": 103.5916,
+      "Samples": 20
     },
     "geometry-heavy/cold/Grade Path Cache Store": {
-      "MedianMs": 1.4464,
-      "P95Ms": 1.4595,
-      "MinMs": 1.3702,
-      "MaxMs": 1.4595,
-      "Samples": 5
+      "MedianMs": 1.4987,
+      "SlowestRunMedianMs": 1.5209,
+      "P95Ms": 1.6338,
+      "MinMs": 1.3536,
+      "MaxMs": 1.6338,
+      "Samples": 20
     },
     "geometry-heavy/cold/Grade Path Constraints": {
-      "MedianMs": 21.8654,
-      "P95Ms": 32.125,
-      "MinMs": 14.6983,
-      "MaxMs": 32.125,
-      "Samples": 5
+      "MedianMs": 36.4263,
+      "SlowestRunMedianMs": 62.4948,
+      "P95Ms": 67.7617,
+      "MinMs": 23.2483,
+      "MaxMs": 67.7617,
+      "Samples": 20
     },
     "geometry-heavy/cold/Grade Path Core": {
-      "MedianMs": 38.8136,
-      "P95Ms": 54.1974,
-      "MinMs": 36.7949,
-      "MaxMs": 54.1974,
-      "Samples": 5
+      "MedianMs": 79.2776,
+      "SlowestRunMedianMs": 84.0993,
+      "P95Ms": 95.6996,
+      "MinMs": 70.061,
+      "MaxMs": 95.6996,
+      "Samples": 20
     },
     "geometry-heavy/cold/Grade Path Resolve": {
-      "MedianMs": 21.9099,
-      "P95Ms": 32.1643,
-      "MinMs": 14.7371,
-      "MaxMs": 32.1643,
-      "Samples": 5
+      "MedianMs": 0.0376,
+      "SlowestRunMedianMs": 0.0425,
+      "P95Ms": 0.0668,
+      "MinMs": 0.0315,
+      "MaxMs": 0.0668,
+      "Samples": 20
     },
     "geometry-heavy/cold/Markers": {
       "MedianMs": 0.0011,
-      "P95Ms": 0.0014,
-      "MinMs": 0.0008,
-      "MaxMs": 0.0014,
-      "Samples": 5
+      "SlowestRunMedianMs": 0.0012,
+      "P95Ms": 0.0016,
+      "MinMs": 0.0009,
+      "MaxMs": 0.0016,
+      "Samples": 20
     },
     "geometry-heavy/cold/Objects": {
-      "MedianMs": 0.0035,
-      "P95Ms": 0.0131,
-      "MinMs": 0.0016,
-      "MaxMs": 0.0131,
-      "Samples": 5
+      "MedianMs": 0.0039,
+      "SlowestRunMedianMs": 0.0042,
+      "P95Ms": 0.0111,
+      "MinMs": 0.0019,
+      "MaxMs": 0.0111,
+      "Samples": 20
     },
     "geometry-heavy/cold/Remesh": {
-      "MedianMs": 230.6899,
-      "P95Ms": 235.8952,
-      "MinMs": 215.6877,
-      "MaxMs": 235.8952,
-      "Samples": 5
+      "MedianMs": 228.7638,
+      "SlowestRunMedianMs": 236.1539,
+      "P95Ms": 242.6167,
+      "MinMs": 216.2071,
+      "MaxMs": 242.6167,
+      "Samples": 20
     },
     "geometry-heavy/cold/Remesh Cache Store": {
-      "MedianMs": 1.2596,
-      "P95Ms": 18.2152,
-      "MinMs": 1.1103,
-      "MaxMs": 18.2152,
-      "Samples": 5
+      "MedianMs": 1.3038,
+      "SlowestRunMedianMs": 1.3871,
+      "P95Ms": 2.0286,
+      "MinMs": 1.1383,
+      "MaxMs": 2.0286,
+      "Samples": 20
     },
     "geometry-heavy/cold/Scatter": {
-      "MedianMs": 0.0012,
-      "P95Ms": 0.0211,
-      "MinMs": 0.0011,
-      "MaxMs": 0.0211,
-      "Samples": 5
+      "MedianMs": 0.0016,
+      "SlowestRunMedianMs": 0.0018,
+      "P95Ms": 0.018,
+      "MinMs": 0.0012,
+      "MaxMs": 0.018,
+      "Samples": 20
     },
     "geometry-heavy/cold/Smooth": {
-      "MedianMs": 11.4997,
-      "P95Ms": 12.033,
-      "MinMs": 11.1184,
-      "MaxMs": 12.033,
-      "Samples": 5
+      "MedianMs": 11.5422,
+      "SlowestRunMedianMs": 11.7891,
+      "P95Ms": 13.2799,
+      "MinMs": 11.2669,
+      "MaxMs": 13.2799,
+      "Samples": 20
     },
     "geometry-heavy/cold/Smooth Cache Store": {
-      "MedianMs": 1.5413,
-      "P95Ms": 1.5524,
-      "MinMs": 1.3581,
-      "MaxMs": 1.5524,
-      "Samples": 5
+      "MedianMs": 1.4847,
+      "SlowestRunMedianMs": 1.5682,
+      "P95Ms": 1.6304,
+      "MinMs": 1.3817,
+      "MaxMs": 1.6304,
+      "Samples": 20
     },
     "geometry-heavy/cold/Triangulate": {
-      "MedianMs": 174.0215,
-      "P95Ms": 183.6169,
-      "MinMs": 152.6365,
-      "MaxMs": 183.6169,
-      "Samples": 5
+      "MedianMs": 94.4239,
+      "SlowestRunMedianMs": 117.2309,
+      "P95Ms": 121.1023,
+      "MinMs": 69.0492,
+      "MaxMs": 121.1023,
+      "Samples": 20
     },
     "geometry-heavy/cold/Triangulate Cache Store": {
-      "MedianMs": 1.6493,
-      "P95Ms": 1.802,
-      "MinMs": 1.5779,
-      "MaxMs": 1.802,
-      "Samples": 5
+      "MedianMs": 1.6843,
+      "SlowestRunMedianMs": 1.7461,
+      "P95Ms": 1.8549,
+      "MinMs": 1.4817,
+      "MaxMs": 1.8549,
+      "Samples": 20
     },
     "geometry-heavy/cold/Zones": {
-      "MedianMs": 0.0015,
-      "P95Ms": 0.0018,
-      "MinMs": 0.001,
-      "MaxMs": 0.0018,
-      "Samples": 5
+      "MedianMs": 0.0022,
+      "SlowestRunMedianMs": 0.0027,
+      "P95Ms": 0.009,
+      "MinMs": 0.0019,
+      "MaxMs": 0.009,
+      "Samples": 20
     },
     "geometry-heavy/cold/wall": {
-      "MedianMs": 580.0913,
-      "P95Ms": 668.2099,
-      "MinMs": 549.7456,
-      "MaxMs": 668.2099,
-      "Samples": 5
+      "MedianMs": 497.0744,
+      "SlowestRunMedianMs": 517.4457,
+      "P95Ms": 567.3804,
+      "MinMs": 451.4647,
+      "MaxMs": 567.3804,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Analysis": {
-      "MedianMs": 0.0018,
-      "P95Ms": 0.0019,
-      "MinMs": 0.0015,
-      "MaxMs": 0.0019,
-      "Samples": 5
+      "MedianMs": 0.0014,
+      "SlowestRunMedianMs": 0.0016,
+      "P95Ms": 0.0064,
+      "MinMs": 0.0012,
+      "MaxMs": 0.0064,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Build pipeline": {
-      "MedianMs": 325.3374,
-      "P95Ms": 362.5617,
-      "MinMs": 317.4421,
-      "MaxMs": 362.5617,
-      "Samples": 5
+      "MedianMs": 307.0387,
+      "SlowestRunMedianMs": 311.3789,
+      "P95Ms": 316.1799,
+      "MinMs": 281.0746,
+      "MaxMs": 316.1799,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Grade Pad": {
-      "MedianMs": 61.7252,
-      "P95Ms": 68.0491,
-      "MinMs": 60.6381,
-      "MaxMs": 68.0491,
-      "Samples": 5
+      "MedianMs": 51.7583,
+      "SlowestRunMedianMs": 65.9076,
+      "P95Ms": 68.3025,
+      "MinMs": 39.6366,
+      "MaxMs": 68.3025,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Grade Pad Cache Store": {
-      "MedianMs": 1.4235,
-      "P95Ms": 1.558,
-      "MinMs": 1.3727,
-      "MaxMs": 1.558,
-      "Samples": 5
+      "MedianMs": 1.4644,
+      "SlowestRunMedianMs": 1.5822,
+      "P95Ms": 1.6336,
+      "MinMs": 1.3503,
+      "MaxMs": 1.6336,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Grade Pad Constraints": {
-      "MedianMs": 21.4481,
-      "P95Ms": 22.6332,
-      "MinMs": 21.3477,
-      "MaxMs": 22.6332,
-      "Samples": 5
+      "MedianMs": 16.7382,
+      "SlowestRunMedianMs": 21.4286,
+      "P95Ms": 26.8113,
+      "MinMs": 10.6133,
+      "MaxMs": 26.8113,
+      "Samples": 20
     },
-    "geometry-heavy/pad-edit/Grade Pad Dirty Scan \u002B Fingerprint": {
-      "MedianMs": 0.0169,
-      "P95Ms": 0.0196,
-      "MinMs": 0.0164,
-      "MaxMs": 0.0196,
-      "Samples": 5
+    "geometry-heavy/pad-edit/Grade Pad Dirty Scan + Fingerprint": {
+      "MedianMs": 0.0193,
+      "SlowestRunMedianMs": 0.0204,
+      "P95Ms": 0.0227,
+      "MinMs": 0.0163,
+      "MaxMs": 0.0227,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Grade Pad Filter": {
       "MedianMs": 0.0001,
-      "P95Ms": 0.0002,
+      "SlowestRunMedianMs": 0.0002,
+      "P95Ms": 0.0003,
       "MinMs": 0.0001,
-      "MaxMs": 0.0002,
-      "Samples": 5
+      "MaxMs": 0.0003,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Grade Pad Inputs": {
-      "MedianMs": 21.5199,
-      "P95Ms": 22.6918,
-      "MinMs": 21.411,
-      "MaxMs": 22.6918,
-      "Samples": 5
+      "MedianMs": 16.8176,
+      "SlowestRunMedianMs": 21.4964,
+      "P95Ms": 26.8776,
+      "MinMs": 10.6816,
+      "MaxMs": 26.8776,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Grade Pad Locks": {
-      "MedianMs": 0.0013,
-      "P95Ms": 0.0015,
-      "MinMs": 0.0011,
-      "MaxMs": 0.0015,
-      "Samples": 5
+      "MedianMs": 0.0012,
+      "SlowestRunMedianMs": 0.0018,
+      "P95Ms": 0.002,
+      "MinMs": 0.0008,
+      "MaxMs": 0.002,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Grade Pad Output Mesh": {
-      "MedianMs": 5.8658,
-      "P95Ms": 6.4691,
-      "MinMs": 5.7868,
-      "MaxMs": 6.4691,
-      "Samples": 5
+      "MedianMs": 6.031,
+      "SlowestRunMedianMs": 6.0977,
+      "P95Ms": 6.5965,
+      "MinMs": 5.7005,
+      "MaxMs": 6.5965,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Grade Pad Resolve": {
-      "MedianMs": 21.4951,
-      "P95Ms": 22.667,
-      "MinMs": 21.383,
-      "MaxMs": 22.667,
-      "Samples": 5
+      "MedianMs": 16.7818,
+      "SlowestRunMedianMs": 21.4662,
+      "P95Ms": 26.8497,
+      "MinMs": 10.6515,
+      "MaxMs": 26.8497,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Grade Pad Topology": {
-      "MedianMs": 32.0191,
-      "P95Ms": 39.3349,
-      "MinMs": 31.6977,
-      "MaxMs": 39.3349,
-      "Samples": 5
+      "MedianMs": 23.4956,
+      "SlowestRunMedianMs": 41.381,
+      "P95Ms": 49.7342,
+      "MinMs": 20.0338,
+      "MaxMs": 49.7342,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Grade Path": {
-      "MedianMs": 32.1427,
-      "P95Ms": 63.0761,
-      "MinMs": 30.5653,
-      "MaxMs": 63.0761,
-      "Samples": 5
+      "MedianMs": 20.8127,
+      "SlowestRunMedianMs": 20.8864,
+      "P95Ms": 22.1108,
+      "MinMs": 20.3021,
+      "MaxMs": 22.1108,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Grade Path Cache Store": {
-      "MedianMs": 1.3961,
-      "P95Ms": 1.5504,
-      "MinMs": 1.3038,
-      "MaxMs": 1.5504,
-      "Samples": 5
+      "MedianMs": 1.4488,
+      "SlowestRunMedianMs": 1.5,
+      "P95Ms": 1.5526,
+      "MinMs": 1.2998,
+      "MaxMs": 1.5526,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Grade Path Constraints": {
-      "MedianMs": 14.9275,
-      "P95Ms": 46.0084,
-      "MinMs": 14.63,
-      "MaxMs": 46.0084,
-      "Samples": 5
+      "MedianMs": 11.098,
+      "SlowestRunMedianMs": 11.3727,
+      "P95Ms": 12.0181,
+      "MinMs": 10.948,
+      "MaxMs": 12.0181,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Grade Path Core": {
-      "MedianMs": 9.7191,
-      "P95Ms": 9.8471,
-      "MinMs": 8.8438,
-      "MaxMs": 9.8471,
-      "Samples": 5
+      "MedianMs": 13.0008,
+      "SlowestRunMedianMs": 13.1539,
+      "P95Ms": 13.7867,
+      "MinMs": 12.7006,
+      "MaxMs": 13.7867,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Grade Path Resolve": {
-      "MedianMs": 14.9621,
-      "P95Ms": 46.0459,
-      "MinMs": 14.665,
-      "MaxMs": 46.0459,
-      "Samples": 5
+      "MedianMs": 0.0339,
+      "SlowestRunMedianMs": 0.0363,
+      "P95Ms": 0.043,
+      "MinMs": 0.032,
+      "MaxMs": 0.043,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Markers": {
-      "MedianMs": 0.0011,
-      "P95Ms": 0.0015,
-      "MinMs": 0.001,
-      "MaxMs": 0.0015,
-      "Samples": 5
+      "MedianMs": 0.0013,
+      "SlowestRunMedianMs": 0.0015,
+      "P95Ms": 0.0016,
+      "MinMs": 0.0008,
+      "MaxMs": 0.0016,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Objects": {
-      "MedianMs": 0.0038,
-      "P95Ms": 0.0082,
+      "MedianMs": 0.004,
+      "SlowestRunMedianMs": 0.0045,
+      "P95Ms": 0.0166,
       "MinMs": 0.002,
-      "MaxMs": 0.0082,
-      "Samples": 5
+      "MaxMs": 0.0166,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Remesh": {
-      "MedianMs": 213.5947,
-      "P95Ms": 223.0319,
-      "MinMs": 201.296,
-      "MaxMs": 223.0319,
-      "Samples": 5
+      "MedianMs": 208.7351,
+      "SlowestRunMedianMs": 211.5737,
+      "P95Ms": 221.0263,
+      "MinMs": 189.5711,
+      "MaxMs": 221.0263,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Remesh Cache Store": {
-      "MedianMs": 1.1027,
-      "P95Ms": 1.152,
-      "MinMs": 1.0814,
-      "MaxMs": 1.152,
-      "Samples": 5
+      "MedianMs": 1.1732,
+      "SlowestRunMedianMs": 1.2085,
+      "P95Ms": 1.2973,
+      "MinMs": 1.0619,
+      "MaxMs": 1.2973,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Scatter": {
-      "MedianMs": 0.0014,
-      "P95Ms": 0.0015,
-      "MinMs": 0.0013,
-      "MaxMs": 0.0015,
-      "Samples": 5
+      "MedianMs": 0.0017,
+      "SlowestRunMedianMs": 0.002,
+      "P95Ms": 0.0025,
+      "MinMs": 0.0012,
+      "MaxMs": 0.0025,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Smooth": {
-      "MedianMs": 11.7685,
-      "P95Ms": 14.0916,
-      "MinMs": 10.9494,
-      "MaxMs": 14.0916,
-      "Samples": 5
+      "MedianMs": 11.9371,
+      "SlowestRunMedianMs": 12.0763,
+      "P95Ms": 12.5767,
+      "MinMs": 11.2201,
+      "MaxMs": 12.5767,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Smooth Cache Store": {
-      "MedianMs": 1.352,
-      "P95Ms": 1.6258,
-      "MinMs": 1.2798,
-      "MaxMs": 1.6258,
-      "Samples": 5
+      "MedianMs": 1.4431,
+      "SlowestRunMedianMs": 1.5336,
+      "P95Ms": 1.5615,
+      "MinMs": 1.3874,
+      "MaxMs": 1.5615,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Triangulate": {
-      "MedianMs": 1.3418,
-      "P95Ms": 1.4783,
-      "MinMs": 1.2413,
-      "MaxMs": 1.4783,
-      "Samples": 5
+      "MedianMs": 1.3258,
+      "SlowestRunMedianMs": 1.4262,
+      "P95Ms": 1.5934,
+      "MinMs": 1.2368,
+      "MaxMs": 1.5934,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/Zones": {
-      "MedianMs": 0.0014,
-      "P95Ms": 0.0015,
-      "MinMs": 0.0014,
-      "MaxMs": 0.0015,
-      "Samples": 5
+      "MedianMs": 0.0024,
+      "SlowestRunMedianMs": 0.0029,
+      "P95Ms": 0.0105,
+      "MinMs": 0.002,
+      "MaxMs": 0.0105,
+      "Samples": 20
     },
     "geometry-heavy/pad-edit/wall": {
-      "MedianMs": 325.3429,
-      "P95Ms": 362.5673,
-      "MinMs": 317.447,
-      "MaxMs": 362.5673,
-      "Samples": 5
+      "MedianMs": 307.0444,
+      "SlowestRunMedianMs": 311.3844,
+      "P95Ms": 316.1856,
+      "MinMs": 281.0803,
+      "MaxMs": 316.1856,
+      "Samples": 20
     },
     "interactive/large/cold/Analysis": {
-      "MedianMs": 0.0004,
-      "P95Ms": 0.0004,
-      "MinMs": 0.0003,
-      "MaxMs": 0.0004,
-      "Samples": 5
+      "MedianMs": 0.0003,
+      "SlowestRunMedianMs": 0.0003,
+      "P95Ms": 0.0005,
+      "MinMs": 0.0002,
+      "MaxMs": 0.0005,
+      "Samples": 20
     },
     "interactive/large/cold/Build pipeline": {
-      "MedianMs": 78.2406,
-      "P95Ms": 81.8075,
-      "MinMs": 74.1451,
-      "MaxMs": 81.8075,
-      "Samples": 5
+      "MedianMs": 39.5619,
+      "SlowestRunMedianMs": 40.4034,
+      "P95Ms": 45.1564,
+      "MinMs": 34.8887,
+      "MaxMs": 45.1564,
+      "Samples": 20
     },
     "interactive/large/cold/Markers": {
-      "MedianMs": 0.0005,
-      "P95Ms": 0.0006,
-      "MinMs": 0.0005,
-      "MaxMs": 0.0006,
-      "Samples": 5
+      "MedianMs": 0.0004,
+      "SlowestRunMedianMs": 0.0005,
+      "P95Ms": 0.001,
+      "MinMs": 0.0003,
+      "MaxMs": 0.001,
+      "Samples": 20
     },
     "interactive/large/cold/Objects": {
-      "MedianMs": 0.0015,
-      "P95Ms": 0.0023,
-      "MinMs": 0.0013,
-      "MaxMs": 0.0023,
-      "Samples": 5
+      "MedianMs": 0.0014,
+      "SlowestRunMedianMs": 0.0017,
+      "P95Ms": 0.002,
+      "MinMs": 0.0011,
+      "MaxMs": 0.002,
+      "Samples": 20
     },
     "interactive/large/cold/Retaining Wall": {
-      "MedianMs": 16.8402,
-      "P95Ms": 17.4541,
-      "MinMs": 16.1976,
-      "MaxMs": 17.4541,
-      "Samples": 5
+      "MedianMs": 11.2698,
+      "SlowestRunMedianMs": 11.3536,
+      "P95Ms": 12.1788,
+      "MinMs": 10.814,
+      "MaxMs": 12.1788,
+      "Samples": 20
     },
     "interactive/large/cold/Retaining Wall Cache Store": {
-      "MedianMs": 0.534,
-      "P95Ms": 0.6341,
-      "MinMs": 0.5036,
-      "MaxMs": 0.6341,
-      "Samples": 5
+      "MedianMs": 0.5754,
+      "SlowestRunMedianMs": 0.5802,
+      "P95Ms": 0.7662,
+      "MinMs": 0.4605,
+      "MaxMs": 0.7662,
+      "Samples": 20
     },
     "interactive/large/cold/Retaining Wall Constraint Curves": {
-      "MedianMs": 0.001,
-      "P95Ms": 0.0011,
-      "MinMs": 0.0009,
-      "MaxMs": 0.0011,
-      "Samples": 5
+      "MedianMs": 0.0005,
+      "SlowestRunMedianMs": 0.0005,
+      "P95Ms": 0.0009,
+      "MinMs": 0.0003,
+      "MaxMs": 0.0009,
+      "Samples": 20
     },
     "interactive/large/cold/Retaining Wall Constraint Prep": {
-      "MedianMs": 0.6037,
-      "P95Ms": 0.8405,
-      "MinMs": 0.6028,
-      "MaxMs": 0.8405,
-      "Samples": 5
+      "MedianMs": 0.6593,
+      "SlowestRunMedianMs": 0.6618,
+      "P95Ms": 0.7089,
+      "MinMs": 0.6482,
+      "MaxMs": 0.7089,
+      "Samples": 20
     },
     "interactive/large/cold/Retaining Wall Outputs": {
-      "MedianMs": 0.0136,
-      "P95Ms": 0.019,
-      "MinMs": 0.0123,
-      "MaxMs": 0.019,
-      "Samples": 5
+      "MedianMs": 0.0146,
+      "SlowestRunMedianMs": 0.0153,
+      "P95Ms": 0.0304,
+      "MinMs": 0.0136,
+      "MaxMs": 0.0304,
+      "Samples": 20
     },
     "interactive/large/cold/Retaining Wall Persist Constraints": {
-      "MedianMs": 0.0031,
-      "P95Ms": 0.0037,
-      "MinMs": 0.0027,
-      "MaxMs": 0.0037,
-      "Samples": 5
+      "MedianMs": 0.0032,
+      "SlowestRunMedianMs": 0.0032,
+      "P95Ms": 0.0063,
+      "MinMs": 0.0026,
+      "MaxMs": 0.0063,
+      "Samples": 20
     },
     "interactive/large/cold/Retaining Wall Plan": {
-      "MedianMs": 0.6604,
-      "P95Ms": 0.8735,
-      "MinMs": 0.6432,
-      "MaxMs": 0.8735,
-      "Samples": 5
+      "MedianMs": 0.6734,
+      "SlowestRunMedianMs": 0.6884,
+      "P95Ms": 0.9218,
+      "MinMs": 0.6482,
+      "MaxMs": 0.9218,
+      "Samples": 20
     },
     "interactive/large/cold/Retaining Wall Resolve": {
-      "MedianMs": 0.0021,
-      "P95Ms": 0.0024,
-      "MinMs": 0.002,
-      "MaxMs": 0.0024,
-      "Samples": 5
+      "MedianMs": 0.0025,
+      "SlowestRunMedianMs": 0.0025,
+      "P95Ms": 0.0033,
+      "MinMs": 0.0019,
+      "MaxMs": 0.0033,
+      "Samples": 20
     },
     "interactive/large/cold/Retaining Wall Topology Insert": {
-      "MedianMs": 15.5408,
-      "P95Ms": 15.7947,
-      "MinMs": 14.8787,
-      "MaxMs": 15.7947,
-      "Samples": 5
+      "MedianMs": 9.8795,
+      "SlowestRunMedianMs": 9.9551,
+      "P95Ms": 10.7482,
+      "MinMs": 9.4271,
+      "MaxMs": 10.7482,
+      "Samples": 20
     },
     "interactive/large/cold/Scatter": {
       "MedianMs": 0.0013,
-      "P95Ms": 0.0021,
-      "MinMs": 0.0011,
-      "MaxMs": 0.0021,
-      "Samples": 5
+      "SlowestRunMedianMs": 0.0016,
+      "P95Ms": 0.0017,
+      "MinMs": 0.0009,
+      "MaxMs": 0.0017,
+      "Samples": 20
     },
     "interactive/large/cold/Triangulate": {
-      "MedianMs": 59.7199,
-      "P95Ms": 62.4778,
-      "MinMs": 56.3736,
-      "MaxMs": 62.4778,
-      "Samples": 5
+      "MedianMs": 26.3586,
+      "SlowestRunMedianMs": 27.1543,
+      "P95Ms": 30.5498,
+      "MinMs": 22.3696,
+      "MaxMs": 30.5498,
+      "Samples": 20
     },
     "interactive/large/cold/Triangulate Cache Store": {
-      "MedianMs": 0.4738,
-      "P95Ms": 0.552,
-      "MinMs": 0.4627,
-      "MaxMs": 0.552,
-      "Samples": 5
+      "MedianMs": 0.5858,
+      "SlowestRunMedianMs": 0.6266,
+      "P95Ms": 0.8224,
+      "MinMs": 0.4264,
+      "MaxMs": 0.8224,
+      "Samples": 20
     },
     "interactive/large/cold/Zones": {
       "MedianMs": 0.0005,
-      "P95Ms": 0.0005,
+      "SlowestRunMedianMs": 0.0006,
+      "P95Ms": 0.0007,
       "MinMs": 0.0004,
-      "MaxMs": 0.0005,
-      "Samples": 5
+      "MaxMs": 0.0007,
+      "Samples": 20
     },
     "interactive/large/cold/wall": {
-      "MedianMs": 78.2441,
-      "P95Ms": 81.8123,
-      "MinMs": 74.1487,
-      "MaxMs": 81.8123,
-      "Samples": 5
+      "MedianMs": 39.5656,
+      "SlowestRunMedianMs": 40.4066,
+      "P95Ms": 45.1615,
+      "MinMs": 34.8926,
+      "MaxMs": 45.1615,
+      "Samples": 20
     },
     "interactive/large/warm-edit/Analysis": {
-      "MedianMs": 0.0004,
-      "P95Ms": 0.0004,
-      "MinMs": 0.0003,
-      "MaxMs": 0.0004,
-      "Samples": 5
+      "MedianMs": 0.0003,
+      "SlowestRunMedianMs": 0.0004,
+      "P95Ms": 0.0005,
+      "MinMs": 0.0002,
+      "MaxMs": 0.0005,
+      "Samples": 20
     },
     "interactive/large/warm-edit/Build pipeline": {
-      "MedianMs": 17.3093,
-      "P95Ms": 17.7924,
-      "MinMs": 16.4258,
-      "MaxMs": 17.7924,
-      "Samples": 5
+      "MedianMs": 13.7712,
+      "SlowestRunMedianMs": 13.9777,
+      "P95Ms": 33.6611,
+      "MinMs": 13.338,
+      "MaxMs": 33.6611,
+      "Samples": 20
     },
     "interactive/large/warm-edit/Markers": {
       "MedianMs": 0.0005,
+      "SlowestRunMedianMs": 0.0006,
       "P95Ms": 0.0007,
-      "MinMs": 0.0005,
+      "MinMs": 0.0003,
       "MaxMs": 0.0007,
-      "Samples": 5
+      "Samples": 20
     },
     "interactive/large/warm-edit/Objects": {
-      "MedianMs": 0.0015,
-      "P95Ms": 0.0017,
-      "MinMs": 0.0013,
-      "MaxMs": 0.0017,
-      "Samples": 5
+      "MedianMs": 0.0014,
+      "SlowestRunMedianMs": 0.0016,
+      "P95Ms": 0.0018,
+      "MinMs": 0.0011,
+      "MaxMs": 0.0018,
+      "Samples": 20
     },
     "interactive/large/warm-edit/Retaining Wall": {
-      "MedianMs": 15.2667,
-      "P95Ms": 15.7944,
-      "MinMs": 15.0342,
-      "MaxMs": 15.7944,
-      "Samples": 5
+      "MedianMs": 11.6161,
+      "SlowestRunMedianMs": 11.914,
+      "P95Ms": 31.556,
+      "MinMs": 11.1431,
+      "MaxMs": 31.556,
+      "Samples": 20
     },
     "interactive/large/warm-edit/Retaining Wall Cache Store": {
-      "MedianMs": 0.6466,
-      "P95Ms": 0.6964,
-      "MinMs": 0.5612,
-      "MaxMs": 0.6964,
-      "Samples": 5
+      "MedianMs": 0.6982,
+      "SlowestRunMedianMs": 0.713,
+      "P95Ms": 0.7535,
+      "MinMs": 0.457,
+      "MaxMs": 0.7535,
+      "Samples": 20
     },
     "interactive/large/warm-edit/Retaining Wall Constraint Curves": {
-      "MedianMs": 0.0008,
-      "P95Ms": 0.0009,
-      "MinMs": 0.0007,
-      "MaxMs": 0.0009,
-      "Samples": 5
+      "MedianMs": 0.0005,
+      "SlowestRunMedianMs": 0.0006,
+      "P95Ms": 0.0012,
+      "MinMs": 0.0003,
+      "MaxMs": 0.0012,
+      "Samples": 20
     },
     "interactive/large/warm-edit/Retaining Wall Constraint Prep": {
-      "MedianMs": 0.6126,
-      "P95Ms": 0.6279,
-      "MinMs": 0.6046,
-      "MaxMs": 0.6279,
-      "Samples": 5
+      "MedianMs": 0.6572,
+      "SlowestRunMedianMs": 0.7235,
+      "P95Ms": 1.0236,
+      "MinMs": 0.6408,
+      "MaxMs": 1.0236,
+      "Samples": 20
     },
     "interactive/large/warm-edit/Retaining Wall Outputs": {
-      "MedianMs": 0.0147,
-      "P95Ms": 0.0152,
-      "MinMs": 0.0127,
-      "MaxMs": 0.0152,
-      "Samples": 5
+      "MedianMs": 0.0142,
+      "SlowestRunMedianMs": 0.015,
+      "P95Ms": 0.017,
+      "MinMs": 0.0124,
+      "MaxMs": 0.017,
+      "Samples": 20
     },
     "interactive/large/warm-edit/Retaining Wall Persist Constraints": {
-      "MedianMs": 0.003,
-      "P95Ms": 0.0034,
-      "MinMs": 0.0025,
-      "MaxMs": 0.0034,
-      "Samples": 5
+      "MedianMs": 0.0032,
+      "SlowestRunMedianMs": 0.0035,
+      "P95Ms": 0.0042,
+      "MinMs": 0.0022,
+      "MaxMs": 0.0042,
+      "Samples": 20
     },
     "interactive/large/warm-edit/Retaining Wall Plan": {
-      "MedianMs": 0.7256,
-      "P95Ms": 0.7456,
-      "MinMs": 0.7079,
-      "MaxMs": 0.7456,
-      "Samples": 5
+      "MedianMs": 0.732,
+      "SlowestRunMedianMs": 0.7363,
+      "P95Ms": 0.7631,
+      "MinMs": 0.715,
+      "MaxMs": 0.7631,
+      "Samples": 20
     },
     "interactive/large/warm-edit/Retaining Wall Resolve": {
-      "MedianMs": 0.0016,
+      "MedianMs": 0.0015,
+      "SlowestRunMedianMs": 0.0018,
       "P95Ms": 0.0022,
-      "MinMs": 0.0013,
+      "MinMs": 0.0011,
       "MaxMs": 0.0022,
-      "Samples": 5
+      "Samples": 20
     },
     "interactive/large/warm-edit/Retaining Wall Topology Insert": {
-      "MedianMs": 13.8756,
-      "P95Ms": 14.3651,
-      "MinMs": 13.6564,
-      "MaxMs": 14.3651,
-      "Samples": 5
+      "MedianMs": 10.127,
+      "SlowestRunMedianMs": 10.4842,
+      "P95Ms": 30.0294,
+      "MinMs": 9.7247,
+      "MaxMs": 30.0294,
+      "Samples": 20
     },
     "interactive/large/warm-edit/Scatter": {
-      "MedianMs": 0.0013,
-      "P95Ms": 0.0014,
-      "MinMs": 0.0012,
-      "MaxMs": 0.0014,
-      "Samples": 5
+      "MedianMs": 0.0012,
+      "SlowestRunMedianMs": 0.0015,
+      "P95Ms": 0.0016,
+      "MinMs": 0.0009,
+      "MaxMs": 0.0016,
+      "Samples": 20
     },
     "interactive/large/warm-edit/Triangulate": {
-      "MedianMs": 0.5406,
-      "P95Ms": 0.5978,
-      "MinMs": 0.3173,
-      "MaxMs": 0.5978,
-      "Samples": 5
+      "MedianMs": 0.618,
+      "SlowestRunMedianMs": 0.6323,
+      "P95Ms": 0.767,
+      "MinMs": 0.5493,
+      "MaxMs": 0.767,
+      "Samples": 20
     },
     "interactive/large/warm-edit/Zones": {
       "MedianMs": 0.0006,
-      "P95Ms": 0.0006,
+      "SlowestRunMedianMs": 0.0006,
+      "P95Ms": 0.0007,
       "MinMs": 0.0005,
-      "MaxMs": 0.0006,
-      "Samples": 5
+      "MaxMs": 0.0007,
+      "Samples": 20
     },
     "interactive/large/warm-edit/wall": {
-      "MedianMs": 17.3124,
-      "P95Ms": 17.7956,
-      "MinMs": 16.4286,
-      "MaxMs": 17.7956,
-      "Samples": 5
+      "MedianMs": 13.7746,
+      "SlowestRunMedianMs": 13.9816,
+      "P95Ms": 33.6711,
+      "MinMs": 13.3412,
+      "MaxMs": 33.6711,
+      "Samples": 20
     },
     "interactive/medium/cold/Analysis": {
-      "MedianMs": 0.0004,
-      "P95Ms": 0.0005,
-      "MinMs": 0.0003,
-      "MaxMs": 0.0005,
-      "Samples": 5
+      "MedianMs": 0.0003,
+      "SlowestRunMedianMs": 0.0003,
+      "P95Ms": 0.0046,
+      "MinMs": 0.0002,
+      "MaxMs": 0.0046,
+      "Samples": 20
     },
     "interactive/medium/cold/Build pipeline": {
-      "MedianMs": 43.7198,
-      "P95Ms": 46.1473,
-      "MinMs": 42.7235,
-      "MaxMs": 46.1473,
-      "Samples": 5
+      "MedianMs": 26.98,
+      "SlowestRunMedianMs": 27.3634,
+      "P95Ms": 28.2173,
+      "MinMs": 22.7418,
+      "MaxMs": 28.2173,
+      "Samples": 20
     },
     "interactive/medium/cold/Markers": {
       "MedianMs": 0.0005,
-      "P95Ms": 0.0006,
+      "SlowestRunMedianMs": 0.0005,
+      "P95Ms": 0.0009,
       "MinMs": 0.0003,
-      "MaxMs": 0.0006,
-      "Samples": 5
+      "MaxMs": 0.0009,
+      "Samples": 20
     },
     "interactive/medium/cold/Objects": {
-      "MedianMs": 0.0014,
-      "P95Ms": 0.0016,
-      "MinMs": 0.0013,
-      "MaxMs": 0.0016,
-      "Samples": 5
+      "MedianMs": 0.0013,
+      "SlowestRunMedianMs": 0.0016,
+      "P95Ms": 0.0021,
+      "MinMs": 0.0011,
+      "MaxMs": 0.0021,
+      "Samples": 20
     },
     "interactive/medium/cold/Retaining Wall": {
-      "MedianMs": 12.7449,
-      "P95Ms": 13.8093,
-      "MinMs": 12.6227,
-      "MaxMs": 13.8093,
-      "Samples": 5
+      "MedianMs": 16.4967,
+      "SlowestRunMedianMs": 16.5837,
+      "P95Ms": 17.4194,
+      "MinMs": 12.6063,
+      "MaxMs": 17.4194,
+      "Samples": 20
     },
     "interactive/medium/cold/Retaining Wall Cache Store": {
-      "MedianMs": 0.3648,
-      "P95Ms": 0.3971,
-      "MinMs": 0.3461,
-      "MaxMs": 0.3971,
-      "Samples": 5
+      "MedianMs": 0.394,
+      "SlowestRunMedianMs": 0.4062,
+      "P95Ms": 0.4383,
+      "MinMs": 0.3539,
+      "MaxMs": 0.4383,
+      "Samples": 20
     },
     "interactive/medium/cold/Retaining Wall Constraint Curves": {
-      "MedianMs": 0.0009,
+      "MedianMs": 0.0005,
+      "SlowestRunMedianMs": 0.0006,
       "P95Ms": 0.0012,
-      "MinMs": 0.0009,
+      "MinMs": 0.0004,
       "MaxMs": 0.0012,
-      "Samples": 5
+      "Samples": 20
     },
     "interactive/medium/cold/Retaining Wall Constraint Prep": {
-      "MedianMs": 0.3117,
-      "P95Ms": 0.3189,
-      "MinMs": 0.3103,
-      "MaxMs": 0.3189,
-      "Samples": 5
+      "MedianMs": 0.3628,
+      "SlowestRunMedianMs": 0.3969,
+      "P95Ms": 0.5957,
+      "MinMs": 0.3396,
+      "MaxMs": 0.5957,
+      "Samples": 20
     },
     "interactive/medium/cold/Retaining Wall Outputs": {
-      "MedianMs": 0.0129,
-      "P95Ms": 0.0134,
-      "MinMs": 0.0124,
-      "MaxMs": 0.0134,
-      "Samples": 5
+      "MedianMs": 0.0145,
+      "SlowestRunMedianMs": 0.0146,
+      "P95Ms": 0.0168,
+      "MinMs": 0.0127,
+      "MaxMs": 0.0168,
+      "Samples": 20
     },
     "interactive/medium/cold/Retaining Wall Persist Constraints": {
-      "MedianMs": 0.0026,
-      "P95Ms": 0.0036,
-      "MinMs": 0.0023,
-      "MaxMs": 0.0036,
-      "Samples": 5
+      "MedianMs": 0.003,
+      "SlowestRunMedianMs": 0.0032,
+      "P95Ms": 0.0041,
+      "MinMs": 0.0025,
+      "MaxMs": 0.0041,
+      "Samples": 20
     },
     "interactive/medium/cold/Retaining Wall Plan": {
-      "MedianMs": 0.7978,
-      "P95Ms": 0.8135,
-      "MinMs": 0.7914,
-      "MaxMs": 0.8135,
-      "Samples": 5
+      "MedianMs": 0.806,
+      "SlowestRunMedianMs": 0.8075,
+      "P95Ms": 0.9909,
+      "MinMs": 0.778,
+      "MaxMs": 0.9909,
+      "Samples": 20
     },
     "interactive/medium/cold/Retaining Wall Resolve": {
-      "MedianMs": 0.002,
-      "P95Ms": 0.0026,
-      "MinMs": 0.0019,
-      "MaxMs": 0.0026,
-      "Samples": 5
+      "MedianMs": 0.0016,
+      "SlowestRunMedianMs": 0.0018,
+      "P95Ms": 0.0028,
+      "MinMs": 0.0013,
+      "MaxMs": 0.0028,
+      "Samples": 20
     },
     "interactive/medium/cold/Retaining Wall Topology Insert": {
-      "MedianMs": 11.5826,
-      "P95Ms": 12.6373,
-      "MinMs": 11.4598,
-      "MaxMs": 12.6373,
-      "Samples": 5
+      "MedianMs": 15.3129,
+      "SlowestRunMedianMs": 15.3735,
+      "P95Ms": 16.0014,
+      "MinMs": 11.3847,
+      "MaxMs": 16.0014,
+      "Samples": 20
     },
     "interactive/medium/cold/Scatter": {
-      "MedianMs": 0.0012,
-      "P95Ms": 0.0014,
-      "MinMs": 0.0012,
-      "MaxMs": 0.0014,
-      "Samples": 5
+      "MedianMs": 0.0013,
+      "SlowestRunMedianMs": 0.0015,
+      "P95Ms": 0.0021,
+      "MinMs": 0.001,
+      "MaxMs": 0.0021,
+      "Samples": 20
     },
     "interactive/medium/cold/Triangulate": {
-      "MedianMs": 29.2478,
-      "P95Ms": 31.1434,
-      "MinMs": 28.8828,
-      "MaxMs": 31.1434,
-      "Samples": 5
+      "MedianMs": 9.5457,
+      "SlowestRunMedianMs": 9.6207,
+      "P95Ms": 10.3948,
+      "MinMs": 8.9713,
+      "MaxMs": 10.3948,
+      "Samples": 20
     },
     "interactive/medium/cold/Triangulate Cache Store": {
-      "MedianMs": 0.3227,
-      "P95Ms": 0.3303,
-      "MinMs": 0.3116,
-      "MaxMs": 0.3303,
-      "Samples": 5
+      "MedianMs": 0.344,
+      "SlowestRunMedianMs": 0.345,
+      "P95Ms": 0.4018,
+      "MinMs": 0.2903,
+      "MaxMs": 0.4018,
+      "Samples": 20
     },
     "interactive/medium/cold/Zones": {
-      "MedianMs": 0.0004,
-      "P95Ms": 0.0006,
-      "MinMs": 0.0003,
-      "MaxMs": 0.0006,
-      "Samples": 5
+      "MedianMs": 0.0008,
+      "SlowestRunMedianMs": 0.001,
+      "P95Ms": 0.0013,
+      "MinMs": 0.0004,
+      "MaxMs": 0.0013,
+      "Samples": 20
     },
     "interactive/medium/cold/wall": {
-      "MedianMs": 43.7227,
-      "P95Ms": 46.1514,
-      "MinMs": 42.7263,
-      "MaxMs": 46.1514,
-      "Samples": 5
+      "MedianMs": 26.9838,
+      "SlowestRunMedianMs": 27.3661,
+      "P95Ms": 28.2214,
+      "MinMs": 22.745,
+      "MaxMs": 28.2214,
+      "Samples": 20
     },
     "interactive/medium/warm-edit/Analysis": {
-      "MedianMs": 0.0004,
+      "MedianMs": 0.0003,
+      "SlowestRunMedianMs": 0.0003,
       "P95Ms": 0.0004,
-      "MinMs": 0.0003,
+      "MinMs": 0.0002,
       "MaxMs": 0.0004,
-      "Samples": 5
+      "Samples": 20
     },
     "interactive/medium/warm-edit/Build pipeline": {
-      "MedianMs": 12.2231,
-      "P95Ms": 12.3146,
-      "MinMs": 12.1777,
-      "MaxMs": 12.3146,
-      "Samples": 5
+      "MedianMs": 20.3806,
+      "SlowestRunMedianMs": 20.4364,
+      "P95Ms": 21.7238,
+      "MinMs": 18.5402,
+      "MaxMs": 21.7238,
+      "Samples": 20
     },
     "interactive/medium/warm-edit/Markers": {
       "MedianMs": 0.0005,
-      "P95Ms": 0.0006,
-      "MinMs": 0.0004,
-      "MaxMs": 0.0006,
-      "Samples": 5
+      "SlowestRunMedianMs": 0.0006,
+      "P95Ms": 0.0007,
+      "MinMs": 0.0003,
+      "MaxMs": 0.0007,
+      "Samples": 20
     },
     "interactive/medium/warm-edit/Objects": {
-      "MedianMs": 0.0013,
-      "P95Ms": 0.0017,
-      "MinMs": 0.0013,
-      "MaxMs": 0.0017,
-      "Samples": 5
+      "MedianMs": 0.0014,
+      "SlowestRunMedianMs": 0.0015,
+      "P95Ms": 0.0018,
+      "MinMs": 0.0011,
+      "MaxMs": 0.0018,
+      "Samples": 20
     },
     "interactive/medium/warm-edit/Retaining Wall": {
-      "MedianMs": 11.1502,
-      "P95Ms": 11.2463,
-      "MinMs": 11.0038,
-      "MaxMs": 11.2463,
-      "Samples": 5
+      "MedianMs": 19.3858,
+      "SlowestRunMedianMs": 19.5207,
+      "P95Ms": 20.5086,
+      "MinMs": 17.6882,
+      "MaxMs": 20.5086,
+      "Samples": 20
     },
     "interactive/medium/warm-edit/Retaining Wall Cache Store": {
-      "MedianMs": 0.3392,
-      "P95Ms": 0.4546,
-      "MinMs": 0.3278,
-      "MaxMs": 0.4546,
-      "Samples": 5
+      "MedianMs": 0.2536,
+      "SlowestRunMedianMs": 0.2682,
+      "P95Ms": 0.3338,
+      "MinMs": 0.2307,
+      "MaxMs": 0.3338,
+      "Samples": 20
     },
     "interactive/medium/warm-edit/Retaining Wall Constraint Curves": {
-      "MedianMs": 0.0007,
-      "P95Ms": 0.0008,
-      "MinMs": 0.0005,
-      "MaxMs": 0.0008,
-      "Samples": 5
+      "MedianMs": 0.0004,
+      "SlowestRunMedianMs": 0.0004,
+      "P95Ms": 0.0007,
+      "MinMs": 0.0002,
+      "MaxMs": 0.0007,
+      "Samples": 20
     },
     "interactive/medium/warm-edit/Retaining Wall Constraint Prep": {
-      "MedianMs": 0.3124,
-      "P95Ms": 0.3671,
-      "MinMs": 0.3058,
-      "MaxMs": 0.3671,
-      "Samples": 5
+      "MedianMs": 0.343,
+      "SlowestRunMedianMs": 0.35,
+      "P95Ms": 0.3807,
+      "MinMs": 0.3324,
+      "MaxMs": 0.3807,
+      "Samples": 20
     },
     "interactive/medium/warm-edit/Retaining Wall Outputs": {
-      "MedianMs": 0.0127,
-      "P95Ms": 0.0141,
-      "MinMs": 0.012,
-      "MaxMs": 0.0141,
-      "Samples": 5
+      "MedianMs": 0.0131,
+      "SlowestRunMedianMs": 0.0142,
+      "P95Ms": 0.0169,
+      "MinMs": 0.0111,
+      "MaxMs": 0.0169,
+      "Samples": 20
     },
     "interactive/medium/warm-edit/Retaining Wall Persist Constraints": {
-      "MedianMs": 0.0026,
-      "P95Ms": 0.0027,
-      "MinMs": 0.0017,
-      "MaxMs": 0.0027,
-      "Samples": 5
+      "MedianMs": 0.0033,
+      "SlowestRunMedianMs": 0.0034,
+      "P95Ms": 0.004,
+      "MinMs": 0.0028,
+      "MaxMs": 0.004,
+      "Samples": 20
     },
     "interactive/medium/warm-edit/Retaining Wall Plan": {
-      "MedianMs": 0.7767,
-      "P95Ms": 0.7998,
-      "MinMs": 0.7589,
-      "MaxMs": 0.7998,
-      "Samples": 5
+      "MedianMs": 0.7753,
+      "SlowestRunMedianMs": 0.8009,
+      "P95Ms": 0.9161,
+      "MinMs": 0.7538,
+      "MaxMs": 0.9161,
+      "Samples": 20
     },
     "interactive/medium/warm-edit/Retaining Wall Resolve": {
-      "MedianMs": 0.0015,
-      "P95Ms": 0.0016,
-      "MinMs": 0.0008,
-      "MaxMs": 0.0016,
-      "Samples": 5
+      "MedianMs": 0.0011,
+      "SlowestRunMedianMs": 0.0016,
+      "P95Ms": 0.0019,
+      "MinMs": 0.0007,
+      "MaxMs": 0.0019,
+      "Samples": 20
     },
     "interactive/medium/warm-edit/Retaining Wall Topology Insert": {
-      "MedianMs": 10.0398,
-      "P95Ms": 10.0826,
-      "MinMs": 9.8728,
-      "MaxMs": 10.0826,
-      "Samples": 5
+      "MedianMs": 18.1916,
+      "SlowestRunMedianMs": 18.3174,
+      "P95Ms": 19.2862,
+      "MinMs": 16.4771,
+      "MaxMs": 19.2862,
+      "Samples": 20
     },
     "interactive/medium/warm-edit/Scatter": {
       "MedianMs": 0.0013,
+      "SlowestRunMedianMs": 0.0014,
       "P95Ms": 0.0015,
-      "MinMs": 0.0008,
+      "MinMs": 0.001,
       "MaxMs": 0.0015,
-      "Samples": 5
+      "Samples": 20
     },
     "interactive/medium/warm-edit/Triangulate": {
-      "MedianMs": 0.2717,
-      "P95Ms": 0.3052,
-      "MinMs": 0.2445,
-      "MaxMs": 0.3052,
-      "Samples": 5
+      "MedianMs": 0.2765,
+      "SlowestRunMedianMs": 0.3623,
+      "P95Ms": 0.3995,
+      "MinMs": 0.141,
+      "MaxMs": 0.3995,
+      "Samples": 20
     },
     "interactive/medium/warm-edit/Zones": {
-      "MedianMs": 0.0005,
-      "P95Ms": 0.0006,
+      "MedianMs": 0.0006,
+      "SlowestRunMedianMs": 0.0007,
+      "P95Ms": 0.0013,
       "MinMs": 0.0004,
-      "MaxMs": 0.0006,
-      "Samples": 5
+      "MaxMs": 0.0013,
+      "Samples": 20
     },
     "interactive/medium/warm-edit/wall": {
-      "MedianMs": 12.227,
-      "P95Ms": 12.3169,
-      "MinMs": 12.1803,
-      "MaxMs": 12.3169,
-      "Samples": 5
+      "MedianMs": 20.3838,
+      "SlowestRunMedianMs": 20.4393,
+      "P95Ms": 21.7271,
+      "MinMs": 18.5431,
+      "MaxMs": 21.7271,
+      "Samples": 20
     },
     "interactive/plan-target/cold/Analysis": {
-      "MedianMs": 0.0004,
+      "MedianMs": 0.0003,
+      "SlowestRunMedianMs": 0.0003,
       "P95Ms": 0.0004,
-      "MinMs": 0.0003,
+      "MinMs": 0.0002,
       "MaxMs": 0.0004,
-      "Samples": 5
+      "Samples": 20
     },
     "interactive/plan-target/cold/Build pipeline": {
-      "MedianMs": 197.7483,
-      "P95Ms": 211.0346,
-      "MinMs": 195.1199,
-      "MaxMs": 211.0346,
-      "Samples": 5
+      "MedianMs": 115.6883,
+      "SlowestRunMedianMs": 123.3819,
+      "P95Ms": 144.1695,
+      "MinMs": 86.0435,
+      "MaxMs": 144.1695,
+      "Samples": 20
     },
     "interactive/plan-target/cold/Markers": {
-      "MedianMs": 0.0006,
-      "P95Ms": 0.0007,
-      "MinMs": 0.0004,
-      "MaxMs": 0.0007,
-      "Samples": 5
+      "MedianMs": 0.0004,
+      "SlowestRunMedianMs": 0.0007,
+      "P95Ms": 0.0009,
+      "MinMs": 0.0003,
+      "MaxMs": 0.0009,
+      "Samples": 20
     },
     "interactive/plan-target/cold/Objects": {
-      "MedianMs": 0.0016,
-      "P95Ms": 0.0018,
-      "MinMs": 0.0014,
-      "MaxMs": 0.0018,
-      "Samples": 5
+      "MedianMs": 0.0015,
+      "SlowestRunMedianMs": 0.0017,
+      "P95Ms": 0.0031,
+      "MinMs": 0.0011,
+      "MaxMs": 0.0031,
+      "Samples": 20
     },
     "interactive/plan-target/cold/Retaining Wall": {
-      "MedianMs": 63.8934,
-      "P95Ms": 75.3235,
-      "MinMs": 56.7521,
-      "MaxMs": 75.3235,
-      "Samples": 5
+      "MedianMs": 38.8033,
+      "SlowestRunMedianMs": 43.5467,
+      "P95Ms": 71.0272,
+      "MinMs": 26.1637,
+      "MaxMs": 71.0272,
+      "Samples": 20
     },
     "interactive/plan-target/cold/Retaining Wall Cache Store": {
-      "MedianMs": 1.3883,
-      "P95Ms": 1.6097,
-      "MinMs": 1.2567,
-      "MaxMs": 1.6097,
-      "Samples": 5
+      "MedianMs": 1.4908,
+      "SlowestRunMedianMs": 1.5202,
+      "P95Ms": 2.3929,
+      "MinMs": 1.3531,
+      "MaxMs": 2.3929,
+      "Samples": 20
     },
     "interactive/plan-target/cold/Retaining Wall Constraint Curves": {
-      "MedianMs": 0.001,
-      "P95Ms": 0.0014,
-      "MinMs": 0.0009,
-      "MaxMs": 0.0014,
-      "Samples": 5
+      "MedianMs": 0.0005,
+      "SlowestRunMedianMs": 0.0006,
+      "P95Ms": 0.0012,
+      "MinMs": 0.0004,
+      "MaxMs": 0.0012,
+      "Samples": 20
     },
     "interactive/plan-target/cold/Retaining Wall Constraint Prep": {
-      "MedianMs": 1.2003,
-      "P95Ms": 1.2099,
-      "MinMs": 1.1607,
-      "MaxMs": 1.2099,
-      "Samples": 5
+      "MedianMs": 1.2626,
+      "SlowestRunMedianMs": 1.2932,
+      "P95Ms": 1.4797,
+      "MinMs": 1.2474,
+      "MaxMs": 1.4797,
+      "Samples": 20
     },
     "interactive/plan-target/cold/Retaining Wall Outputs": {
-      "MedianMs": 0.014,
-      "P95Ms": 0.0143,
-      "MinMs": 0.0134,
-      "MaxMs": 0.0143,
-      "Samples": 5
+      "MedianMs": 0.0151,
+      "SlowestRunMedianMs": 0.0162,
+      "P95Ms": 0.0893,
+      "MinMs": 0.0132,
+      "MaxMs": 0.0893,
+      "Samples": 20
     },
     "interactive/plan-target/cold/Retaining Wall Persist Constraints": {
-      "MedianMs": 0.0036,
-      "P95Ms": 0.0055,
+      "MedianMs": 0.0044,
+      "SlowestRunMedianMs": 0.0051,
+      "P95Ms": 0.0087,
       "MinMs": 0.0035,
-      "MaxMs": 0.0055,
-      "Samples": 5
+      "MaxMs": 0.0087,
+      "Samples": 20
     },
     "interactive/plan-target/cold/Retaining Wall Plan": {
-      "MedianMs": 0.8093,
-      "P95Ms": 0.8323,
-      "MinMs": 0.8018,
-      "MaxMs": 0.8323,
-      "Samples": 5
+      "MedianMs": 0.8276,
+      "SlowestRunMedianMs": 0.8401,
+      "P95Ms": 1.1546,
+      "MinMs": 0.7993,
+      "MaxMs": 1.1546,
+      "Samples": 20
     },
     "interactive/plan-target/cold/Retaining Wall Resolve": {
-      "MedianMs": 0.002,
-      "P95Ms": 0.0022,
-      "MinMs": 0.002,
-      "MaxMs": 0.0022,
-      "Samples": 5
+      "MedianMs": 0.0024,
+      "SlowestRunMedianMs": 0.0025,
+      "P95Ms": 0.0026,
+      "MinMs": 0.0019,
+      "MaxMs": 0.0026,
+      "Samples": 20
     },
     "interactive/plan-target/cold/Retaining Wall Topology Insert": {
-      "MedianMs": 61.8536,
-      "P95Ms": 73.2253,
-      "MinMs": 54.6769,
-      "MaxMs": 73.2253,
-      "Samples": 5
+      "MedianMs": 36.4302,
+      "SlowestRunMedianMs": 41.405,
+      "P95Ms": 68.8856,
+      "MinMs": 23.9549,
+      "MaxMs": 68.8856,
+      "Samples": 20
     },
     "interactive/plan-target/cold/Scatter": {
-      "MedianMs": 0.0012,
-      "P95Ms": 0.0014,
+      "MedianMs": 0.0013,
+      "SlowestRunMedianMs": 0.0015,
+      "P95Ms": 0.0017,
       "MinMs": 0.0011,
-      "MaxMs": 0.0014,
-      "Samples": 5
+      "MaxMs": 0.0017,
+      "Samples": 20
     },
     "interactive/plan-target/cold/Triangulate": {
-      "MedianMs": 129.5764,
-      "P95Ms": 138.13,
-      "MinMs": 125.555,
-      "MaxMs": 138.13,
-      "Samples": 5
+      "MedianMs": 57.8851,
+      "SlowestRunMedianMs": 58.8966,
+      "P95Ms": 97.6751,
+      "MinMs": 47.774,
+      "MaxMs": 97.6751,
+      "Samples": 20
     },
     "interactive/plan-target/cold/Triangulate Cache Store": {
-      "MedianMs": 1.4213,
-      "P95Ms": 1.443,
-      "MinMs": 1.3049,
-      "MaxMs": 1.443,
-      "Samples": 5
+      "MedianMs": 1.343,
+      "SlowestRunMedianMs": 1.4131,
+      "P95Ms": 1.4547,
+      "MinMs": 1.1805,
+      "MaxMs": 1.4547,
+      "Samples": 20
     },
     "interactive/plan-target/cold/Zones": {
       "MedianMs": 0.0005,
-      "P95Ms": 0.0006,
-      "MinMs": 0.0003,
-      "MaxMs": 0.0006,
-      "Samples": 5
+      "SlowestRunMedianMs": 0.0009,
+      "P95Ms": 0.0012,
+      "MinMs": 0.0004,
+      "MaxMs": 0.0012,
+      "Samples": 20
     },
     "interactive/plan-target/cold/wall": {
-      "MedianMs": 197.7537,
-      "P95Ms": 211.0387,
-      "MinMs": 195.1249,
-      "MaxMs": 211.0387,
-      "Samples": 5
+      "MedianMs": 115.6928,
+      "SlowestRunMedianMs": 123.3881,
+      "P95Ms": 144.1755,
+      "MinMs": 86.0481,
+      "MaxMs": 144.1755,
+      "Samples": 20
     },
     "interactive/plan-target/warm-edit/Analysis": {
-      "MedianMs": 0.0004,
-      "P95Ms": 0.0005,
-      "MinMs": 0.0003,
-      "MaxMs": 0.0005,
-      "Samples": 5
+      "MedianMs": 0.0003,
+      "SlowestRunMedianMs": 0.0004,
+      "P95Ms": 0.0006,
+      "MinMs": 0.0002,
+      "MaxMs": 0.0006,
+      "Samples": 20
     },
     "interactive/plan-target/warm-edit/Build pipeline": {
-      "MedianMs": 27.3847,
-      "P95Ms": 32.1921,
-      "MinMs": 27.0764,
-      "MaxMs": 32.1921,
-      "Samples": 5
+      "MedianMs": 20.6578,
+      "SlowestRunMedianMs": 20.896,
+      "P95Ms": 53.8366,
+      "MinMs": 20.1998,
+      "MaxMs": 53.8366,
+      "Samples": 20
     },
     "interactive/plan-target/warm-edit/Markers": {
-      "MedianMs": 0.0006,
+      "MedianMs": 0.0005,
+      "SlowestRunMedianMs": 0.0006,
       "P95Ms": 0.0007,
-      "MinMs": 0.0005,
+      "MinMs": 0.0004,
       "MaxMs": 0.0007,
-      "Samples": 5
+      "Samples": 20
     },
     "interactive/plan-target/warm-edit/Objects": {
-      "MedianMs": 0.0015,
-      "P95Ms": 0.0017,
-      "MinMs": 0.0012,
-      "MaxMs": 0.0017,
-      "Samples": 5
-    },
-    "interactive/plan-target/warm-edit/Retaining Wall": {
-      "MedianMs": 23.1763,
-      "P95Ms": 28.0303,
-      "MinMs": 22.8616,
-      "MaxMs": 28.0303,
-      "Samples": 5
-    },
-    "interactive/plan-target/warm-edit/Retaining Wall Cache Store": {
-      "MedianMs": 1.4393,
-      "P95Ms": 1.5034,
-      "MinMs": 1.3975,
-      "MaxMs": 1.5034,
-      "Samples": 5
-    },
-    "interactive/plan-target/warm-edit/Retaining Wall Constraint Curves": {
-      "MedianMs": 0.0007,
-      "P95Ms": 0.0008,
-      "MinMs": 0.0006,
-      "MaxMs": 0.0008,
-      "Samples": 5
-    },
-    "interactive/plan-target/warm-edit/Retaining Wall Constraint Prep": {
-      "MedianMs": 1.1871,
-      "P95Ms": 1.2265,
-      "MinMs": 1.17,
-      "MaxMs": 1.2265,
-      "Samples": 5
-    },
-    "interactive/plan-target/warm-edit/Retaining Wall Outputs": {
-      "MedianMs": 0.0148,
-      "P95Ms": 0.0253,
-      "MinMs": 0.0138,
-      "MaxMs": 0.0253,
-      "Samples": 5
-    },
-    "interactive/plan-target/warm-edit/Retaining Wall Persist Constraints": {
-      "MedianMs": 0.0051,
-      "P95Ms": 0.0059,
-      "MinMs": 0.0045,
-      "MaxMs": 0.0059,
-      "Samples": 5
-    },
-    "interactive/plan-target/warm-edit/Retaining Wall Plan": {
-      "MedianMs": 0.8305,
-      "P95Ms": 0.8847,
-      "MinMs": 0.8094,
-      "MaxMs": 0.8847,
-      "Samples": 5
-    },
-    "interactive/plan-target/warm-edit/Retaining Wall Resolve": {
-      "MedianMs": 0.0019,
-      "P95Ms": 0.0021,
-      "MinMs": 0.0015,
-      "MaxMs": 0.0021,
-      "Samples": 5
-    },
-    "interactive/plan-target/warm-edit/Retaining Wall Topology Insert": {
-      "MedianMs": 20.9976,
-      "P95Ms": 25.9765,
-      "MinMs": 20.8263,
-      "MaxMs": 25.9765,
-      "Samples": 5
-    },
-    "interactive/plan-target/warm-edit/Scatter": {
-      "MedianMs": 0.0013,
-      "P95Ms": 0.0016,
-      "MinMs": 0.0012,
-      "MaxMs": 0.0016,
-      "Samples": 5
-    },
-    "interactive/plan-target/warm-edit/Triangulate": {
-      "MedianMs": 1.1629,
-      "P95Ms": 1.258,
-      "MinMs": 1.1539,
-      "MaxMs": 1.258,
-      "Samples": 5
-    },
-    "interactive/plan-target/warm-edit/Zones": {
-      "MedianMs": 0.0006,
-      "P95Ms": 0.0007,
-      "MinMs": 0.0005,
-      "MaxMs": 0.0007,
-      "Samples": 5
-    },
-    "interactive/plan-target/warm-edit/wall": {
-      "MedianMs": 27.3893,
-      "P95Ms": 32.1968,
-      "MinMs": 27.0805,
-      "MaxMs": 32.1968,
-      "Samples": 5
-    },
-    "interactive/small/cold/Analysis": {
-      "MedianMs": 0.0004,
-      "P95Ms": 0.0007,
-      "MinMs": 0.0003,
-      "MaxMs": 0.0007,
-      "Samples": 5
-    },
-    "interactive/small/cold/Build pipeline": {
-      "MedianMs": 5.7756,
-      "P95Ms": 6.1417,
-      "MinMs": 5.713,
-      "MaxMs": 6.1417,
-      "Samples": 5
-    },
-    "interactive/small/cold/Markers": {
-      "MedianMs": 0.0004,
-      "P95Ms": 0.0006,
-      "MinMs": 0.0004,
-      "MaxMs": 0.0006,
-      "Samples": 5
-    },
-    "interactive/small/cold/Objects": {
-      "MedianMs": 0.0013,
-      "P95Ms": 0.0014,
-      "MinMs": 0.0013,
-      "MaxMs": 0.0014,
-      "Samples": 5
-    },
-    "interactive/small/cold/Retaining Wall": {
-      "MedianMs": 3.5651,
-      "P95Ms": 3.6074,
-      "MinMs": 3.5285,
-      "MaxMs": 3.6074,
-      "Samples": 5
-    },
-    "interactive/small/cold/Retaining Wall Cache Store": {
-      "MedianMs": 0.0785,
-      "P95Ms": 0.082,
-      "MinMs": 0.0763,
-      "MaxMs": 0.082,
-      "Samples": 5
-    },
-    "interactive/small/cold/Retaining Wall Constraint Curves": {
-      "MedianMs": 0.0009,
-      "P95Ms": 0.0011,
-      "MinMs": 0.0008,
-      "MaxMs": 0.0011,
-      "Samples": 5
-    },
-    "interactive/small/cold/Retaining Wall Constraint Prep": {
-      "MedianMs": 0.0542,
-      "P95Ms": 0.0553,
-      "MinMs": 0.0533,
-      "MaxMs": 0.0553,
-      "Samples": 5
-    },
-    "interactive/small/cold/Retaining Wall Outputs": {
-      "MedianMs": 0.0142,
-      "P95Ms": 0.0149,
-      "MinMs": 0.0128,
-      "MaxMs": 0.0149,
-      "Samples": 5
-    },
-    "interactive/small/cold/Retaining Wall Persist Constraints": {
-      "MedianMs": 0.0021,
-      "P95Ms": 0.0022,
-      "MinMs": 0.002,
-      "MaxMs": 0.0022,
-      "Samples": 5
-    },
-    "interactive/small/cold/Retaining Wall Plan": {
-      "MedianMs": 0.6598,
-      "P95Ms": 0.6785,
-      "MinMs": 0.6434,
-      "MaxMs": 0.6785,
-      "Samples": 5
-    },
-    "interactive/small/cold/Retaining Wall Resolve": {
       "MedianMs": 0.0014,
-      "P95Ms": 0.0015,
-      "MinMs": 0.0012,
-      "MaxMs": 0.0015,
-      "Samples": 5
-    },
-    "interactive/small/cold/Retaining Wall Topology Insert": {
-      "MedianMs": 2.8265,
-      "P95Ms": 2.8463,
-      "MinMs": 2.7526,
-      "MaxMs": 2.8463,
-      "Samples": 5
-    },
-    "interactive/small/cold/Scatter": {
-      "MedianMs": 0.0012,
-      "P95Ms": 0.0014,
-      "MinMs": 0.0012,
-      "MaxMs": 0.0014,
-      "Samples": 5
-    },
-    "interactive/small/cold/Triangulate": {
-      "MedianMs": 1.9795,
-      "P95Ms": 2.2864,
-      "MinMs": 1.9404,
-      "MaxMs": 2.2864,
-      "Samples": 5
-    },
-    "interactive/small/cold/Triangulate Cache Store": {
-      "MedianMs": 0.0455,
-      "P95Ms": 0.0498,
-      "MinMs": 0.0448,
-      "MaxMs": 0.0498,
-      "Samples": 5
-    },
-    "interactive/small/cold/Zones": {
-      "MedianMs": 0.0004,
-      "P95Ms": 0.0005,
-      "MinMs": 0.0004,
-      "MaxMs": 0.0005,
-      "Samples": 5
-    },
-    "interactive/small/cold/wall": {
-      "MedianMs": 5.7786,
-      "P95Ms": 6.1461,
-      "MinMs": 5.7159,
-      "MaxMs": 6.1461,
-      "Samples": 5
-    },
-    "interactive/small/warm-edit/Analysis": {
-      "MedianMs": 0.0006,
-      "P95Ms": 0.0008,
-      "MinMs": 0.0006,
-      "MaxMs": 0.0008,
-      "Samples": 5
-    },
-    "interactive/small/warm-edit/Build pipeline": {
-      "MedianMs": 3.6293,
-      "P95Ms": 3.6771,
-      "MinMs": 3.5586,
-      "MaxMs": 3.6771,
-      "Samples": 5
-    },
-    "interactive/small/warm-edit/Markers": {
-      "MedianMs": 0.0002,
-      "P95Ms": 0.0004,
-      "MinMs": 0.0002,
-      "MaxMs": 0.0004,
-      "Samples": 5
-    },
-    "interactive/small/warm-edit/Objects": {
-      "MedianMs": 0.0005,
-      "P95Ms": 0.0007,
-      "MinMs": 0.0005,
-      "MaxMs": 0.0007,
-      "Samples": 5
-    },
-    "interactive/small/warm-edit/Retaining Wall": {
-      "MedianMs": 3.4317,
-      "P95Ms": 3.4983,
-      "MinMs": 3.3871,
-      "MaxMs": 3.4983,
-      "Samples": 5
-    },
-    "interactive/small/warm-edit/Retaining Wall Cache Store": {
-      "MedianMs": 0.0736,
-      "P95Ms": 0.0819,
-      "MinMs": 0.0659,
-      "MaxMs": 0.0819,
-      "Samples": 5
-    },
-    "interactive/small/warm-edit/Retaining Wall Constraint Curves": {
-      "MedianMs": 0.0004,
-      "P95Ms": 0.0005,
-      "MinMs": 0.0003,
-      "MaxMs": 0.0005,
-      "Samples": 5
-    },
-    "interactive/small/warm-edit/Retaining Wall Constraint Prep": {
-      "MedianMs": 0.05,
-      "P95Ms": 0.0581,
-      "MinMs": 0.0493,
-      "MaxMs": 0.0581,
-      "Samples": 5
-    },
-    "interactive/small/warm-edit/Retaining Wall Outputs": {
-      "MedianMs": 0.0131,
-      "P95Ms": 0.0145,
-      "MinMs": 0.0117,
-      "MaxMs": 0.0145,
-      "Samples": 5
-    },
-    "interactive/small/warm-edit/Retaining Wall Persist Constraints": {
-      "MedianMs": 0.0012,
+      "SlowestRunMedianMs": 0.0019,
       "P95Ms": 0.0021,
       "MinMs": 0.0011,
       "MaxMs": 0.0021,
-      "Samples": 5
+      "Samples": 20
     },
-    "interactive/small/warm-edit/Retaining Wall Plan": {
-      "MedianMs": 0.64,
-      "P95Ms": 0.7054,
-      "MinMs": 0.6297,
-      "MaxMs": 0.7054,
-      "Samples": 5
+    "interactive/plan-target/warm-edit/Retaining Wall": {
+      "MedianMs": 16.6339,
+      "SlowestRunMedianMs": 16.688,
+      "P95Ms": 49.0201,
+      "MinMs": 16.0799,
+      "MaxMs": 49.0201,
+      "Samples": 20
     },
-    "interactive/small/warm-edit/Retaining Wall Resolve": {
-      "MedianMs": 0.0006,
-      "P95Ms": 0.0008,
-      "MinMs": 0.0005,
-      "MaxMs": 0.0008,
-      "Samples": 5
+    "interactive/plan-target/warm-edit/Retaining Wall Cache Store": {
+      "MedianMs": 1.4604,
+      "SlowestRunMedianMs": 1.5094,
+      "P95Ms": 1.776,
+      "MinMs": 1.3504,
+      "MaxMs": 1.776,
+      "Samples": 20
     },
-    "interactive/small/warm-edit/Retaining Wall Topology Insert": {
-      "MedianMs": 2.6921,
-      "P95Ms": 2.7432,
-      "MinMs": 2.6613,
-      "MaxMs": 2.7432,
-      "Samples": 5
-    },
-    "interactive/small/warm-edit/Scatter": {
+    "interactive/plan-target/warm-edit/Retaining Wall Constraint Curves": {
       "MedianMs": 0.0005,
-      "P95Ms": 0.0008,
-      "MinMs": 0.0005,
-      "MaxMs": 0.0008,
-      "Samples": 5
+      "SlowestRunMedianMs": 0.0005,
+      "P95Ms": 0.0006,
+      "MinMs": 0.0003,
+      "MaxMs": 0.0006,
+      "Samples": 20
     },
-    "interactive/small/warm-edit/Triangulate": {
-      "MedianMs": 0.0368,
-      "P95Ms": 0.0402,
-      "MinMs": 0.0347,
-      "MaxMs": 0.0402,
-      "Samples": 5
+    "interactive/plan-target/warm-edit/Retaining Wall Constraint Prep": {
+      "MedianMs": 1.2298,
+      "SlowestRunMedianMs": 1.2363,
+      "P95Ms": 1.6068,
+      "MinMs": 1.2156,
+      "MaxMs": 1.6068,
+      "Samples": 20
     },
-    "interactive/small/warm-edit/Zones": {
+    "interactive/plan-target/warm-edit/Retaining Wall Outputs": {
+      "MedianMs": 0.0152,
+      "SlowestRunMedianMs": 0.0156,
+      "P95Ms": 0.0179,
+      "MinMs": 0.013,
+      "MaxMs": 0.0179,
+      "Samples": 20
+    },
+    "interactive/plan-target/warm-edit/Retaining Wall Persist Constraints": {
+      "MedianMs": 0.004,
+      "SlowestRunMedianMs": 0.0046,
+      "P95Ms": 0.0054,
+      "MinMs": 0.0032,
+      "MaxMs": 0.0054,
+      "Samples": 20
+    },
+    "interactive/plan-target/warm-edit/Retaining Wall Plan": {
+      "MedianMs": 0.831,
+      "SlowestRunMedianMs": 0.8399,
+      "P95Ms": 0.8993,
+      "MinMs": 0.8131,
+      "MaxMs": 0.8993,
+      "Samples": 20
+    },
+    "interactive/plan-target/warm-edit/Retaining Wall Resolve": {
+      "MedianMs": 0.0019,
+      "SlowestRunMedianMs": 0.002,
+      "P95Ms": 0.0025,
+      "MinMs": 0.0016,
+      "MaxMs": 0.0025,
+      "Samples": 20
+    },
+    "interactive/plan-target/warm-edit/Retaining Wall Topology Insert": {
+      "MedianMs": 14.49,
+      "SlowestRunMedianMs": 14.5755,
+      "P95Ms": 46.8551,
+      "MinMs": 13.9765,
+      "MaxMs": 46.8551,
+      "Samples": 20
+    },
+    "interactive/plan-target/warm-edit/Scatter": {
+      "MedianMs": 0.0014,
+      "SlowestRunMedianMs": 0.0015,
+      "P95Ms": 0.0019,
+      "MinMs": 0.0009,
+      "MaxMs": 0.0019,
+      "Samples": 20
+    },
+    "interactive/plan-target/warm-edit/Triangulate": {
+      "MedianMs": 1.1488,
+      "SlowestRunMedianMs": 1.1846,
+      "P95Ms": 1.3778,
+      "MinMs": 0.9963,
+      "MaxMs": 1.3778,
+      "Samples": 20
+    },
+    "interactive/plan-target/warm-edit/Zones": {
+      "MedianMs": 0.0006,
+      "SlowestRunMedianMs": 0.0007,
+      "P95Ms": 0.0013,
+      "MinMs": 0.0006,
+      "MaxMs": 0.0013,
+      "Samples": 20
+    },
+    "interactive/plan-target/warm-edit/wall": {
+      "MedianMs": 20.6625,
+      "SlowestRunMedianMs": 20.8998,
+      "P95Ms": 53.8409,
+      "MinMs": 20.2063,
+      "MaxMs": 53.8409,
+      "Samples": 20
+    },
+    "interactive/small/cold/Analysis": {
       "MedianMs": 0.0003,
+      "SlowestRunMedianMs": 0.0003,
       "P95Ms": 0.0004,
       "MinMs": 0.0002,
       "MaxMs": 0.0004,
-      "Samples": 5
+      "Samples": 20
+    },
+    "interactive/small/cold/Build pipeline": {
+      "MedianMs": 4.1813,
+      "SlowestRunMedianMs": 4.2952,
+      "P95Ms": 5.227,
+      "MinMs": 4.1081,
+      "MaxMs": 5.227,
+      "Samples": 20
+    },
+    "interactive/small/cold/Markers": {
+      "MedianMs": 0.0004,
+      "SlowestRunMedianMs": 0.0005,
+      "P95Ms": 0.0009,
+      "MinMs": 0.0003,
+      "MaxMs": 0.0009,
+      "Samples": 20
+    },
+    "interactive/small/cold/Objects": {
+      "MedianMs": 0.0013,
+      "SlowestRunMedianMs": 0.0014,
+      "P95Ms": 0.0017,
+      "MinMs": 0.001,
+      "MaxMs": 0.0017,
+      "Samples": 20
+    },
+    "interactive/small/cold/Retaining Wall": {
+      "MedianMs": 2.7317,
+      "SlowestRunMedianMs": 2.7475,
+      "P95Ms": 3.489,
+      "MinMs": 2.6669,
+      "MaxMs": 3.489,
+      "Samples": 20
+    },
+    "interactive/small/cold/Retaining Wall Cache Store": {
+      "MedianMs": 0.0785,
+      "SlowestRunMedianMs": 0.0811,
+      "P95Ms": 0.0912,
+      "MinMs": 0.0672,
+      "MaxMs": 0.0912,
+      "Samples": 20
+    },
+    "interactive/small/cold/Retaining Wall Constraint Curves": {
+      "MedianMs": 0.0005,
+      "SlowestRunMedianMs": 0.0006,
+      "P95Ms": 0.0009,
+      "MinMs": 0.0003,
+      "MaxMs": 0.0009,
+      "Samples": 20
+    },
+    "interactive/small/cold/Retaining Wall Constraint Prep": {
+      "MedianMs": 0.0814,
+      "SlowestRunMedianMs": 0.0901,
+      "P95Ms": 0.1363,
+      "MinMs": 0.0765,
+      "MaxMs": 0.1363,
+      "Samples": 20
+    },
+    "interactive/small/cold/Retaining Wall Outputs": {
+      "MedianMs": 0.0134,
+      "SlowestRunMedianMs": 0.0137,
+      "P95Ms": 0.0593,
+      "MinMs": 0.0123,
+      "MaxMs": 0.0593,
+      "Samples": 20
+    },
+    "interactive/small/cold/Retaining Wall Persist Constraints": {
+      "MedianMs": 0.0022,
+      "SlowestRunMedianMs": 0.0023,
+      "P95Ms": 0.0025,
+      "MinMs": 0.0019,
+      "MaxMs": 0.0025,
+      "Samples": 20
+    },
+    "interactive/small/cold/Retaining Wall Plan": {
+      "MedianMs": 0.6681,
+      "SlowestRunMedianMs": 0.6789,
+      "P95Ms": 0.7049,
+      "MinMs": 0.6439,
+      "MaxMs": 0.7049,
+      "Samples": 20
+    },
+    "interactive/small/cold/Retaining Wall Resolve": {
+      "MedianMs": 0.0011,
+      "SlowestRunMedianMs": 0.0012,
+      "P95Ms": 0.0019,
+      "MinMs": 0.0009,
+      "MaxMs": 0.0019,
+      "Samples": 20
+    },
+    "interactive/small/cold/Retaining Wall Topology Insert": {
+      "MedianMs": 1.9312,
+      "SlowestRunMedianMs": 1.9437,
+      "P95Ms": 2.668,
+      "MinMs": 1.8875,
+      "MaxMs": 2.668,
+      "Samples": 20
+    },
+    "interactive/small/cold/Scatter": {
+      "MedianMs": 0.0014,
+      "SlowestRunMedianMs": 0.0018,
+      "P95Ms": 0.0021,
+      "MinMs": 0.0011,
+      "MaxMs": 0.0021,
+      "Samples": 20
+    },
+    "interactive/small/cold/Triangulate": {
+      "MedianMs": 1.2468,
+      "SlowestRunMedianMs": 1.2862,
+      "P95Ms": 2.2642,
+      "MinMs": 1.1826,
+      "MaxMs": 2.2642,
+      "Samples": 20
+    },
+    "interactive/small/cold/Triangulate Cache Store": {
+      "MedianMs": 0.0411,
+      "SlowestRunMedianMs": 0.0435,
+      "P95Ms": 0.057,
+      "MinMs": 0.0384,
+      "MaxMs": 0.057,
+      "Samples": 20
+    },
+    "interactive/small/cold/Zones": {
+      "MedianMs": 0.0005,
+      "SlowestRunMedianMs": 0.0006,
+      "P95Ms": 0.0006,
+      "MinMs": 0.0004,
+      "MaxMs": 0.0006,
+      "Samples": 20
+    },
+    "interactive/small/cold/wall": {
+      "MedianMs": 4.1839,
+      "SlowestRunMedianMs": 4.2982,
+      "P95Ms": 5.2296,
+      "MinMs": 4.1105,
+      "MaxMs": 5.2296,
+      "Samples": 20
+    },
+    "interactive/small/warm-edit/Analysis": {
+      "MedianMs": 0.0001,
+      "SlowestRunMedianMs": 0.0002,
+      "P95Ms": 0.0002,
+      "MinMs": 0.0001,
+      "MaxMs": 0.0002,
+      "Samples": 20
+    },
+    "interactive/small/warm-edit/Build pipeline": {
+      "MedianMs": 2.8296,
+      "SlowestRunMedianMs": 2.8728,
+      "P95Ms": 3.0304,
+      "MinMs": 2.7161,
+      "MaxMs": 3.0304,
+      "Samples": 20
+    },
+    "interactive/small/warm-edit/Markers": {
+      "MedianMs": 0.0002,
+      "SlowestRunMedianMs": 0.0002,
+      "P95Ms": 0.0006,
+      "MinMs": 0.0001,
+      "MaxMs": 0.0006,
+      "Samples": 20
+    },
+    "interactive/small/warm-edit/Objects": {
+      "MedianMs": 0.0004,
+      "SlowestRunMedianMs": 0.0005,
+      "P95Ms": 0.0008,
+      "MinMs": 0.0003,
+      "MaxMs": 0.0008,
+      "Samples": 20
+    },
+    "interactive/small/warm-edit/Retaining Wall": {
+      "MedianMs": 2.6509,
+      "SlowestRunMedianMs": 2.6742,
+      "P95Ms": 2.8,
+      "MinMs": 2.542,
+      "MaxMs": 2.8,
+      "Samples": 20
+    },
+    "interactive/small/warm-edit/Retaining Wall Cache Store": {
+      "MedianMs": 0.0697,
+      "SlowestRunMedianMs": 0.0725,
+      "P95Ms": 0.0786,
+      "MinMs": 0.0623,
+      "MaxMs": 0.0786,
+      "Samples": 20
+    },
+    "interactive/small/warm-edit/Retaining Wall Constraint Curves": {
+      "MedianMs": 0.0003,
+      "SlowestRunMedianMs": 0.0004,
+      "P95Ms": 0.001,
+      "MinMs": 0.0002,
+      "MaxMs": 0.001,
+      "Samples": 20
+    },
+    "interactive/small/warm-edit/Retaining Wall Constraint Prep": {
+      "MedianMs": 0.0662,
+      "SlowestRunMedianMs": 0.0792,
+      "P95Ms": 0.1464,
+      "MinMs": 0.0598,
+      "MaxMs": 0.1464,
+      "Samples": 20
+    },
+    "interactive/small/warm-edit/Retaining Wall Outputs": {
+      "MedianMs": 0.0124,
+      "SlowestRunMedianMs": 0.0134,
+      "P95Ms": 0.0142,
+      "MinMs": 0.0115,
+      "MaxMs": 0.0142,
+      "Samples": 20
+    },
+    "interactive/small/warm-edit/Retaining Wall Persist Constraints": {
+      "MedianMs": 0.0013,
+      "SlowestRunMedianMs": 0.0014,
+      "P95Ms": 0.0016,
+      "MinMs": 0.0012,
+      "MaxMs": 0.0016,
+      "Samples": 20
+    },
+    "interactive/small/warm-edit/Retaining Wall Plan": {
+      "MedianMs": 0.6477,
+      "SlowestRunMedianMs": 0.6583,
+      "P95Ms": 0.7253,
+      "MinMs": 0.6052,
+      "MaxMs": 0.7253,
+      "Samples": 20
+    },
+    "interactive/small/warm-edit/Retaining Wall Resolve": {
+      "MedianMs": 0.0006,
+      "SlowestRunMedianMs": 0.0007,
+      "P95Ms": 0.0009,
+      "MinMs": 0.0004,
+      "MaxMs": 0.0009,
+      "Samples": 20
+    },
+    "interactive/small/warm-edit/Retaining Wall Topology Insert": {
+      "MedianMs": 1.8925,
+      "SlowestRunMedianMs": 1.9149,
+      "P95Ms": 2.0211,
+      "MinMs": 1.81,
+      "MaxMs": 2.0211,
+      "Samples": 20
+    },
+    "interactive/small/warm-edit/Scatter": {
+      "MedianMs": 0.0005,
+      "SlowestRunMedianMs": 0.0006,
+      "P95Ms": 0.0007,
+      "MinMs": 0.0004,
+      "MaxMs": 0.0007,
+      "Samples": 20
+    },
+    "interactive/small/warm-edit/Triangulate": {
+      "MedianMs": 0.034,
+      "SlowestRunMedianMs": 0.038,
+      "P95Ms": 0.0448,
+      "MinMs": 0.027,
+      "MaxMs": 0.0448,
+      "Samples": 20
+    },
+    "interactive/small/warm-edit/Zones": {
+      "MedianMs": 0.0003,
+      "SlowestRunMedianMs": 0.0003,
+      "P95Ms": 0.0004,
+      "MinMs": 0.0002,
+      "MaxMs": 0.0004,
+      "Samples": 20
     },
     "interactive/small/warm-edit/wall": {
-      "MedianMs": 3.6309,
-      "P95Ms": 3.6786,
-      "MinMs": 3.5602,
-      "MaxMs": 3.6786,
-      "Samples": 5
+      "MedianMs": 2.8316,
+      "SlowestRunMedianMs": 2.8744,
+      "P95Ms": 3.0323,
+      "MinMs": 2.7179,
+      "MaxMs": 3.0323,
+      "Samples": 20
     }
   },
   "Details": {
@@ -1609,7 +1834,7 @@
     "analysis-heavy/cold/Markers": "0 marker outputs",
     "analysis-heavy/cold/Objects": "0 object placements",
     "analysis-heavy/cold/Scatter": "0 scatter outputs",
-    "analysis-heavy/cold/Triangulate": "modifier \u0027Triangulate\u0027, 122,500 verts, 243,602 faces",
+    "analysis-heavy/cold/Triangulate": "modifier 'Triangulate', 122,500 verts, 243,602 faces",
     "analysis-heavy/cold/Zones": "0 zone outputs",
     "analysis-heavy/cold/output mesh": "122500 verts, 243602 faces, bdbb471a65c072d6",
     "analysis-heavy/point-edit/Analysis": "6 enabled analyses and annotations",
@@ -1623,34 +1848,34 @@
     "analysis-heavy/point-edit/Markers": "0 marker outputs",
     "analysis-heavy/point-edit/Objects": "0 object placements",
     "analysis-heavy/point-edit/Scatter": "0 scatter outputs",
-    "analysis-heavy/point-edit/Triangulate": "modifier \u0027Triangulate\u0027, 122,500 verts, 243,602 faces",
+    "analysis-heavy/point-edit/Triangulate": "modifier 'Triangulate', 122,500 verts, 243,602 faces",
     "analysis-heavy/point-edit/Zones": "0 zone outputs",
     "analysis-heavy/point-edit/output mesh": "122500 verts, 243602 faces, a0ad4e5592c5a0d8",
     "geometry-heavy/cold/Analysis": "0 enabled analyses and annotations",
     "geometry-heavy/cold/Build pipeline": "47,395 verts, 93,794 faces; 0 zone outputs, 0 auxiliary outputs, 0 marker outputs, 0 object placements, 0 scatter outputs",
-    "geometry-heavy/cold/Grade Pad": "modifier \u0027Grade Pad\u0027, 56,685 verts, 112,372 faces",
+    "geometry-heavy/cold/Grade Pad": "modifier 'Grade Pad', 56,685 verts, 112,372 faces",
     "geometry-heavy/cold/Grade Pad Constraints": "3 constraints over 62,500 verts",
     "geometry-heavy/cold/Grade Pad Filter": "56,685 verts",
     "geometry-heavy/cold/Grade Pad Inputs": "62,500 verts, 1 pads, 0 locks",
     "geometry-heavy/cold/Grade Pad Locks": "0 locks",
     "geometry-heavy/cold/Grade Pad Output Mesh": "56,685 verts, 112,372 faces",
-    "geometry-heavy/cold/Grade Pad Resolve": "1 pads; constraints 0.03 s of it",
+    "geometry-heavy/cold/Grade Pad Resolve": "1 pads; constraints 0.02 s of it",
     "geometry-heavy/cold/Grade Pad Topology": "56,685 verts, 112,372 faces",
-    "geometry-heavy/cold/Grade Path": "modifier \u0027Grade Path\u0027, 52,836 verts, 104,672 faces",
-    "geometry-heavy/cold/Grade Path Constraints": "31 constraints over 56,685 verts",
-    "geometry-heavy/cold/Grade Path Core": "56,685 verts/112,372 faces -\u003E 52,836 verts/104,672 faces",
-    "geometry-heavy/cold/Grade Path Resolve": "1 paths; constraints 0.03 s of it",
+    "geometry-heavy/cold/Grade Path": "modifier 'Grade Path', 52,836 verts, 104,672 faces",
+    "geometry-heavy/cold/Grade Path Constraints": "31 constraints over 56,685 verts, made while grading",
+    "geometry-heavy/cold/Grade Path Core": "56,685 verts/112,372 faces -> 52,836 verts/104,672 faces",
+    "geometry-heavy/cold/Grade Path Resolve": "1 paths",
     "geometry-heavy/cold/Markers": "0 marker outputs",
     "geometry-heavy/cold/Objects": "0 object placements",
-    "geometry-heavy/cold/Remesh": "modifier \u0027Remesh\u0027, 47,395 verts, 93,794 faces",
+    "geometry-heavy/cold/Remesh": "modifier 'Remesh', 47,395 verts, 93,794 faces",
     "geometry-heavy/cold/Scatter": "0 scatter outputs",
-    "geometry-heavy/cold/Smooth": "modifier \u0027Smooth\u0027, 52,836 verts, 104,672 faces",
-    "geometry-heavy/cold/Triangulate": "modifier \u0027Triangulate\u0027, 62,500 verts, 124,002 faces",
+    "geometry-heavy/cold/Smooth": "modifier 'Smooth', 52,836 verts, 104,672 faces",
+    "geometry-heavy/cold/Triangulate": "modifier 'Triangulate', 62,500 verts, 124,002 faces",
     "geometry-heavy/cold/Zones": "0 zone outputs",
     "geometry-heavy/cold/output mesh": "47395 verts, 93794 faces, 1d463ff7ae110ffa",
     "geometry-heavy/pad-edit/Analysis": "0 enabled analyses and annotations",
     "geometry-heavy/pad-edit/Build pipeline": "44,928 verts, 88,860 faces; 0 zone outputs, 0 auxiliary outputs, 0 marker outputs, 0 object placements, 0 scatter outputs",
-    "geometry-heavy/pad-edit/Grade Pad": "modifier \u0027Grade Pad\u0027, 56,102 verts, 111,206 faces",
+    "geometry-heavy/pad-edit/Grade Pad": "modifier 'Grade Pad', 56,102 verts, 111,206 faces",
     "geometry-heavy/pad-edit/Grade Pad Constraints": "3 constraints over 62,500 verts",
     "geometry-heavy/pad-edit/Grade Pad Filter": "56,102 verts",
     "geometry-heavy/pad-edit/Grade Pad Inputs": "62,500 verts, 1 pads, 0 locks",
@@ -1658,145 +1883,146 @@
     "geometry-heavy/pad-edit/Grade Pad Output Mesh": "56,102 verts, 111,206 faces",
     "geometry-heavy/pad-edit/Grade Pad Resolve": "1 pads; constraints 0.02 s of it",
     "geometry-heavy/pad-edit/Grade Pad Topology": "56,102 verts, 111,206 faces",
-    "geometry-heavy/pad-edit/Grade Path": "modifier \u0027Grade Path\u0027, 52,253 verts, 103,506 faces",
-    "geometry-heavy/pad-edit/Grade Path Constraints": "31 constraints over 56,102 verts",
-    "geometry-heavy/pad-edit/Grade Path Core": "56,102 verts/111,206 faces -\u003E 52,253 verts/103,506 faces",
-    "geometry-heavy/pad-edit/Grade Path Resolve": "1 paths; constraints 0.01 s of it",
+    "geometry-heavy/pad-edit/Grade Path": "modifier 'Grade Path', 52,253 verts, 103,506 faces",
+    "geometry-heavy/pad-edit/Grade Path Constraints": "31 constraints over 56,102 verts, made while grading",
+    "geometry-heavy/pad-edit/Grade Path Core": "56,102 verts/111,206 faces -> 52,253 verts/103,506 faces",
+    "geometry-heavy/pad-edit/Grade Path Resolve": "1 paths",
     "geometry-heavy/pad-edit/Markers": "0 marker outputs",
     "geometry-heavy/pad-edit/Objects": "0 object placements",
-    "geometry-heavy/pad-edit/Remesh": "modifier \u0027Remesh\u0027, 44,928 verts, 88,860 faces",
+    "geometry-heavy/pad-edit/Remesh": "modifier 'Remesh', 44,928 verts, 88,860 faces",
     "geometry-heavy/pad-edit/Scatter": "0 scatter outputs",
-    "geometry-heavy/pad-edit/Smooth": "modifier \u0027Smooth\u0027, 52,253 verts, 103,506 faces",
-    "geometry-heavy/pad-edit/Triangulate": "modifier \u0027Triangulate\u0027, 62,500 verts, 124,002 faces; cache hit",
+    "geometry-heavy/pad-edit/Smooth": "modifier 'Smooth', 52,253 verts, 103,506 faces",
+    "geometry-heavy/pad-edit/Triangulate": "modifier 'Triangulate', 62,500 verts, 124,002 faces; cache hit",
     "geometry-heavy/pad-edit/Zones": "0 zone outputs",
     "geometry-heavy/pad-edit/output mesh": "44928 verts, 88860 faces, 57105f6b85f1e3c4",
     "interactive/large/cold/Analysis": "0 enabled analyses and annotations",
     "interactive/large/cold/Build pipeline": "25,986 verts, 51,334 faces; 0 zone outputs, 3 auxiliary outputs, 0 marker outputs, 0 object placements, 0 scatter outputs",
     "interactive/large/cold/Markers": "0 marker outputs",
     "interactive/large/cold/Objects": "0 object placements",
-    "interactive/large/cold/Retaining Wall": "modifier \u0027Retaining Wall\u0027, 25,986 verts, 51,334 faces",
+    "interactive/large/cold/Retaining Wall": "modifier 'Retaining Wall', 25,986 verts, 51,334 faces",
     "interactive/large/cold/Retaining Wall Constraint Curves": "2 raw rail constraints from 1 usable walls",
-    "interactive/large/cold/Retaining Wall Constraint Prep": "2 raw -\u003E 2 prepared constraints",
+    "interactive/large/cold/Retaining Wall Constraint Prep": "2 raw -> 2 prepared constraints",
     "interactive/large/cold/Retaining Wall Outputs": "1 Brep outputs from 1 usable walls",
     "interactive/large/cold/Retaining Wall Persist Constraints": "2 hard constraints",
-    "interactive/large/cold/Retaining Wall Plan": "1 accepted walls; preprocess 0.001 ms, pairing 0.017 ms, interactions 0.002 ms, wall geometry 0.623 ms",
+    "interactive/large/cold/Retaining Wall Plan": "1 accepted walls; preprocess 0.002 ms, pairing 0.019 ms, interactions 0.001 ms, wall geometry 0.653 ms",
     "interactive/large/cold/Retaining Wall Resolve": "2 curve inputs",
     "interactive/large/cold/Retaining Wall Topology Insert": "25,986 verts, 51,334 faces",
     "interactive/large/cold/Scatter": "0 scatter outputs",
-    "interactive/large/cold/Triangulate": "modifier \u0027Triangulate\u0027, 25,600 verts, 50,562 faces",
+    "interactive/large/cold/Triangulate": "modifier 'Triangulate', 25,600 verts, 50,562 faces",
     "interactive/large/cold/Zones": "0 zone outputs",
     "interactive/large/cold/output mesh": "25986 verts, 51334 faces, 15f200ecf0d74e18",
     "interactive/large/warm-edit/Analysis": "0 enabled analyses and annotations",
     "interactive/large/warm-edit/Build pipeline": "25,986 verts, 51,334 faces; 0 zone outputs, 3 auxiliary outputs, 0 marker outputs, 0 object placements, 0 scatter outputs",
     "interactive/large/warm-edit/Markers": "0 marker outputs",
     "interactive/large/warm-edit/Objects": "0 object placements",
-    "interactive/large/warm-edit/Retaining Wall": "modifier \u0027Retaining Wall\u0027, 25,986 verts, 51,334 faces",
+    "interactive/large/warm-edit/Retaining Wall": "modifier 'Retaining Wall', 25,986 verts, 51,334 faces",
     "interactive/large/warm-edit/Retaining Wall Constraint Curves": "2 raw rail constraints from 1 usable walls",
-    "interactive/large/warm-edit/Retaining Wall Constraint Prep": "2 raw -\u003E 2 prepared constraints",
+    "interactive/large/warm-edit/Retaining Wall Constraint Prep": "2 raw -> 2 prepared constraints",
     "interactive/large/warm-edit/Retaining Wall Outputs": "1 Brep outputs from 1 usable walls",
     "interactive/large/warm-edit/Retaining Wall Persist Constraints": "2 hard constraints",
-    "interactive/large/warm-edit/Retaining Wall Plan": "1 accepted walls; preprocess 0.001 ms, pairing 0.017 ms, interactions 0.002 ms, wall geometry 0.706 ms",
+    "interactive/large/warm-edit/Retaining Wall Plan": "1 accepted walls; preprocess 0.002 ms, pairing 0.016 ms, interactions 0.001 ms, wall geometry 0.744 ms",
     "interactive/large/warm-edit/Retaining Wall Resolve": "2 curve inputs",
     "interactive/large/warm-edit/Retaining Wall Topology Insert": "25,986 verts, 51,334 faces",
     "interactive/large/warm-edit/Scatter": "0 scatter outputs",
-    "interactive/large/warm-edit/Triangulate": "modifier \u0027Triangulate\u0027, 25,600 verts, 50,562 faces; cache hit",
+    "interactive/large/warm-edit/Triangulate": "modifier 'Triangulate', 25,600 verts, 50,562 faces; cache hit",
     "interactive/large/warm-edit/Zones": "0 zone outputs",
     "interactive/large/warm-edit/output mesh": "25986 verts, 51334 faces, 8a4d3c0040786ceb",
     "interactive/medium/cold/Analysis": "0 enabled analyses and annotations",
     "interactive/medium/cold/Build pipeline": "12,816 verts, 25,186 faces; 0 zone outputs, 3 auxiliary outputs, 0 marker outputs, 0 object placements, 0 scatter outputs",
     "interactive/medium/cold/Markers": "0 marker outputs",
     "interactive/medium/cold/Objects": "0 object placements",
-    "interactive/medium/cold/Retaining Wall": "modifier \u0027Retaining Wall\u0027, 12,816 verts, 25,186 faces",
+    "interactive/medium/cold/Retaining Wall": "modifier 'Retaining Wall', 12,816 verts, 25,186 faces",
     "interactive/medium/cold/Retaining Wall Constraint Curves": "2 raw rail constraints from 1 usable walls",
-    "interactive/medium/cold/Retaining Wall Constraint Prep": "2 raw -\u003E 2 prepared constraints",
+    "interactive/medium/cold/Retaining Wall Constraint Prep": "2 raw -> 2 prepared constraints",
     "interactive/medium/cold/Retaining Wall Outputs": "1 Brep outputs from 1 usable walls",
     "interactive/medium/cold/Retaining Wall Persist Constraints": "2 hard constraints",
-    "interactive/medium/cold/Retaining Wall Plan": "1 accepted walls; preprocess 0.002 ms, pairing 0.016 ms, interactions 0.002 ms, wall geometry 0.778 ms",
+    "interactive/medium/cold/Retaining Wall Plan": "1 accepted walls; preprocess 0.001 ms, pairing 0.02 ms, interactions 0.001 ms, wall geometry 0.796 ms",
     "interactive/medium/cold/Retaining Wall Resolve": "2 curve inputs",
     "interactive/medium/cold/Retaining Wall Topology Insert": "12,816 verts, 25,186 faces",
     "interactive/medium/cold/Scatter": "0 scatter outputs",
-    "interactive/medium/cold/Triangulate": "modifier \u0027Triangulate\u0027, 12,544 verts, 24,642 faces",
+    "interactive/medium/cold/Triangulate": "modifier 'Triangulate', 12,544 verts, 24,642 faces",
     "interactive/medium/cold/Zones": "0 zone outputs",
     "interactive/medium/cold/output mesh": "12816 verts, 25186 faces, be2f14149c4ac66f",
     "interactive/medium/warm-edit/Analysis": "0 enabled analyses and annotations",
     "interactive/medium/warm-edit/Build pipeline": "12,816 verts, 25,186 faces; 0 zone outputs, 3 auxiliary outputs, 0 marker outputs, 0 object placements, 0 scatter outputs",
     "interactive/medium/warm-edit/Markers": "0 marker outputs",
     "interactive/medium/warm-edit/Objects": "0 object placements",
-    "interactive/medium/warm-edit/Retaining Wall": "modifier \u0027Retaining Wall\u0027, 12,816 verts, 25,186 faces",
+    "interactive/medium/warm-edit/Retaining Wall": "modifier 'Retaining Wall', 12,816 verts, 25,186 faces",
     "interactive/medium/warm-edit/Retaining Wall Constraint Curves": "2 raw rail constraints from 1 usable walls",
-    "interactive/medium/warm-edit/Retaining Wall Constraint Prep": "2 raw -\u003E 2 prepared constraints",
+    "interactive/medium/warm-edit/Retaining Wall Constraint Prep": "2 raw -> 2 prepared constraints",
     "interactive/medium/warm-edit/Retaining Wall Outputs": "1 Brep outputs from 1 usable walls",
     "interactive/medium/warm-edit/Retaining Wall Persist Constraints": "2 hard constraints",
-    "interactive/medium/warm-edit/Retaining Wall Plan": "1 accepted walls; preprocess 0.001 ms, pairing 0.015 ms, interactions 0.002 ms, wall geometry 0.759 ms",
+    "interactive/medium/warm-edit/Retaining Wall Plan": "1 accepted walls; preprocess 0.002 ms, pairing 0.014 ms, interactions 0.001 ms, wall geometry 0.807 ms",
     "interactive/medium/warm-edit/Retaining Wall Resolve": "2 curve inputs",
     "interactive/medium/warm-edit/Retaining Wall Topology Insert": "12,816 verts, 25,186 faces",
     "interactive/medium/warm-edit/Scatter": "0 scatter outputs",
-    "interactive/medium/warm-edit/Triangulate": "modifier \u0027Triangulate\u0027, 12,544 verts, 24,642 faces; cache hit",
+    "interactive/medium/warm-edit/Triangulate": "modifier 'Triangulate', 12,544 verts, 24,642 faces; cache hit",
     "interactive/medium/warm-edit/Zones": "0 zone outputs",
     "interactive/medium/warm-edit/output mesh": "12816 verts, 25186 faces, ed4114d86b5baedc",
     "interactive/plan-target/cold/Analysis": "0 enabled analyses and annotations",
     "interactive/plan-target/cold/Build pipeline": "50,718 verts, 100,542 faces; 0 zone outputs, 3 auxiliary outputs, 0 marker outputs, 0 object placements, 0 scatter outputs",
     "interactive/plan-target/cold/Markers": "0 marker outputs",
     "interactive/plan-target/cold/Objects": "0 object placements",
-    "interactive/plan-target/cold/Retaining Wall": "modifier \u0027Retaining Wall\u0027, 50,718 verts, 100,542 faces",
+    "interactive/plan-target/cold/Retaining Wall": "modifier 'Retaining Wall', 50,718 verts, 100,542 faces",
     "interactive/plan-target/cold/Retaining Wall Constraint Curves": "2 raw rail constraints from 1 usable walls",
-    "interactive/plan-target/cold/Retaining Wall Constraint Prep": "2 raw -\u003E 2 prepared constraints",
+    "interactive/plan-target/cold/Retaining Wall Constraint Prep": "2 raw -> 2 prepared constraints",
     "interactive/plan-target/cold/Retaining Wall Outputs": "1 Brep outputs from 1 usable walls",
     "interactive/plan-target/cold/Retaining Wall Persist Constraints": "2 hard constraints",
-    "interactive/plan-target/cold/Retaining Wall Plan": "1 accepted walls; preprocess 0.001 ms, pairing 0.018 ms, interactions 0.002 ms, wall geometry 0.78 ms",
+    "interactive/plan-target/cold/Retaining Wall Plan": "1 accepted walls; preprocess 0.001 ms, pairing 0.026 ms, interactions 0.002 ms, wall geometry 0.791 ms",
     "interactive/plan-target/cold/Retaining Wall Resolve": "2 curve inputs",
     "interactive/plan-target/cold/Retaining Wall Topology Insert": "50,718 verts, 100,542 faces",
     "interactive/plan-target/cold/Scatter": "0 scatter outputs",
-    "interactive/plan-target/cold/Triangulate": "modifier \u0027Triangulate\u0027, 50,176 verts, 99,458 faces",
+    "interactive/plan-target/cold/Triangulate": "modifier 'Triangulate', 50,176 verts, 99,458 faces",
     "interactive/plan-target/cold/Zones": "0 zone outputs",
     "interactive/plan-target/cold/output mesh": "50718 verts, 100542 faces, 1fcdfeface8a88f7",
     "interactive/plan-target/warm-edit/Analysis": "0 enabled analyses and annotations",
     "interactive/plan-target/warm-edit/Build pipeline": "50,718 verts, 100,542 faces; 0 zone outputs, 3 auxiliary outputs, 0 marker outputs, 0 object placements, 0 scatter outputs",
     "interactive/plan-target/warm-edit/Markers": "0 marker outputs",
     "interactive/plan-target/warm-edit/Objects": "0 object placements",
-    "interactive/plan-target/warm-edit/Retaining Wall": "modifier \u0027Retaining Wall\u0027, 50,718 verts, 100,542 faces",
+    "interactive/plan-target/warm-edit/Retaining Wall": "modifier 'Retaining Wall', 50,718 verts, 100,542 faces",
     "interactive/plan-target/warm-edit/Retaining Wall Constraint Curves": "2 raw rail constraints from 1 usable walls",
-    "interactive/plan-target/warm-edit/Retaining Wall Constraint Prep": "2 raw -\u003E 2 prepared constraints",
+    "interactive/plan-target/warm-edit/Retaining Wall Constraint Prep": "2 raw -> 2 prepared constraints",
     "interactive/plan-target/warm-edit/Retaining Wall Outputs": "1 Brep outputs from 1 usable walls",
     "interactive/plan-target/warm-edit/Retaining Wall Persist Constraints": "2 hard constraints",
-    "interactive/plan-target/warm-edit/Retaining Wall Plan": "1 accepted walls; preprocess 0.002 ms, pairing 0.018 ms, interactions 0.002 ms, wall geometry 0.788 ms",
+    "interactive/plan-target/warm-edit/Retaining Wall Plan": "1 accepted walls; preprocess 0.002 ms, pairing 0.017 ms, interactions 0.002 ms, wall geometry 0.879 ms",
     "interactive/plan-target/warm-edit/Retaining Wall Resolve": "2 curve inputs",
     "interactive/plan-target/warm-edit/Retaining Wall Topology Insert": "50,718 verts, 100,542 faces",
     "interactive/plan-target/warm-edit/Scatter": "0 scatter outputs",
-    "interactive/plan-target/warm-edit/Triangulate": "modifier \u0027Triangulate\u0027, 50,176 verts, 99,458 faces; cache hit",
+    "interactive/plan-target/warm-edit/Triangulate": "modifier 'Triangulate', 50,176 verts, 99,458 faces; cache hit",
     "interactive/plan-target/warm-edit/Zones": "0 zone outputs",
     "interactive/plan-target/warm-edit/output mesh": "50718 verts, 100542 faces, 8e748d6a9e06d808",
     "interactive/small/cold/Analysis": "0 enabled analyses and annotations",
     "interactive/small/cold/Build pipeline": "1,386 verts, 2,630 faces; 0 zone outputs, 3 auxiliary outputs, 0 marker outputs, 0 object placements, 0 scatter outputs",
     "interactive/small/cold/Markers": "0 marker outputs",
     "interactive/small/cold/Objects": "0 object placements",
-    "interactive/small/cold/Retaining Wall": "modifier \u0027Retaining Wall\u0027, 1,386 verts, 2,630 faces",
+    "interactive/small/cold/Retaining Wall": "modifier 'Retaining Wall', 1,386 verts, 2,630 faces",
     "interactive/small/cold/Retaining Wall Constraint Curves": "2 raw rail constraints from 1 usable walls",
-    "interactive/small/cold/Retaining Wall Constraint Prep": "2 raw -\u003E 2 prepared constraints",
+    "interactive/small/cold/Retaining Wall Constraint Prep": "2 raw -> 2 prepared constraints",
     "interactive/small/cold/Retaining Wall Outputs": "1 Brep outputs from 1 usable walls",
     "interactive/small/cold/Retaining Wall Persist Constraints": "2 hard constraints",
-    "interactive/small/cold/Retaining Wall Plan": "1 accepted walls; preprocess 0.001 ms, pairing 0.014 ms, interactions 0.002 ms, wall geometry 0.643 ms",
+    "interactive/small/cold/Retaining Wall Plan": "1 accepted walls; preprocess 0.001 ms, pairing 0.013 ms, interactions 0.001 ms, wall geometry 0.641 ms",
     "interactive/small/cold/Retaining Wall Resolve": "2 curve inputs",
     "interactive/small/cold/Retaining Wall Topology Insert": "1,386 verts, 2,630 faces",
     "interactive/small/cold/Scatter": "0 scatter outputs",
-    "interactive/small/cold/Triangulate": "modifier \u0027Triangulate\u0027, 1,296 verts, 2,450 faces",
+    "interactive/small/cold/Triangulate": "modifier 'Triangulate', 1,296 verts, 2,450 faces",
     "interactive/small/cold/Zones": "0 zone outputs",
     "interactive/small/cold/output mesh": "1386 verts, 2630 faces, 06edcc3bdd54e78b",
     "interactive/small/warm-edit/Analysis": "0 enabled analyses and annotations",
     "interactive/small/warm-edit/Build pipeline": "1,386 verts, 2,630 faces; 0 zone outputs, 3 auxiliary outputs, 0 marker outputs, 0 object placements, 0 scatter outputs",
     "interactive/small/warm-edit/Markers": "0 marker outputs",
     "interactive/small/warm-edit/Objects": "0 object placements",
-    "interactive/small/warm-edit/Retaining Wall": "modifier \u0027Retaining Wall\u0027, 1,386 verts, 2,630 faces",
+    "interactive/small/warm-edit/Retaining Wall": "modifier 'Retaining Wall', 1,386 verts, 2,630 faces",
     "interactive/small/warm-edit/Retaining Wall Constraint Curves": "2 raw rail constraints from 1 usable walls",
-    "interactive/small/warm-edit/Retaining Wall Constraint Prep": "2 raw -\u003E 2 prepared constraints",
+    "interactive/small/warm-edit/Retaining Wall Constraint Prep": "2 raw -> 2 prepared constraints",
     "interactive/small/warm-edit/Retaining Wall Outputs": "1 Brep outputs from 1 usable walls",
     "interactive/small/warm-edit/Retaining Wall Persist Constraints": "2 hard constraints",
-    "interactive/small/warm-edit/Retaining Wall Plan": "1 accepted walls; preprocess 0.001 ms, pairing 0.006 ms, interactions 0.001 ms, wall geometry 0.698 ms",
+    "interactive/small/warm-edit/Retaining Wall Plan": "1 accepted walls; preprocess 0.001 ms, pairing 0.008 ms, interactions 0.001 ms, wall geometry 0.66 ms",
     "interactive/small/warm-edit/Retaining Wall Resolve": "2 curve inputs",
     "interactive/small/warm-edit/Retaining Wall Topology Insert": "1,386 verts, 2,630 faces",
     "interactive/small/warm-edit/Scatter": "0 scatter outputs",
-    "interactive/small/warm-edit/Triangulate": "modifier \u0027Triangulate\u0027, 1,296 verts, 2,450 faces; cache hit",
+    "interactive/small/warm-edit/Triangulate": "modifier 'Triangulate', 1,296 verts, 2,450 faces; cache hit",
     "interactive/small/warm-edit/Zones": "0 zone outputs",
     "interactive/small/warm-edit/output mesh": "1386 verts, 2630 faces, fd9cf69d1be347b0"
-  }
+  },
+  "RunsCombined": 4
 }

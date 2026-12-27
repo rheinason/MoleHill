@@ -93,7 +93,8 @@ process (see "Known broken" below). So this lane runs them **inside** a disposab
    fresh fixture and cache with a GC between samples. Every `TerrainBuildTiming` row becomes a metric
    `{scenario}/{phase}/{stage}`, alongside the measured `wall`, and gets a median and a p95.
 6. The result is compared with `tests/perf-baselines/hosted-perf.json`. A metric **regresses** when its
-   median is both more than `-Margin` (20%) slower and more than `-FloorMs` (25 ms) slower. The relative
+   median is both more than `-Margin` (20%) slower and more than `-FloorMs` (25 ms) slower than the slowest
+   run in the baseline. The relative
    test alone fails on 2 ms stages; the absolute test alone misses a 20% loss in a 100 ms stage. Any
    regression fails the lane, as does evidence that cannot support a verdict (zero samples, no metrics,
    an unoptimized Core), a baseline metric missing from a scenario that ran (override: `-AllowMissingMetrics`)
@@ -113,8 +114,17 @@ section across them 0.14 s, and **Layer Solids** (48 solids) another 1.4 s.
 ```powershell
 ./validate.ps1 hosted-perf                               # compare against the baseline
 ./validate.ps1 hosted-perf -Scenario analysis-heavy      # one scenario; the others are not reported missing
-./validate.ps1 hosted-perf -UpdateBaseline               # record this run as the baseline
+./validate.ps1 hosted-perf -UpdateBaseline               # record a baseline from four fresh runs
 ```
+
+**A baseline is several runs, never one.** Whole builds repeat within a few percent, but some cold stages
+settle on a fast or a slow value for a whole run, depending on where a garbage collection lands. On
+2026-12-27 four runs of the same build, each in a fresh Rhino locked to the performance cores, read Triangulate
+(geometry-heavy) at 71, 117, 76 and 113 ms and Grade Path Constraints at 47, 24, 62 and 26 ms. Each run failed at least one of the others as a
+baseline, which is why re-baselining never seemed to hold. `tools/combine-hosted-perf.py` records the median of
+the runs and the slowest run's median per stage, names the unsteady stages, and refuses runs that differ in code
+or meshes, were not held to the performance cores, or whose whole builds disagree. An agent whose shell cannot
+spawn Rhino passes its own runs: `-UpdateBaseline -HostedResult r1.json,r2.json,r3.json,r4.json`.
 
 **A baseline belongs to one machine.** Comparing across machines fails as "not comparable" and does
 not count as a pass. Re-baseline, and commit the baseline with the change it measures, when a speed-up
@@ -156,7 +166,9 @@ its threads move to the efficiency cores. On 2026-10-07 an idle i7-13700K failed
 one 1.8–2.2× slower, including stages no change had touched. Opting the same slot out of throttling
 brought that down to 4. The lane now opts out per process before it measures, and every result records
 `PowerThrottlingDisabled`. A result or baseline where that is `false` (including any recorded before the
-field existed) may have been measured on the efficiency cores. The park-stress and wall probes opt out too.
+field existed) may have been measured on the efficiency cores. `HostedCorePinning` also locks the process to the
+performance cores, which Windows cannot override; checked from outside every 5 s during the 2026-12-27 runs, the
+lock (`0xFFFF`) held throughout. The park-stress and wall probes opt out too.
 
 This lane measures **worker time only**. Debounce, the marshal back to the UI thread, display
 publication and redraw happen outside `TerrainBuildService` and need `mhLatencyTrace`

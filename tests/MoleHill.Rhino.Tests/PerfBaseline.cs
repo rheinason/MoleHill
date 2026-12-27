@@ -26,6 +26,13 @@ public sealed class PerfEnvironment
 public sealed class PerfMetricStats
 {
     public double MedianMs { get; set; }
+
+    /// <summary>
+    /// Baselines only: the slowest median among the runs combined into it. Some cold stages settle on a fast or a
+    /// slow value for a whole run, depending on where a collection lands, so this is the slowest a run of unchanged
+    /// code has read. Null in a single run and in baselines recorded from one.
+    /// </summary>
+    public double? SlowestRunMedianMs { get; set; }
     public double P95Ms { get; set; }
     public double MinMs { get; set; }
     public double MaxMs { get; set; }
@@ -54,7 +61,7 @@ public sealed class PerfMetricStats
 
 /// <summary>
 /// The result of one hosted-performance run, and — the same shape — a committed baseline. Keeping them one
-/// type means re-baselining is copying a result, so a baseline can never carry numbers a run did not produce.
+/// type lets <c>tools/combine-hosted-perf.py</c> build a baseline from several runs and nothing else.
 /// </summary>
 public sealed class PerfRunResult
 {
@@ -63,6 +70,9 @@ public sealed class PerfRunResult
     public List<string> Scenarios { get; set; } = new();
     public int SamplesPerScenario { get; set; }
     public int WarmupsDiscarded { get; set; }
+
+    /// <summary>Baselines only: how many runs, each in a fresh Rhino, were combined.</summary>
+    public int? RunsCombined { get; set; }
     public SortedDictionary<string, PerfMetricStats> Metrics { get; set; } = new(StringComparer.Ordinal);
 
     /// <summary>Stage detail lines from each scenario's last sample. Informational, never compared.</summary>
@@ -121,7 +131,9 @@ public sealed class PerfComparison
     /// <summary>
     /// A metric regresses only when its median is both <paramref name="margin"/> slower relatively and
     /// <paramref name="floorMs"/> slower absolutely. The relative test alone would fail on a 2 ms stage that
-    /// became 3 ms; the absolute test alone would ignore a 20% regression in a 100 ms stage.
+    /// became 3 ms; the absolute test alone would ignore a 20% regression in a 100 ms stage. Slower means than the
+    /// slowest run in the baseline, where it records one: an unsteady stage is not slower for landing where
+    /// unchanged code already landed.
     ///
     /// Only scenarios the current run executed are compared, so running one scenario does not report the
     /// others as missing.
@@ -160,7 +172,8 @@ public sealed class PerfComparison
 
             double delta = now.MedianMs - then.MedianMs;
             PerfVerdict verdict = PerfVerdict.Within;
-            if (delta > floorMs && now.MedianMs > then.MedianMs * (1.0 + margin))
+            double slowest = Math.Max(then.MedianMs, then.SlowestRunMedianMs ?? 0.0);
+            if (now.MedianMs - slowest > floorMs && now.MedianMs > slowest * (1.0 + margin))
                 verdict = PerfVerdict.Regressed;
             else if (-delta > floorMs && now.MedianMs < then.MedianMs * (1.0 - margin))
                 verdict = PerfVerdict.Improved;
