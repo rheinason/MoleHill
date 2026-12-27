@@ -4944,8 +4944,6 @@
       
         
       
-        
-      
     
     
     
@@ -5034,34 +5032,6 @@
     
   
     mhEditLayerTemplates
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../commands/mhresetlayerstyles/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    mhResetLayerStyles
   
 
     
@@ -6695,13 +6665,12 @@ document keeps its own copy of the template it uses, so it looks the same on ano
 Create, rename or delete templates, add layers, set colours and print widths, choose what each layer
 receives, and import or export a template. Saving rebuilds the selected terrain.</dd>
 <dt><a href="../../commands/mhapplylayertemplate/"><code>mhApplyLayerTemplate</code></a></dt>
-<dd>Creates the template's layers for every terrain. It is create-only: layers that exist are left alone,
-so your edits in Rhino's Layers panel stick. (Also <strong>Apply</strong>.)</dd>
-<dt><a href="../../commands/mhresetlayerstyles/"><code>mhResetLayerStyles</code></a></dt>
-<dd>Re-applies the template's colours and print widths to layers that already exist, discarding changes
-made in the Layers panel. It asks first.</dd>
+<dd>Creates the template's layers for every terrain. Layers that exist get the template's colours, print
+widths and linetypes back, replacing changes made in Rhino's Layers panel; <strong>Undo</strong> restores them.
+(<strong>Apply</strong> in Terrain Settings does this for the selected terrain.)</dd>
 </dl>
-<p>A template seeds a layer's appearance when the layer is created; after that the layer is yours.</p>
+<p>A template sets a layer's appearance when the layer is created. After that the layer is yours: rebuilding
+and baking leave your changes alone, until you apply the template again.</p>
 <h2 id="annotation-style">Annotation style<a class="headerlink" href="#annotation-style" title="Permanent link">¶</a></h2>
 <p>Text size and alignment come from a Rhino <strong>annotation style</strong>, not from MoleHill. The <strong>Text Style</strong> row
 on the <a href="../../interface/tabs/">Annotation tab</a> names the style in use; change its text height or font in

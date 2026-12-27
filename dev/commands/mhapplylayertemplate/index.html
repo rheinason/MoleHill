@@ -4854,8 +4854,6 @@
       
         
       
-        
-      
     
     
     
@@ -5038,34 +5036,6 @@
     
   
     mhEditLayerTemplates
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../mhresetlayerstyles/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    mhResetLayerStyles
   
 
     
@@ -6638,7 +6608,7 @@
 
 
 <h1 id="mhapplylayertemplate">mhApplyLayerTemplate<a class="headerlink" href="#mhapplylayertemplate" title="Permanent link">¶</a></h1>
-<p>Creates the layers of a layer template for every terrain in the document, without touching layers that already exist.</p>
+<p>Creates the layers of a layer template for every terrain in the document, and restores the template's look on layers that already exist.</p>
 <div class="admonition reference">
 <p class="admonition-title">Reference</p>
 <dl>
@@ -6653,18 +6623,19 @@
 <h2 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">¶</a></h2>
 <ol>
 <li>Type <code>mhApplyLayerTemplate</code>.</li>
-<li>If there is more than one template, the prompt reads <strong>Choose layer template</strong> with one option per template (its name with spaces removed). With one template it is used straight away.</li>
+<li>If there is more than one template, the prompt reads <strong>Choose layer template</strong> with one option per template (its name with spaces removed). With one template it is used straight away. The document's own copy of a template is used rather than the one saved on your machine.</li>
 </ol>
 <h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">¶</a></h2>
-<p>For each terrain the template's layers are created under that terrain's root. The command line reports <code>Applied layer template '&lt;name&gt;' to N terrain(s) (C created, E already present).</code> Layers that already exist keep their colours and print widths, so your edits in the Layers panel are never discarded. A template whose paths use the terrain name needs at least one terrain; with none, the command says to create one first.</p>
+<p>For each terrain the template's layers are created under that terrain's root. Layers that already exist get the template's colour, print colour, print width and linetype back, replacing edits made in the Layers panel. That includes the sub-layers under <code>Zones::Formation</code> and <code>Zones::Outlines</code>. The sub-layers of zone meshes, hatches and layer solids keep the colour that identifies the zone.</p>
+<p>The command line reports <code>Applied layer template '&lt;name&gt;' (C layer(s) created, R restyled).</code> One <strong>Undo</strong> takes it all back. A template whose paths use the terrain name needs at least one terrain; with none, the command says to create one first.</p>
 <h2 id="tips-and-limitations">Tips and limitations<a class="headerlink" href="#tips-and-limitations" title="Permanent link">¶</a></h2>
 <ul>
-<li>To re-apply the template's colours and print widths onto existing layers, use <a href="../mhresetlayerstyles/">mhResetLayerStyles</a>.</li>
+<li>Rebuilding and baking never restyle a layer from the template, so your edits in the Layers panel stay until you apply it.</li>
+<li><strong>Apply</strong> beside <strong>Output Layers</strong> in <a href="../../interface/settings/">Terrain Settings</a> does the same for the selected terrain only.</li>
 </ul>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">¶</a></h2>
 <ul>
 <li><a href="../mheditlayertemplates/">mhEditLayerTemplates</a></li>
-<li><a href="../mhresetlayerstyles/">mhResetLayerStyles</a></li>
 </ul>
 
 

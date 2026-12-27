@@ -4944,8 +4944,6 @@
       
         
       
-        
-      
     
     
     
@@ -5034,34 +5032,6 @@
     
   
     mhEditLayerTemplates
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../commands/mhresetlayerstyles/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    mhResetLayerStyles
   
 
     
@@ -6708,6 +6678,11 @@ default.</dd>
 <dt><strong>Warn Before Slow Builds</strong></dt>
 <dd>On by default. Before a preview or exact rebuild, warns you when recent timings or the size of the mesh
 suggest the build may take a long time, so you can cancel instead of waiting.</dd>
+<dt><strong>Update While Dragging</strong></dt>
+<dd>On by default. The terrain follows while you drag geometry it is made from, or move its control points,
+use the gumball, or run Move, Copy, Rotate, Scale or Shear. The exact terrain is built when you let go.
+Turn it off to rebuild only then, for example on a very large terrain. It has no effect while
+<a href="../toolbar/"><strong>Live</strong></a> is off.</dd>
 <dt><strong>Preview Line Weight</strong></dt>
 <dd>A slider from 0.3x to 4x, default 1.0x. Multiplies the on-screen thickness of every line the terrain
 previews (contours, waterflow, sections, annotation) so a busy plan stays readable on a dense display.
@@ -6755,9 +6730,9 @@ the same wherever it is opened.</p>
 <dd>Opens the Layer Templates editor (the same as <a href="../../commands/mheditlayertemplates/"><code>mhEditLayerTemplates</code></a>).
 Saving rebuilds the selected terrain so its output follows the new routing.</dd>
 <dt><strong>Apply</strong></dt>
-<dd>Creates this template's layers in the document (the same as
-<a href="../../commands/mhapplylayertemplate/"><code>mhApplyLayerTemplate</code></a>). Existing layers are left as they are;
-to restore their colours and print widths use <a href="../../commands/mhresetlayerstyles/"><code>mhResetLayerStyles</code></a>.</dd>
+<dd>Creates this template's layers for the selected terrain and restores its colours, print widths and
+linetypes on existing ones, replacing changes made in Rhino's Layers panel. <strong>Undo</strong> takes it back.
+<a href="../../commands/mhapplylayertemplate/"><code>mhApplyLayerTemplate</code></a> does the same for every terrain.</dd>
 </dl>
 </dd>
 </dl>

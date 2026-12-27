@@ -4826,8 +4826,6 @@
       
         
       
-        
-      
     
     
     
@@ -4916,34 +4914,6 @@
     
   
     mhEditLayerTemplates
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../commands/mhresetlayerstyles/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    mhResetLayerStyles
   
 
     
@@ -6638,13 +6608,13 @@
 <p>Every generated object has a destination, called a <strong>role</strong>, and the <strong>layer template</strong> binds each role to a real layer. Generated output never lands on Rhino's current layer.</p>
 <ul>
 <li>Each terrain has its own layer root, named <code>MoleHill</code> plus the terrain's name, in the shipped template. Inputs sit under <code>Input</code>, everything MoleHill generates under <code>Output</code>, and drawing output under <code>Annotation</code>.</li>
-<li>To see or change where things go, open <strong>Settings ‣ Output Layers</strong> in the panel and press <strong>Edit</strong>. The row also has <strong>Apply</strong>, which creates the template's layers in the document and leaves existing layers as they are.</li>
+<li>To see or change where things go, open <strong>Settings ‣ Output Layers</strong> in the panel and press <strong>Edit</strong>. The row also has <strong>Apply</strong>, which creates the template's missing layers and restores its look on existing ones.</li>
 <li>An existing install keeps its old layout until you <strong>Reset To Defaults</strong> in the template editor. Layers made by older versions (<code>MoleHill::…</code>) may linger. Delete them by hand once they are empty.</li>
 <li>Do not rename, copy or delete a terrain's layers by hand. Rename and duplicate the terrain in the panel, and its layers follow. Deleting a terrain removes only the layers that are empty.</li>
 <li>Colour, print width and linetype also come from the template, so a layer looking different from the viewport preview points at the template, not at the object.</li>
 <li>Survey import is separate: it writes to a layer tree named after the file, outside every terrain's layers.</li>
 </ul>
-<p>Commands that help: <code>mhEditLayerTemplates</code>, <code>mhApplyLayerTemplate</code>, <code>mhResetLayerStyles</code>. See <a href="../../commands/">Commands</a> and <a href="../../concepts/">Layers</a>.</p>
+<p>Commands that help: <code>mhEditLayerTemplates</code>, <code>mhApplyLayerTemplate</code>. See <a href="../../commands/">Commands</a> and <a href="../../concepts/">Layers</a>.</p>
 <h2 id="text-is-the-wrong-size-after-baking">Text is the wrong size after baking<a class="headerlink" href="#text-is-the-wrong-size-after-baking" title="Permanent link">¶</a></h2>
 <p>Generated text takes its <strong>size and alignment from the annotation (dimension) style</strong>. When you bake, MoleHill stamps the terrain's dimension style on every text object, and the style owns the text height.</p>
 <ul>

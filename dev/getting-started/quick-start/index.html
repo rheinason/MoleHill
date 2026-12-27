@@ -5217,8 +5217,6 @@
       
         
       
-        
-      
     
     
     
@@ -5307,34 +5305,6 @@
     
   
     mhEditLayerTemplates
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../commands/mhresetlayerstyles/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    mhResetLayerStyles
   
 
     
@@ -7364,6 +7334,14 @@ until you press <strong>Rebuild</strong> (<em>Force rebuild terrain now</em>). <
 clears the queued ones; you will rarely need it.</p>
 <p>Try it. Untick <strong>Live</strong>, move one point up 5 m, and notice the terrain stays put. Press <strong>Rebuild</strong> and it
 updates. Undo the move, tick <strong>Live</strong> again, and the terrain returns to where it was.</p>
+<p>The terrain also follows <strong>while you drag</strong>. Drag a point, a pad outline or a wall curve, move its control
+points, use the gumball, or run <strong>Move</strong>, <strong>Rotate</strong> or <strong>Scale</strong>: the ground, slope or elevation colours,
+cut/fill colours and contours move with it. Labels and analysis results catch up when you let go,
+when the exact terrain is built. Press <span class="keys"><kbd class="key-escape">Esc</kbd></span> during the drag to leave everything as it was. On a heavily
+remeshed terrain the picture during the drag is approximate, mostly along sharp edges. To rebuild only on
+release, untick <strong>Update While Dragging</strong> in the Terrain Settings card.</p>
+<p><strong>Copy</strong> works the same way when the source is assigned by layer: the copy lands on that layer, so the ground
+shows the original and the copy together. A source assigned with <strong>Objects</strong> ignores copies.</p>
 <h3 id="breaklines-matter">Breaklines matter<a class="headerlink" href="#breaklines-matter" title="Permanent link">¶</a></h3>
 <p>Expand <strong>Breaklines</strong> and note the polyline is assigned. Turn on <strong>Show Wires</strong> in the Terrain Settings
 card and find the ridge: the mesh has edges exactly along it. On the <strong>Breaklines</strong> row click <strong>Objects</strong>,

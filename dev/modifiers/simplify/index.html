@@ -4944,8 +4944,6 @@
       
         
       
-        
-      
     
     
     
@@ -5034,34 +5032,6 @@
     
   
     mhEditLayerTemplates
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../commands/mhresetlayerstyles/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    mhResetLayerStyles
   
 
     
@@ -6662,7 +6632,7 @@
 <li>Choose a <strong>Mode</strong>. <strong>Deviation</strong> is the safe default: you state how far the result may differ in height from the incoming mesh.</li>
 <li>Set the value and rebuild.</li>
 </ol>
-<p>The mesh border and grading and wall breaklines are kept. The mesh shown should look the same, with fewer triangles on flat ground.</p>
+<p>The mesh border and grading and wall breaklines are kept in place; points along their straight stretches are removed. The mesh shown should look the same, with fewer triangles on flat ground.</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../images/modifiers/simplify-before-after.webp" data-desc-position="bottom"><img alt="A 65,000-face terrain mesh as a regular grid, then the same terrain simplified within 0.05 m: large triangles on flat ground and dense triangles where it curves." class="screenshot" src="../../images/modifiers/simplify-before-after.webp"></a></p>
 <h2 id="properties">Properties<a class="headerlink" href="#properties" title="Permanent link">¶</a></h2>
 <dl>
@@ -6678,7 +6648,7 @@
 <dt>Max Deviation</dt>
 <dd><em>(Deviation mode.)</em> Largest permitted vertical difference from the terrain immediately before this modifier. Model units; default 0.05 m (in your model units); cannot be negative. The complete triangle overlay is verified. If no smaller mesh can meet the bound, the incoming mesh is kept.</dd>
 <dt>Target Vertices</dt>
-<dd><em>(Vertices mode.)</em> Maximum output vertex count, including border, breakline and triangulator-inserted vertices. Default 50,000; minimum 3. If mandatory geometry alone exceeds the cap, the incoming mesh is kept with a diagnostic.</dd>
+<dd><em>(Vertices mode.)</em> Maximum output vertex count, including the vertices that borders and breaklines need. Default 50,000; minimum 3. If mandatory geometry alone exceeds the cap, the incoming mesh is kept with a diagnostic.</dd>
 <dt>Retain</dt>
 <dd><em>(Keep % mode.)</em> Percentage of the incoming mesh's vertices to keep, 0 to 100, default 50. The cap is the incoming vertex count times the percentage, rounded down. 100% keeps the input unchanged; a cap below the mandatory geometry fails cleanly.</dd>
 </dl>
@@ -6686,6 +6656,7 @@
 <p>The collapsed summary shows the active limit: <code>Max Deviation 0.05</code>, <code>At most 50,000 vertices</code> or <code>Retain 50%</code>. The card has no result rows of its own. The achieved error, or the reason the incoming mesh was kept (each message starts with the card's name), appears in the <strong>Status</strong> strip under Terrain Settings with the rest of the build's messages.</p>
 <h2 id="tips-and-limitations">Tips and limitations<a class="headerlink" href="#tips-and-limitations" title="Permanent link">¶</a></h2>
 <ul>
+<li>If a card such as Smooth has moved or cut a breakline before Simplify, only the parts of it still on the terrain are kept as edges. <strong>Status</strong> says how many breaklines this affects.</li>
 <li>Later modifiers may change the surface, so the deviation holds against the terrain <em>immediately before</em> Simplify, not the final one.</li>
 <li>Earthworks can report a small volume difference, because Simplify does not conserve volume.</li>
 <li>Place Simplify above the grading cards you want to lighten: their breaklines and graded edges are kept, but Simplify does not remember grading cards that sit above it.</li>

@@ -4831,8 +4831,6 @@
       
         
       
-        
-      
     
     
     
@@ -4921,34 +4919,6 @@
     
   
     mhEditLayerTemplates
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../commands/mhresetlayerstyles/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    mhResetLayerStyles
   
 
     
@@ -6541,6 +6511,67 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#material-and-build-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Material and Build-up
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#outline-and-hatch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outline and Hatch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Output
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-ups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Build-ups
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build-ups">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#build-ups-in-rhino-sections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Build-ups in Rhino sections
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -6605,25 +6636,26 @@
 
 
 <h1 id="zones">Zones<a class="headerlink" href="#zones" title="Permanent link">¶</a></h1>
-<p>The <strong>Zones</strong> tab splits the terrain into named areas, each with its own layer and colour, without changing the shape of the ground.</p>
+<p>The <strong>Zones</strong> tab splits the terrain into named areas, each with its own layer, colour and material, without changing the shape of the ground. A zone can also draw its outline and a plan hatch.</p>
 <p>A zone is a region of the terrain defined by closed curves, hatches or horizontal planar surfaces.
 When the terrain builds, MoleHill cuts the terrain mesh along each zone's outline and produces a
 separate mesh for each zone. Use zones for paving, lawn, planting beds, car parks and similar areas:
 anything you want to colour, assign to a layer, measure or plant into separately.</p>
 <p>Zones are drawing and measurement, not modelling. They do not move any ground. To change the ground
 under an area, use a <a href="../modifiers/">modifier</a> such as <a href="../modifiers/grade-pad/">Grade Pad</a>.</p>
-<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../images/zones/tab-overview.webp" data-desc-position="bottom"><img alt="The Zones tab with three zone cards, Paving, Lawn and Beds, beside the split zone meshes in the viewport." class="screenshot" src="../images/zones/tab-overview.webp"></a></p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../images/zones/tab-overview.webp" data-desc-position="bottom"><img alt="The Zones tab with four zone cards, Planting, Path, Road and Lawn, beside the zone meshes in the viewport." class="screenshot" src="../images/zones/tab-overview.webp"></a></p>
 <h2 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">¶</a></h2>
 <ol>
 <li>Draw closed curves for each area, ideally one layer per surface type (for example <code>Zones::Paved</code>).</li>
 <li>On the <strong>Zones</strong> tab click <strong>Add Zone</strong>.</li>
-<li><strong>Add Zone</strong> adds a blank zone to fill in.</li>
+<li><strong>Blank Zone</strong> adds an empty zone to fill in.</li>
 <li><strong>From Layers...</strong> opens a list of layers to choose from. One zone is created per chosen layer,
      named after the layer.</li>
 <li><strong>From Selected Layers</strong> makes one zone for each layer selected in Rhino's Layers panel.
      Layers already used by a zone are skipped.</li>
 <li>In the card, use <strong>Zone Area</strong> to assign the curves, hatches and layers that define the zone.</li>
 <li>Rebuild if Live update is off. The zone meshes appear under the terrain's <code>Zones</code> output layer.</li>
+<li>Optionally pick a <strong>Material</strong>, and tick <strong>Outline</strong> or the <strong>Hatch</strong> heading for a plan drawing.</li>
 </ol>
 <h2 id="the-toolbar">The toolbar<a class="headerlink" href="#the-toolbar" title="Permanent link">¶</a></h2>
 <p><strong>ZONE OUTPUT</strong> is the tab's heading. It carries:</p>
@@ -6633,7 +6665,18 @@ under an area, use a <a href="../modifiers/">modifier</a> such as <a href="../mo
 layers selected in Rhino's Layers panel."</dd>
 <dt>View</dt>
 <dd><strong>Terrain</strong> shows the whole terrain mesh and hides the split zones. <strong>Zones</strong> shows the split zones and
-hides the whole terrain mesh. This is a display switch only; it does not rebuild.</dd>
+hides the whole terrain mesh. This is a display switch only; it does not rebuild. It hides the zone
+meshes only: outlines and hatches stay visible either way, so a plan drawing can sit on the whole
+terrain.</dd>
+<dt>Hatches</dt>
+<dd>On (default), zones with <strong>Hatch</strong> ticked get their hatch. Off, no zone hatch is built at all, not
+only hidden, so rebuilds skip the work: a fine pattern over a large zone can be slow. Tooltip: "Build
+the hatches zones ask for. Off, no zone hatch is built at all, not only hidden: a fine pattern over a
+large zone can slow every rebuild. Turn it on again for plan drawings." Turning it on rebuilds the
+zones.</dd>
+<dt>Layer Solids</dt>
+<dd>Off by default. On, every build-up layer is also built as a closed solid, so Rhino's clipping planes and
+<code>ClippingDrawings</code> can show the layers. See <a href="#build-ups-in-rhino-sections">Build-ups in Rhino sections</a>.</dd>
 </dl>
 <h3 id="the-eye-toggle">The eye toggle<a class="headerlink" href="#the-eye-toggle" title="Permanent link">¶</a></h3>
 <p>The icon on the <strong>Zones</strong> tab itself does the same as the <strong>View</strong> choice: it toggles between the
@@ -6654,19 +6697,25 @@ to show zone meshes."</p>
 for example "2 objects · 1 layer · Elevation priority".</p>
 <p>Zone cards have no frame or colour strip beyond the swatch, like modifier cards.</p>
 <h3 id="colour-and-layers">Colour and layers<a class="headerlink" href="#colour-and-layers" title="Permanent link">¶</a></h3>
-<p>A zone mesh is coloured by the layer its source curves are on. Click the swatch to override this:</p>
+<p>A zone mesh is coloured by its layer: the <strong>Layer</strong> picked under <strong>Output</strong>, or else the layer its
+source curves are on. Click the swatch to override this:</p>
 <dl>
 <dt>Choose Color...</dt>
 <dd>Pick an explicit colour for this zone. The swatch shows it.</dd>
-<dt>Use Source Layer</dt>
-<dd>Clears the override. The zone takes the colour of its first source layer, or grey if it has none.</dd>
+<dt>Use Layer Color</dt>
+<dd>Clears the override. The zone takes the colour of its layer, or grey if it has none.</dd>
 </dl>
-<p>The swatch tooltip tells you which applies: "Zone color, taken from its source layer. Click to set an
-override color." or "Zone color override. Click to change it or revert to the source-layer color."</p>
+<p>The swatch tooltip tells you which applies: "Zone color, taken from its layer. Click to set an
+override color." or "Zone color override. Click to change it or revert to the layer color."</p>
+<p>A new zone starts with a colour override from a palette of landscape colours (lawn, paving, soil, water,
+sand, shrub, brick, asphalt) when its layer cannot colour it: when it has no layer, or when the layer is
+black or nearly so, as new Rhino layers are. A zone made from a coloured layer follows that layer.</p>
 <p>Each zone mesh is named after its zone, and a zone made of several separate pieces is numbered "Zone",
-"Zone 2" and so on. The meshes are placed on output layers under the terrain's <code>Zones</code> layer (for example <code>MoleHill Site::Zones</code>), with the zone's own
-input layer path appended, so the document's zone layers mirror the layers you drew the zones on. How
-output layers are named and coloured is set in the terrain's layer template.</p>
+"Zone 2" and so on, unless <strong>Mesh per boundary</strong> is off. The meshes are placed on output layers under the
+terrain's <code>Zones</code> layer (for example <code>MoleHill Site::Zones</code>), with the zone's own input layer path
+appended, so the document's zone layers mirror the layers you drew the zones on. Outlines and hatches go
+on the same paths under <code>Zones::Outlines</code> and <code>Zones::Hatches</code>. How output layers are named and coloured
+is set in the terrain's layer template.</p>
 <h2 id="properties">Properties<a class="headerlink" href="#properties" title="Permanent link">¶</a></h2>
 <h3 id="zone-area">Zone Area<a class="headerlink" href="#zone-area" title="Permanent link">¶</a></h3>
 <dl>
@@ -6685,6 +6734,128 @@ in the list wins ties.</dd>
 </dl>
 <p>When two zones overlap and the priority is equal, the later zone in the tab wins. The tab says so: "Later zones win.
 Tick Priority by elevation when stacked inputs should resolve by elevation."</p>
+<h3 id="material-and-build-up">Material and Build-up<a class="headerlink" href="#material-and-build-up" title="Permanent link">¶</a></h3>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../images/zones/zone-card.webp" data-desc-position="bottom"><img alt="A zone card with the Carriageway build-up picked, drawn to scale under the field with its four layers." class="screenshot" src="../images/zones/zone-card.webp"></a></p>
+<p>Material and Build-up are picker fields, the way Blender picks a material: the field shows what the zone
+uses, with its colour, and clicking it opens a list of the alternatives (with a search box when the list is
+long). The <strong>x</strong> beside a field goes back to the default, which the field shows greyed.</p>
+<dl>
+<dt>Material</dt>
+<dd>
+<p>The Rhino render material on the zone's meshes, shown in Rendered views and kept when baked.
+<strong>By layer</strong> (default) leaves it to the layer. Materials come from Rhino's Materials panel, where
+their texture mapping and scale are set. A material that has since been deleted is listed as
+"(missing)".</p>
+<p>When baked, the material goes on the zone's layer where it can, so one change in the Layers panel
+restyles the whole zone: every zone mesh on that layer has the same material, and nothing already on
+the layer renders by layer. Otherwise it stays on each mesh. A layer you picked under <strong>Output</strong> is
+never given a material, since it holds your own objects; it is used only if it already has this one.</p>
+</dd>
+<dt>Build-up</dt>
+<dd>
+<p>The layers under the zone's finished surface, from the tab's <a href="#build-ups">Build-ups</a>. <strong>None</strong>
+(default) gives the zone none. With one, the zone draws its formation level, Earthworks can measure to
+it, and sections draw the layers. The chosen build-up is drawn under the field as a small section: its
+layers to scale with their patterns, names and thicknesses, then its depth and how many zones share it.
+Click the drawing to go to the build-up's card under <a href="#build-ups">Build-ups</a>, where its layers are
+edited.</p>
+<p>To make one without leaving the zone, choose <strong>New build-up…</strong> in the list. A small window opens with
+a build-up named after the zone: set its name and layers, then press <strong>Create</strong> to add it to the
+document and use it here. <strong>New from …</strong> starts from a copy of the build-up the zone uses, so this
+zone's layers can differ from other zones'. <strong>Cancel</strong> or Esc makes nothing, and one Undo takes back a
+Create.</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../images/zones/new-build-up.webp" data-desc-position="bottom"><img alt="The New Build-up window with its name, one layer called Turf, and the Create and Cancel buttons." class="screenshot" src="../images/zones/new-build-up.webp"></a></p>
+<p>A build-up that has been deleted is
+listed as "Deleted build-up (missing)", and the terrain's diagnostics say so.</p>
+</dd>
+</dl>
+<h3 id="outline-and-hatch">Outline and Hatch<a class="headerlink" href="#outline-and-hatch" title="Permanent link">¶</a></h3>
+<dl>
+<dt>Outline</dt>
+<dd>Draws the zone's outline as curves on the terrain, after overlaps are resolved: two touching
+boundaries of one zone give one outline around both.</dd>
+<dt>Hatch</dt>
+<dd>The checkbox in the <strong>Hatch</strong> heading draws the zone as a flat hatch in the zone's colour, just above
+the zone's highest point, for plan drawings in Top view. Turn off the <code>Zones::Hatches</code> layers for 3D
+views, or the toolbar's <strong>Hatches</strong> switch to stop hatches being built while you work. The heading
+names the pattern; the settings inside are greyed while the hatch is off.</dd>
+<dt>Pattern</dt>
+<dd>The hatch pattern, picked from Rhino's built-in patterns and any others in the document, each shown in
+miniature. Default Solid.</dd>
+<dt>Scale</dt>
+<dd>Blank (<strong>Auto</strong>, the default) picks a scale from the annotation text height, so the pattern reads at the
+drawing's scale.</dd>
+<dt>Rotation</dt>
+<dd>Rotation of the pattern in degrees, for example to line paving up with a building.</dd>
+</dl>
+<h3 id="output">Output<a class="headerlink" href="#output" title="Permanent link">¶</a></h3>
+<p>The closed section names the picked layer, if there is one.</p>
+<dl>
+<dt>Layer</dt>
+<dd>The layer the zone's meshes go on, picked from the document's layers with their colours. <strong>Zones
+layer</strong> (default) places them under the terrain's Zones layer, mirroring the input layer, as described
+above. A picked layer also colours the zone unless it has a colour override. Outlines and hatches stay
+on the terrain's own layers.</dd>
+<dt>Mesh per boundary</dt>
+<dd>On (default): each closed area of the zone is its own mesh. Off: the zone's areas on one layer are
+joined into one mesh.</dd>
+</dl>
+<h2 id="build-ups">Build-ups<a class="headerlink" href="#build-ups" title="Permanent link">¶</a></h2>
+<p>A build-up is a named stack of layers, top first: for example 80 mm setts, 30 mm bedding and 150 mm
+sub-base. Build-ups are listed under <strong>BUILD-UPS</strong> at the foot of the Zones tab, folded away until you
+click the heading; the heading shows how many there are. They belong to the document, not to one
+terrain, so every terrain in the file can use them, and one edit updates every zone that uses it.</p>
+<p><strong>Add Build-up</strong> opens the same window as <strong>New build-up…</strong> in a zone's Build-up list. Once made, a build-up is
+edited here, on its card, and nowhere else: an edit changes every zone that uses it. The card's icon is
+the build-up in miniature: its layers' section colours, stacked to their thickness. The line under the
+name gives its depth, its number of layers and how many zones use it.</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../images/zones/build-up-card.webp" data-desc-position="bottom"><img alt="A build-up card: its list of layers, and the selected layer's name, thickness, material and pattern." class="screenshot" src="../images/zones/build-up-card.webp"></a></p>
+<p>The layers are a list, top first: each row shows the layer's section colour and pattern, its name and its thickness.
+Click a row to select it; the buttons beside the list add a layer under the others, remove the selected
+one, and move it up or down. The selected layer is edited under the list:</p>
+<dl>
+<dt>Name</dt>
+<dd>Shown in the zone's results, on its section bands and in the section's key.</dd>
+<dt>Thickness</dt>
+<dd>Measured straight down, in model units. The swatch beside it is the layer's section colour; click it
+to change it. Each new layer starts with a colour the build-up does not use yet.</dd>
+<dt>Material</dt>
+<dd>The Rhino material the layer is made of, reported with its quantity and used on its solid when
+<strong>Layer Solids</strong> is on. <strong>None</strong> (default) leaves it
+unset.</dd>
+<dt>Pattern</dt>
+<dd>The hatch pattern sections draw the layer with. Default Solid.</dd>
+</dl>
+<p>The window that makes a build-up has the same fields. The card's buttons duplicate or delete the build-up;
+a deleted build-up leaves the zones that used it without one. The editor ends with the depth to formation.</p>
+<p>A zone with a build-up:</p>
+<ul>
+<li>draws its <strong>formation</strong>, the zone's surface moved down by the build-up's total thickness, on the
+  terrain's <code>Zones::Formation</code> layers. Where two zones with different build-ups meet, the formation steps
+  vertically at the seam.</li>
+<li>reports each layer's volume (plan area × thickness) under <strong>Results</strong>.</li>
+<li>is measured to formation by <a href="../analysis/earthworks/">Earthworks</a> when the card's <strong>Measure to</strong> is
+  <strong>Formation</strong> (the default): the material dug out for the build-up counts as cut.</li>
+<li>shows its layers in every MoleHill section that crosses it, as outlined bands under the profile, hatched
+  with each layer's pattern and colour on the terrain's <code>Sections::Build-ups</code> layer, and named in the
+  section's key.</li>
+</ul>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../images/zones/build-up-section.webp" data-desc-position="bottom"><img alt="A section drawn at four times the height, with the layers of three build-ups under the surface and named in the key." class="screenshot" src="../images/zones/build-up-section.webp"></a></p>
+<h3 id="build-ups-in-rhino-sections">Build-ups in Rhino sections<a class="headerlink" href="#build-ups-in-rhino-sections" title="Permanent link">¶</a></h3>
+<p>Rhino fills only closed objects where it cuts them. A zone's surface and its formation are open, so a
+clipping plane shows a build-up as two lines. To see the layers:</p>
+<ol>
+<li>Tick <strong>Layer Solids</strong> in the tab's toolbar.</li>
+<li>Bake the terrain. <code>ClippingDrawings</code> works on baked objects, not on the preview.</li>
+<li>Add a clipping plane and run Rhino's <code>ClippingDrawings</code>.</li>
+<li>Set <strong>DisplayColor</strong> to <strong>ByInputObject</strong> in the command's options. Rhino's default, <strong>ByLayer</strong>, draws
+   every pattern in black.</li>
+</ol>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../images/zones/layer-solids-cut.webp" data-desc-position="bottom"><img alt="Baked zones cut by a clipping plane, each build-up layer filled with its own pattern and colour." class="screenshot" src="../images/zones/layer-solids-cut.webp"></a></p>
+<p>Each layer is cut as an outlined area with its own pattern and colour. The solids go on
+<code>Zones::Build-ups</code>, one layer per build-up layer, and each carries its own section style. After changing a
+build-up, bake again and update the drawing. The solids add one object per layer for each separate piece of a
+zone, so leave the switch off when you do not need them. On a large terrain they also make builds noticeably slower.</p>
 <h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">¶</a></h2>
 <p>The closed <strong>Results</strong> section shows what the last completed build measured for this zone. Before
 a build it reads "Rebuild required".</p>
@@ -6694,19 +6865,23 @@ a build it reads "Rebuild required".</p>
 <dt>Surface area</dt>
 <dd>True 3D area of the zone's surface.</dd>
 <dt>Elevation</dt>
-<dd>Lowest, area-weighted average and highest elevation.</dd>
+<dd>Lowest (Min), area-weighted average (Avg) and highest (Max) elevation.</dd>
 <dt>Slope</dt>
-<dd>Lowest, area-weighted average and highest slope, in your slope unit.</dd>
+<dd>Lowest (Min), area-weighted average (Avg) and highest (Max) slope, in your slope unit.</dd>
 <dt>Mesh output</dt>
 <dd>How many mesh objects and triangles the zone produced.</dd>
+<dt>Build-up</dt>
+<dd>The build-up's name and depth to formation, then a row per layer: its volume, thickness and
+material. Shown only for a zone with a build-up.</dd>
 <dt>Earthworks</dt>
 <dd>Cut, Fill and Net volume for this zone, measured against the enabled <a href="../analysis/earthworks/">Earthworks</a>
 analysis, labelled "(estimated)" when that analysis compares against the terrain's own initial
-triangulation. Reads "Unavailable — enable Earthworks analysis" when no Earthworks card is
+triangulation, and "Measured to formation" when the zone has a build-up and the card measures to
+formation. Reads "Unavailable — enable Earthworks analysis" when no Earthworks card is
 enabled. A zone with no output reads "No resolved output".</dd>
 </dl>
 <p>These figures are of the resolved pieces after priority has been applied, so overlapping zones are
-never double-counted. They go into the CSV from
+never double-counted. All but the build-up rows go into the CSV from
 <a href="../commands/mhexportterrainreport/"><code>mhExportTerrainReport</code></a> and into a
 <a href="../annotation/report-table/">Report Table</a> annotation.</p>
 <h2 id="tips-and-limitations">Tips and limitations<a class="headerlink" href="#tips-and-limitations" title="Permanent link">¶</a></h2>
@@ -6717,6 +6892,11 @@ never double-counted. They go into the CSV from
   "Zone 'name' has no valid closed curves, hatches or horizontal planar surfaces."</li>
 <li>Zones are cut from the finished terrain, after every modifier, so they follow grading.</li>
 <li>Disabled zones produce nothing and are not offered to <a href="../objects/scatter/">Scatter</a>.</li>
+<li>Build-ups are saved in the document. A terrain copied into another file keeps its zones' build-up
+  references, but that file does not have the build-ups, so they read as missing until you make them
+  there.</li>
+<li>A build-up is uniform: every layer keeps its thickness across the whole zone, and stops at its edge.
+  Extending a layer past the edge, under a kerb, is the kerb's job.</li>
 </ul>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">¶</a></h2>
 <ul>

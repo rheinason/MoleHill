@@ -4598,16 +4598,49 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-panel" class="md-nav__link">
+  <a href="#correct-ground" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The panel
+        Correct ground
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="The panel">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#walls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Walls
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#export-curves" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Export curves
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Export curves">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#extraction-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Extraction settings
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#advanced" class="md-nav__link">
@@ -4973,8 +5006,6 @@
       
         
       
-        
-      
     
     
     
@@ -5066,34 +5097,6 @@
     
   
     mhEditLayerTemplates
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../mhresetlayerstyles/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    mhResetLayerStyles
   
 
     
@@ -6608,16 +6611,49 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-panel" class="md-nav__link">
+  <a href="#correct-ground" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The panel
+        Correct ground
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="The panel">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#walls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Walls
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#export-curves" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Export curves
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Export curves">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#extraction-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Extraction settings
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#advanced" class="md-nav__link">
@@ -6694,7 +6730,7 @@
 
 
 <h1 id="mhscantoterrain">mhScanToTerrain<a class="headerlink" href="#mhscantoterrain" title="Permanent link">¶</a></h1>
-<p>Turns a drone or photogrammetry mesh, or a point cloud, into editable ground curves and building context: contours, spot heights, area outlines, walls, kerbs and buildings.</p>
+<p>Review the ground in a drone mesh or point cloud and create a MoleHill terrain. You can also export contours, spot heights, area outlines, walls, kerbs and buildings.</p>
 <div class="admonition reference">
 <p class="admonition-title">Reference</p>
 <dl>
@@ -6703,19 +6739,54 @@
 <dt>Rhino toolbar button</dt>
 <dd><strong>Scan to Terrain</strong> (Geometry tab)</dd>
 <dt>Related panel</dt>
-<dd>The output layers are the input layers a terrain of the same name reads; see <a href="../../modifiers/triangulate/">Triangulate</a></dd>
+<dd><a href="../../modifiers/triangulate/">Triangulate</a> ‣ Additional Sources ‣ Exact TIN Mesh</dd>
 </dl>
 </div>
-<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../images/commands/scan-to-terrain-panel.webp" data-desc-position="bottom"><img alt="The Scan to Terrain panel after a run on a drone scan, its status line reporting two buildings and the contours; the viewport previews the contours, a spot height and the buildings' context boxes." class="screenshot" src="../../images/commands/scan-to-terrain-panel.webp"></a></p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../images/commands/scan-ground-review.webp" data-desc-position="bottom"><img alt="Ground review with a cross-section, correction tools and one accepted wall pair." class="screenshot" src="../../images/commands/scan-ground-review.webp"></a></p>
 <h2 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">¶</a></h2>
 <ol>
 <li>At <strong>Select a scan mesh or point cloud (Z up)</strong>, pick the source. It must be Z-up.</li>
-<li>The <strong>Scan to Terrain</strong> panel opens while the scan is read in the background. The prompt reads <strong>Scan to Terrain — set up the panel and Run; Enter keeps a ready preview, Esc cancels</strong>.</li>
-<li>Set up the panel, then press <strong>Run</strong>. The views stay free to pan, zoom and rotate. <strong>Stop</strong> ends a run.</li>
-<li>When a preview is ready, press <strong>Keep</strong> (or <span class="keys"><kbd class="key-enter">Enter</kbd></span>). <strong>Cancel</strong> or <span class="keys"><kbd class="key-escape">Esc</kbd></span> discards everything.</li>
+<li>Ground review starts automatically. Switch <strong>Show scan</strong> on to compare the source with the shaded ground. Orange dots mark samples of <strong>Inferred ground</strong>. Move the slider to run a section across the site. The orange profile follows the scan top and the blue one follows the preview mesh. The height range adapts to each section.</li>
+<li>Correct the ground where necessary. Optionally find and review wall pairs.</li>
+<li>Press <strong>Create terrain</strong> or <span class="keys"><kbd class="key-enter">Enter</kbd></span> when ready. <strong>Cancel</strong> or <span class="keys"><kbd class="key-escape">Esc</kbd></span> exits without adding objects.</li>
 </ol>
-<p>All settings are on the panel; the command line takes only <code>Run</code>, <code>Stop</code> and <code>Keep</code>.</p>
-<h2 id="the-panel">The panel<a class="headerlink" href="#the-panel" title="Permanent link">¶</a></h2>
+<p>The new terrain reads a hidden copy of the reviewed mesh by object ID. The original scan stays in place. Subsequent changes to the scan do not rerun the review. Add your grading cards to the new terrain as usual. One Undo removes the terrain and its input mesh.</p>
+<h2 id="correct-ground">Correct ground<a class="headerlink" href="#correct-ground" title="Permanent link">¶</a></h2>
+<p>Use a top view. Choose an action, draw at least three corners and press <span class="keys"><kbd class="key-enter">Enter</kbd></span> to close the region. Drawings are temporary. <strong>Undo edit</strong> removes the most recent region.</p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Crop</strong></td>
+<td>Keep only the site inside the region. Repeated crops keep the overlap.</td>
+</tr>
+<tr>
+<td><strong>Exclude</strong></td>
+<td>Cut out an area such as water. The opening stays empty.</td>
+</tr>
+<tr>
+<td><strong>Keep ground</strong></td>
+<td>Restore the scan top where usable observations exist, for example a terrace.</td>
+</tr>
+<tr>
+<td><strong>Remove object</strong></td>
+<td>Fill beneath a car or tree using surrounding ground.</td>
+</tr>
+</tbody>
+</table>
+<p>The last keep or remove action wins where regions overlap. Neither overrides a supplied ground return or brings back excluded ground. Edits follow raster samples. Check the preview for small gaps and narrow connections. Only the largest connected ground mesh is kept.</p>
+<p><strong>Ground settings</strong> contains <strong>Raster cell (0 = automatic)</strong>, <strong>Ground spacing</strong>, <strong>Largest object width</strong> and <strong>Lower small standing objects</strong>. The last option can also lower natural ledges and starts off. Press <strong>Update</strong> after changing a number. <strong>Stop</strong> interrupts preparation. Update runs ground review again and resets wall choices.</p>
+<h2 id="walls">Walls<a class="headerlink" href="#walls" title="Permanent link">¶</a></h2>
+<p>Enable <strong>Find wall pairs</strong> after correcting the ground. Pick a pair from the list and use <strong>Zoom</strong>. The selected pair is yellow. Check against the source, especially around rock and water. <strong>Use wall</strong> inserts the two rails into the mesh. <strong>Skip wall</strong> removes their effect. All pairs start skipped. Changing the ground resets the choices.</p>
+<h2 id="export-curves">Export curves<a class="headerlink" href="#export-curves" title="Permanent link">¶</a></h2>
+<p><strong>Export curves…</strong> leaves the review and starts a separate extraction from the <strong>original scan</strong>. The review edits and wall choices do not carry over. Use this route when you want drawing objects and context instead of a terrain. Adjust settings and press <strong>Run</strong>. <strong>Stop</strong> ends a run. <strong>Keep</strong> or <span class="keys"><kbd class="key-enter">Enter</kbd></span> accepts a finished preview.</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../images/commands/scan-to-terrain-panel.webp" data-desc-position="bottom"><img alt="The curve extraction panel with contours and building context over a scan." class="screenshot" src="../../images/commands/scan-to-terrain-panel.webp"></a></p>
+<h3 id="extraction-settings">Extraction settings<a class="headerlink" href="#extraction-settings" title="Permanent link">¶</a></h3>
 <dl>
 <dt>Show source</dt>
 <dd>Draws the source behind the preview. On by default.</dd>
@@ -6733,7 +6804,11 @@
 <dt>Ground</dt>
 <dd><strong>Raster cell (0 = automatic)</strong>, <strong>Ground spacing</strong>, <strong>Largest object width</strong>, <strong>Initial height allowance</strong>, <strong>Maximum height allowance</strong>, <strong>Object margin</strong>, <strong>Minimum noise feature (0 = off)</strong> and <strong>Ground slope allowance</strong>. The slope accepts your preferred slope unit and typed alternatives such as <code>60%</code>, <code>1:3</code> or <code>14deg</code>.</dd>
 <dt>Buildings</dt>
-<dd><strong>Minimum footprint</strong> (default 20 square metres), <strong>Minimum height</strong>, <strong>Roof fitting tolerance</strong>, <strong>Minimum roof detail (0 = off)</strong> and <strong>Maximum roof faces</strong> (12).</dd>
+<dd>
+<p>Leave <strong>Footprint hints</strong> on <strong>Scan only</strong> to find houses from roof shapes, straight walls and height changes. If you have closed building polylines aligned with the scan, choose their layer here. Layers named <strong>Bygningar</strong> appear first. Turn on <strong>Building context</strong> and press <strong>Run</strong>. The status reports matched footprints when there are matches. The layer choice resets when you start the command again.</p>
+<p>Hints can help separate neighbours under trees. Only the scan supplies heights. Check attached wings, roofs at the scan edge, red approximate roofs and yellow buildings before pressing <strong>Keep</strong>. Yellow means the scan does not say clearly whether it is a building, a tree or a bank; the status counts them as <strong>to check</strong>. The building solids record whether walls or a footprint hint supported each result and whether it came from a split.</p>
+<p>Adjust <strong>Minimum footprint</strong> (default 20 square metres), <strong>Minimum height</strong>, <strong>Roof fitting tolerance</strong>, <strong>Minimum roof detail (0 = off)</strong> and <strong>Maximum roof faces</strong> (12).</p>
+</dd>
 <dt>Walls and terrace edges</dt>
 <dd><strong>Minimum height</strong> (0.6 m) and <strong>Minimum length</strong> (3 m).</dd>
 <dt>Paved and soft ground</dt>
@@ -6744,7 +6819,7 @@
 <dd><strong>Natural-boundary plan tolerance</strong> (0.5 m).</dd>
 </dl>
 <h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">¶</a></h2>
-<p>Keep writes a fresh layer tree <code>Scan &lt;source name&gt;</code> (a numbered root if you run it again) in one group and one Undo step:</p>
+<p>In curve extraction, Keep writes a fresh layer tree <code>MoleHill &lt;source name&gt;</code> (a numbered root if you run it again) in one group and one Undo step.</p>
 <table>
 <thead>
 <tr>
@@ -6777,6 +6852,10 @@
 <td><code>Context::Buildings</code>, <code>Context::Soft outlines</code>, <code>Context::Ground check</code></td>
 <td>Building solids, soft area outlines, optional check mesh</td>
 </tr>
+<tr>
+<td><code>Context::Buildings to check</code></td>
+<td>The yellow buildings. Move the real ones to <code>Context::Buildings</code> and delete the rest</td>
+</tr>
 </tbody>
 </table>
 <p>The command line reports buildings, walls, kerb stretches, contours and spots. The source stays in place.</p>
@@ -6784,6 +6863,7 @@
 <ul>
 <li>Accuracy is measured on the ground MoleHill inferred, not on surveyed ground. Ground under buildings and trees is excluded. It is not a survey certificate.</li>
 <li>Red roofs in the preview are approximate fallbacks. Check them before use. Buildings are context, never terrain input.</li>
+<li>A very large building built into a slope can be taken for ground: no building is drawn, and its roof ends up in the terrain. Look for these in the preview before pressing <strong>Keep</strong>.</li>
 <li>Walls and kerbs need measured evidence in the scan; uncertain candidates are omitted.</li>
 <li>Output goes where the terrain of the same name already looks, so point a Retaining Wall card at <code>Input::Walls</code>, and a second one at the kerbs layer if you want kerbs.</li>
 </ul>

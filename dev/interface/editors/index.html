@@ -4983,8 +4983,6 @@
       
         
       
-        
-      
     
     
     
@@ -5073,34 +5071,6 @@
     
   
     mhEditLayerTemplates
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../commands/mhresetlayerstyles/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    mhResetLayerStyles
   
 
     
@@ -6827,6 +6797,10 @@ a rotation, is a plain degree field and is never converted to percent or ratio.<
 <li><span class="keys"><kbd class="key-enter">Enter</kbd></span>, leaving the field, the small ▴▾ arrows, or <span class="keys"><kbd class="key-arrow-up">Up</kbd></span>/<span class="keys"><kbd class="key-arrow-down">Down</kbd></span> commit the value. <span class="keys"><kbd class="key-shift">Shift</kbd></span> steps
   ten times as far.</li>
 <li>Typing never commits per keystroke; text that is not a number reverts.</li>
+<li>A length can be typed in another unit, and is converted to the document's: <code>100mm</code>, <code>10 cm</code>, <code>0.1m</code>, <code>4in</code>
+  (or <code>4"</code>) and <code>2ft</code> (or <code>2'</code>), as well as <code>km</code>, <code>yd</code> and <code>mi</code>. In a metre document <code>100mm</code> becomes
+  <code>0.100 m</code>. A bare number is in the unit shown. Areas read the same way (<code>5 m2</code>). A unit that does not fit
+  the field (<code>5%</code> in a length), a fraction, or feet and inches together (<code>5'6"</code>) reverts.</li>
 <li>Both <code>3.5</code> and <code>3,5</code> are read as 3.5, and <code>2,5 m</code> as 2.5 m.</li>
 <li>Fields with a minimum or maximum clamp to them.</li>
 </ul>

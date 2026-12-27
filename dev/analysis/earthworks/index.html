@@ -4950,8 +4950,6 @@
       
         
       
-        
-      
     
     
     
@@ -5040,34 +5038,6 @@
     
   
     mhEditLayerTemplates
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../commands/mhresetlayerstyles/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    mhResetLayerStyles
   
 
     
@@ -6703,6 +6673,11 @@
 <dt>Geometry</dt>
 <dd>Mesh, surface or extrusion objects and layers used as existing ground. Shown when <strong>Compare To</strong> is
 <strong>Geometry</strong>.</dd>
+<dt>Measure to</dt>
+<dd><strong>Formation</strong> (default) or <strong>Finished surface</strong>. Under a zone with a
+<a href="../../zones/#build-ups">build-up</a>, Formation measures to the bottom of the build-up, so the
+material dug out to make room for it counts as cut. Finished surface measures to the top. Zone
+earthworks follow the first enabled Earthworks card. Without build-ups the two are the same.</dd>
 <dt>Boundary</dt>
 <dd>Closed curves that limit the area the volumes are totalled over. Optional. It is a hard limit: a face
 counts only when its centre lies inside (or on) one of the curves, so several curves add their areas
@@ -6716,7 +6691,8 @@ together, and overlapping curves count the overlap once.</dd>
 - <strong>Fill</strong>: volume added.
 - <strong>Net</strong>: cut minus fill.
 - <strong>Mode</strong>: "Estimated from terrain delta" when comparing against the terrain's own initial
-  triangulation, "Exact" when an explicit reference is used.</dd>
+  triangulation, "Exact" when an explicit reference is used.
+- <strong>Measured to</strong>: "formation under zone build-ups", when it was.</dd>
 </dl>
 <p>Volumes are exact integrals of the difference between the surfaces, not a per-face sample. In <strong>Original</strong> mode
 the answer is labelled "Estimated" because the reference is this terrain's own starting mesh rather than
