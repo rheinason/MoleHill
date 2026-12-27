@@ -146,8 +146,8 @@ internal sealed class LayerTemplateEditorDialog : Dialog<bool>
         layout.AddRow(UiDialogs.Intro(
             "The layers MoleHill creates, how they look, and which output lands on each. " +
             "Appearance is applied when a layer is first created; after that the layer is " +
-            "yours and your edits in Rhino's Layers panel stick. Use mhResetLayerStyles to " +
-            "put a drifted document back."));
+            "yours and your edits in Rhino's Layers panel stick. Apply, beside Output Layers in " +
+            "Terrain Settings, puts the template's look back."));
 
         layout.AddRow(BuildTemplateRow());
         layout.Add(BuildTreeView(), yscale: true);

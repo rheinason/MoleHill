@@ -2021,8 +2021,9 @@ layers. Nothing in the pipeline hardcodes or plumbs a layer path.
   role's look in both, through `LayerRoleTable.LayerSeed`.
 - **Appearance is seeded once.** `Services/Output/LayerCreationService` is the only place layers are created, and
   it styles the leaf only, leaving existing layers alone — so Layers-panel edits and per-detail overrides
-  survive rebuilds. `mhApplyLayerTemplate` is create-only; re-stamping is the separate, confirming
-  `mhResetLayerStyles`.
+  survive rebuilds and bakes. Only the user's Apply (the panel button, or `mhApplyLayerTemplate` for every
+  terrain) restyles existing layers, as one undo step. It includes the undeclared sub-layers of roles marked
+  `StylesSublayers` (formations, outlines), and leaves zone sub-layers, which carry the zone's colour.
 - **The document carries its own copy of the template.** Templates are otherwise per-user
   (`%APPDATA%\MoleHill\layer-templates.json`), which is right for an office standard and wrong for a
   drawing: a .3dm opened elsewhere would resolve against whatever the opener had installed. The embedded

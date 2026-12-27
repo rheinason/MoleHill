@@ -23,6 +23,8 @@ namespace MoleHill.Rhino.Registry;
 /// a colour ramp, a zone identity, a per-terrain colour — so output stays ByObject. False for
 /// drawing output, which stays ByLayer so the office layer table governs the print. Declared here
 /// once rather than hand-set at each of the producers, so preview and bake cannot drift apart.</param>
+/// <param name="StylesSublayers">True when the role's output lands on sub-layers mirroring its input layers and
+/// takes this role's look there. No template declares those layers, so applying one finds them by this.</param>
 internal sealed record LayerRoleDescriptor(
     LayerRole Role,
     string Id,
@@ -32,4 +34,5 @@ internal sealed record LayerRoleDescriptor(
     string? AbsoluteDefaultPath,
     LayerAppearanceDefaults Appearance,
     LayerRoleFacets Facets,
-    bool ColorFromObject = false);
+    bool ColorFromObject = false,
+    bool StylesSublayers = false);

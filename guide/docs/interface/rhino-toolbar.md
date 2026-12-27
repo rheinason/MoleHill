@@ -69,7 +69,6 @@ Coordinates, layers, import and export.
 | [`mhImportLandXml`](../commands/mhimportlandxml.md) | |
 | [`mhImportSurveyPoints`](../commands/mhimportsurveypoints.md) | [`mhEditFieldCodes`](../commands/mheditfieldcodes.md) |
 | [`mhExportLandXml`](../commands/mhexportlandxml.md) | [`mhExportTerrainReport`](../commands/mhexportterrainreport.md) |
-| [`mhResetLayerStyles`](../commands/mhresetlayerstyles.md) | |
 
 ## Blocks
 

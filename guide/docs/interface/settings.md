@@ -108,9 +108,9 @@ document, except **Slope Units**, which is a personal preference.
         Saving rebuilds the selected terrain so its output follows the new routing.
 
     **Apply**
-    :   Creates this template's layers in the document (the same as
-        [`mhApplyLayerTemplate`](../commands/mhapplylayertemplate.md)). Existing layers are left as they are;
-        to restore their colours and print widths use [`mhResetLayerStyles`](../commands/mhresetlayerstyles.md).
+    :   Creates this template's layers for the selected terrain and restores its colours, print widths and
+        linetypes on existing ones, replacing changes made in Rhino's Layers panel. **Undo** takes it back.
+        [`mhApplyLayerTemplate`](../commands/mhapplylayertemplate.md) does the same for every terrain.
 
 ## What is not here
 

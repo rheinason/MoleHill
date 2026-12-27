@@ -47,4 +47,3 @@ Templates are saved with your Rhino settings. Nothing in the document changes un
 ## See also
 
 - [mhApplyLayerTemplate](mhapplylayertemplate.md)
-- [mhResetLayerStyles](mhresetlayerstyles.md)

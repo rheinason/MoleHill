@@ -13,9 +13,6 @@ internal static class LayerTemplateCommandService
         if (!TryChooseTemplate(doc, "Choose layer template", out LayerTemplateDefinition? template, out Result result))
             return result;
 
-        // Create-only. Applying a template must never restyle layers that already exist: the user's
-        // Layers-panel edits and per-detail print overrides are theirs, and this command used to
-        // discard them silently on every run. Re-stamping is mhResetLayerStyles, which asks first.
         var tables = TablesFor(doc, template!);
         if (tables.Count == 0)
         {
@@ -24,70 +21,21 @@ internal static class LayerTemplateCommandService
             return Result.Nothing;
         }
 
-        int created = 0;
-        int existing = 0;
-        foreach (var table in tables)
-        {
-            var counts = LayerCreationService.ApplyTemplate(doc, table);
-            created += counts.Created;
-            existing += counts.Existing;
-        }
-
-        doc.Views.Redraw();
-        RhinoApp.WriteLine(
-            $"Applied layer template '{template!.Name}' to {tables.Count} terrain(s) ({created} created, {existing} already present).");
+        ApplyTables(doc, tables);
         return Result.Success;
     }
 
     /// <summary>
-    /// Re-stamps colour, print colour and print width onto layers that already exist, discarding
-    /// whatever the user changed in Rhino's Layers panel. Deliberately its own command, and
-    /// deliberately noisy about what it is going to do, because the everyday rule is the opposite:
-    /// the template seeds a layer once, and after that the layer wins.
+    /// Creates the template's layers and puts its appearance back on the ones that exist. Shared by the
+    /// command, for every terrain, and the panel's Apply, for the selected one, so the two cannot differ.
     /// </summary>
-    public static Result RunResetLayerStyles(RhinoDoc doc)
+    public static void ApplyTables(RhinoDoc doc, IReadOnlyList<LayerRoleTable> tables)
     {
-        if (!TryChooseTemplate(
-                doc,
-                "Choose layer template to reset styles from",
-                out LayerTemplateDefinition? template,
-                out Result result))
-        {
-            return result;
-        }
-
-        var tables = TablesFor(doc, template!);
-        int affected = tables.Sum(table =>
-            table.AllLayers.Count(layer => doc.Layers.FindByFullPath(layer.Path, -1) >= 0));
-        if (affected == 0)
-        {
-            RhinoApp.WriteLine($"No layers from '{template!.Name}' exist in this document yet — nothing to reset.");
-            return Result.Nothing;
-        }
-
-        var confirm = new GetOption();
-        confirm.SetCommandPrompt(
-            $"Reset {affected} layer style(s) from '{template!.Name}'? This discards colour and print width edits made in the Layers panel");
-        int noIndex = confirm.AddOption("No");
-        confirm.AddOption("Yes");
-        if (confirm.Get() != global::Rhino.Input.GetResult.Option)
-            return confirm.CommandResult();
-
-        if (confirm.OptionIndex() == noIndex)
-            return Result.Cancel;
-
-        int restyled = 0;
-        int created = 0;
-        foreach (var table in tables)
-        {
-            var counts = LayerCreationService.ApplyTemplate(doc, table, restyleExisting: true);
-            restyled += counts.Existing;
-            created += counts.Created;
-        }
-
+        var (created, restyled) = LayerCreationService.ApplyTemplateToDocument(doc, tables);
         doc.Views.Redraw();
-        RhinoApp.WriteLine($"Reset {restyled} layer style(s) from '{template.Name}' ({created} created).");
-        return Result.Success;
+        RhinoApp.WriteLine(created + restyled == 0
+            ? $"Layer template '{tables[0].TemplateName}': every layer already matches."
+            : $"Applied layer template '{tables[0].TemplateName}' ({created} layer(s) created, {restyled} restyled).");
     }
 
     public static Result RunEditLayerTemplates(RhinoDoc doc)
@@ -122,7 +70,13 @@ internal static class LayerTemplateCommandService
         template = null;
         result = Result.Nothing;
 
-        var templates = MoleHillRhinoPlugin.Instance.LayerTemplateStore.LoadTemplates().ToList();
+        // The document's own copies win over this machine's templates of the same name, as they do when a
+        // terrain is drawn: otherwise this would restyle layers to colours the document does not use.
+        var templates = (LayerTemplateDocumentStore.Load(doc)?.Templates ?? new List<EmbeddedLayerTemplate>())
+            .Select(embedded => embedded.Template)
+            .Concat(MoleHillRhinoPlugin.Instance.LayerTemplateStore.LoadTemplates())
+            .DistinctBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
         if (templates.Count == 0)
         {
             RhinoApp.WriteLine("No layer templates are available.");

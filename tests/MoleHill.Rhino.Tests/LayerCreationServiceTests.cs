@@ -80,7 +80,71 @@ public class LayerCreationServiceTests
 
         Assert.True(first.Created > 0);
         Assert.Equal(0, second.Created);
-        Assert.Equal(table.AllLayers.Count, second.Existing);
+        Assert.Equal((0, 0), LayerCreationService.ApplyTemplate(doc, table, restyleExisting: true));
+    }
+
+    /// <summary>
+    /// Formation layers mirror the input layers, so no template declares them. Ones baked before they were
+    /// seeded brown are black, and applying the template is what puts them right.
+    /// </summary>
+    [RhinoNativeFact]
+    public void RestyleExisting_ReachesFormationSublayersButKeepsZoneColours()
+    {
+        using RhinoDoc doc = RhinoDoc.CreateHeadless(null);
+        var table = LayerRoleTable.Default;
+        string formation = table.Path(LayerRole.ZoneFormation, "Site::Lawn");
+        string zone = table.Path(LayerRole.Zones, "Site::Lawn");
+        LayerCreationService.EnsureLayerPath(doc, formation, table);
+        LayerCreationService.EnsureLayerPath(doc, zone, table);
+        SetColor(doc, zone, System.Drawing.Color.SeaGreen);
+
+        LayerCreationService.ApplyTemplate(doc, table, restyleExisting: true);
+
+        Assert.Equal(table.Appearance(LayerRole.ZoneFormation).ColorArgb, ColorOf(doc, formation));
+        Assert.Equal(System.Drawing.Color.SeaGreen.ToArgb(), ColorOf(doc, zone));
+    }
+
+    /// <summary>
+    /// Setting values straight on the document's layers let Undo bring back only some of them, and cleared the
+    /// print width of layers the apply had not even changed.
+    /// </summary>
+    [RhinoNativeFact]
+    public void ApplyTemplateToDocument_IsUndoneInOneStep()
+    {
+        using RhinoDoc doc = RhinoDoc.CreateHeadless(null);
+        doc.UndoRecordingEnabled = true;
+        var table = LayerRoleTable.Default;
+        string edited = table.Path(LayerRole.ContoursMajor);
+        string untouched = table.Path(LayerRole.ZoneFormation);
+        LayerCreationService.ApplyTemplate(doc, table);
+        SetColor(doc, edited, System.Drawing.Color.HotPink);
+        doc.Layers[doc.Layers.FindByFullPath(edited, -1)].PlotWeight = 0.7;
+        double untouchedWeight = WeightOf(doc, untouched);
+
+        Assert.Equal((0, 1), LayerCreationService.ApplyTemplateToDocument(doc, new[] { table }));
+        Assert.Equal(table.Appearance(LayerRole.ContoursMajor).ColorArgb, ColorOf(doc, edited));
+        Assert.True(doc.Undo());
+
+        Assert.Equal(System.Drawing.Color.HotPink.ToArgb(), ColorOf(doc, edited));
+        Assert.Equal(0.7, WeightOf(doc, edited));
+        Assert.Equal(untouchedWeight, WeightOf(doc, untouched));
+    }
+
+    [RhinoNativeFact]
+    public void RestyleExisting_ClearsAPrintWidthTheTemplateLeavesOpen()
+    {
+        using RhinoDoc doc = RhinoDoc.CreateHeadless(null);
+        var table = LayerRoleTable.Default;
+        string path = table.AllLayers.First(layer => layer.Appearance.PlotWeight == null).Path;
+        int index = LayerCreationService.EnsureLayerPath(doc, path, table);
+        double seeded = doc.Layers[index].PlotWeight;
+        var layer = doc.Layers[index];
+        layer.PlotWeight = 0.7;
+        doc.Layers.Modify(layer, index, quiet: true);
+
+        LayerCreationService.ApplyTemplate(doc, table, restyleExisting: true);
+
+        Assert.Equal(seeded, doc.Layers[index].PlotWeight);
     }
 
     /// <summary>
@@ -122,6 +186,9 @@ public class LayerCreationServiceTests
         Assert.True(index >= 0, $"Layer '{fullPath}' was not created.");
         return doc.Layers[index].Color.ToArgb();
     }
+
+    private static double WeightOf(RhinoDoc doc, string fullPath) =>
+        doc.Layers[doc.Layers.FindByFullPath(fullPath, -1)].PlotWeight;
 
     private static void SetColor(RhinoDoc doc, string fullPath, System.Drawing.Color color)
     {

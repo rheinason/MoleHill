@@ -83,9 +83,8 @@ A toolbar button that has a right-click variant is named on both pages. Options 
 
 | Command | What it does |
 |---|---|
-| [mhApplyLayerTemplate](mhapplylayertemplate.md) | Create a template's layers for every terrain. |
+| [mhApplyLayerTemplate](mhapplylayertemplate.md) | Create a template's layers for every terrain, and restore its look on existing ones. |
 | [mhEditLayerTemplates](mheditlayertemplates.md) | Edit layer templates. |
-| [mhResetLayerStyles](mhresetlayerstyles.md) | Re-apply template colours and print widths to existing layers. |
 | [mhExternalizeBlock](mhexternalizeblock.md) | Save a block to a file and link it. |
 | [mhUpdateAllLinkedBlocks](mhupdatealllinkedblocks.md) | Reload all linked blocks. |
 | [mhAddMarkerParentheses](mhaddmarkerparentheses.md) | Wrap marker text in parentheses. |

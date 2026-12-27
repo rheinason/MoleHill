@@ -385,8 +385,8 @@ the expected source revision; failed fits/conflicts leave geometry/history intac
   one material per layer, and only a terrain zone layer nothing renders by yet is given one; a picked
   layer is used only when it already has the material. Applied by `PlanZoneLayerMaterials`.
 - `TerrainLayerCleanup.cs` - on delete, removes the terrain's layers that hold no objects and no live children.
-- `LayerTemplateCommandService.cs` - `mhApplyLayerTemplate` (create-only) and `mhResetLayerStyles`, which
-  re-stamps appearance onto existing layers and asks first, since that discards the user's edits.
+- `LayerTemplateCommandService.cs` - `mhApplyLayerTemplate` and the panel's Apply: creates missing layers and
+  puts the template's appearance back on existing ones, as one undo step.
 
 ## Survey field codes
 - `FieldCodeTableStore.cs` - the machine-local field code table

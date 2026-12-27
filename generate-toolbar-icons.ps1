@@ -383,11 +383,6 @@ $designs = @{
         $p = InkPen $s 0.075; $g.DrawLine($p, ($s * 0.58), ($s * 0.84), ($s * 0.90), ($s * 0.40)); $p.Dispose()
         $b = Brush $green; $g.FillPolygon($b, @((PtF ($s * 0.53) ($s * 0.92)), (PtF ($s * 0.64) ($s * 0.80)), (PtF ($s * 0.58) ($s * 0.96)))); $b.Dispose()
     }
-    'mhResetLayerStyles' = {
-        param($g, $s)
-        Draw-Layers $g $s 0.40
-        Draw-Refresh $g $s $green 0.70 0.62 0.24
-    }
     # ── Document exchange ────────────────────────────────────────────────────
     'mhImportLandXml' = {
         param($g, $s)

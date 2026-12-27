@@ -47,6 +47,11 @@ beta prereleases. Earlier versions are recorded only in the git history.
 - Card names no longer run under the card's buttons in a narrow panel, and the Zones toolbar's controls
   wrap instead of pushing **Add Zone** out of a 240 px panel.
 
+**Output layers**
+- **Apply**, beside Output Layers, and `mhApplyLayerTemplate` now also restore the template's colours, print
+  widths and linetypes on layers that already exist, as one undo step. Zone layers keep their zone's colour.
+- `mhResetLayerStyles` and its toolbar button are removed; `mhApplyLayerTemplate` does its job.
+
 **Scan to Terrain** (`mhScanToTerrain`)
 - Buildings are found by the shape and colour of their roofs. Green-painted roofs and roofs that meet the
   uphill ground are no longer missed, trees against a wall are left out of the outline, and houses that

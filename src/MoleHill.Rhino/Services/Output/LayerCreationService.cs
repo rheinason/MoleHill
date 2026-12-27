@@ -4,7 +4,7 @@ using Rhino.DocObjects;
 namespace MoleHill.Rhino.Services;
 
 /// <summary>
-/// The one place layers are created in the document.
+/// The one place layers are created in the document, and the one place they are restyled.
 ///
 /// Everything that writes MoleHill output goes through here — the build pipeline, applying a layer
 /// template, and interactive commands like the curve inspector's labelling — so a layer looks the
@@ -13,8 +13,8 @@ namespace MoleHill.Rhino.Services;
 ///
 /// The rule is <b>seed once</b>: a newly created layer takes its appearance from the template, and
 /// after that the layer owns it. Edits in Rhino's Layers panel and per-detail print overrides
-/// survive every rebuild. Re-stamping appearance is a deliberate, separate act
-/// (<c>restyleExisting</c>), never something a build or a routine template apply does.
+/// survive every rebuild and bake. Only the user applying the template (<see cref="ApplyTemplateToDocument"/>)
+/// puts its appearance back on layers that already exist.
 /// </summary>
 internal static class LayerCreationService
 {
@@ -29,8 +29,6 @@ internal static class LayerCreationService
     /// </summary>
     /// <param name="sourceLayer">Optional layer whose colour the leaf should copy — zone output
     /// takes its colour from the layer its boundary was read from, which identifies the zone.</param>
-    /// <param name="restyleExisting">Re-applies appearance to layers that already exist, discarding
-    /// the user's Layers-panel edits. Only ever set from an explicit, confirmed reset.</param>
     /// <param name="leafAppearance">How a new leaf looks when the table does not declare it: a layer mirrored
     /// below a role (<c>Zones::Formation::Site::Lawn</c>) is only known once a boundary is read.</param>
     public static int EnsureLayerPath(
@@ -38,7 +36,6 @@ internal static class LayerCreationService
         string fullPath,
         LayerRoleTable table,
         Layer? sourceLayer = null,
-        bool restyleExisting = false,
         LayerAppearance? leafAppearance = null)
     {
         if (string.IsNullOrWhiteSpace(fullPath))
@@ -55,9 +52,6 @@ internal static class LayerCreationService
 
             if (index >= 0)
             {
-                if (restyleExisting)
-                    RestyleLayer(doc, index, table.TryGetLayerAppearance(currentPath), isLeaf ? sourceLayer : null);
-
                 parentIndex = index;
                 continue;
             }
@@ -75,32 +69,69 @@ internal static class LayerCreationService
     }
 
     /// <summary>
-    /// Creates every layer the template declares. Used by <c>mhApplyLayerTemplate</c> and when a
-    /// document is first built, so the Layers panel shows where output is going before anything is
-    /// baked — and so preview can resolve real layer colours instead of falling back to grey.
+    /// What the user's Apply does, from the panel or <c>mhApplyLayerTemplate</c>: creates the missing layers and
+    /// makes the existing ones look like the template again. One undo step, since it replaces edits made in
+    /// the Layers panel.
     /// </summary>
-    public static (int Created, int Existing) ApplyTemplate(
+    public static (int Created, int Restyled) ApplyTemplateToDocument(RhinoDoc doc, IEnumerable<LayerRoleTable> tables)
+    {
+        int created = 0;
+        int restyled = 0;
+        uint undoRecord = doc.BeginUndoRecord("Apply Layer Template");
+        try
+        {
+            foreach (LayerRoleTable table in tables)
+            {
+                var counts = ApplyTemplate(doc, table, restyleExisting: true);
+                created += counts.Created;
+                restyled += counts.Restyled;
+            }
+        }
+        finally
+        {
+            doc.EndUndoRecord(undoRecord);
+        }
+
+        return (created, restyled);
+    }
+
+    /// <summary>
+    /// Creates every layer the template declares. Run when a document is first built, so the Layers panel
+    /// shows where output is going before anything is baked — and so preview can resolve real layer colours
+    /// instead of falling back to grey.
+    /// </summary>
+    /// <param name="restyleExisting">Also re-applies appearance to layers that already exist, discarding the
+    /// user's Layers-panel edits. Never set by a build.</param>
+    /// <returns>Layers created, and existing layers whose appearance changed.</returns>
+    public static (int Created, int Restyled) ApplyTemplate(
         RhinoDoc doc,
         LayerRoleTable table,
         bool restyleExisting = false)
     {
-        int created = 0;
-        int existing = 0;
-
-        foreach (var (path, _) in table.AllLayers)
+        int restyled = 0;
+        if (restyleExisting)
         {
-            if (string.IsNullOrWhiteSpace(path))
-                continue;
-
-            if (doc.Layers.FindByFullPath(path, -1) >= 0)
-                existing++;
-            else
-                created++;
-
-            EnsureLayerPath(doc, path, table, sourceLayer: null, restyleExisting);
+            // Before creating anything, so only layers that were already there are counted.
+            foreach (Layer layer in doc.Layers.Where(layer => !layer.IsDeleted).ToList())
+            {
+                string path = layer.FullPath;
+                LayerAppearance? appearance = table.TryGetLayerAppearance(path) ?? table.MirroredLayerAppearance(path);
+                if (appearance != null && RestyleLayer(doc, layer.Index, appearance))
+                    restyled++;
+            }
         }
 
-        return (created, existing);
+        int created = 0;
+        foreach (var (path, _) in table.AllLayers)
+        {
+            if (string.IsNullOrWhiteSpace(path) || doc.Layers.FindByFullPath(path, -1) >= 0)
+                continue;
+
+            created++;
+            EnsureLayerPath(doc, path, table);
+        }
+
+        return (created, restyled);
     }
 
     private static void ApplyAppearance(
@@ -138,20 +169,33 @@ internal static class LayerCreationService
         }
     }
 
-    private static void RestyleLayer(
-        RhinoDoc doc,
-        int layerIndex,
-        LayerAppearance? appearance,
-        Layer? sourceLayer)
+    /// <summary>
+    /// Makes a layer look as if the template had just created it. False when it already did.
+    ///
+    /// The change is made on a copy and written back once. Setting a value on a document layer takes effect
+    /// at once, and Rhino then undoes only the last of several such changes.
+    /// </summary>
+    private static bool RestyleLayer(RhinoDoc doc, int layerIndex, LayerAppearance appearance)
     {
-        if (layerIndex < 0 || layerIndex >= doc.Layers.Count)
-            return;
+        // What the template leaves open stays Rhino's default for a new layer.
+        var target = new Layer();
+        ApplyAppearance(doc, target, appearance, sourceLayer: null);
 
         Layer existing = doc.Layers[layerIndex];
-        if (existing == null)
-            return;
+        if (existing.Color.ToArgb() == target.Color.ToArgb() &&
+            existing.PlotColor.ToArgb() == target.PlotColor.ToArgb() &&
+            Math.Abs(existing.PlotWeight - target.PlotWeight) < 1e-9 &&
+            existing.LinetypeIndex == target.LinetypeIndex)
+        {
+            return false;
+        }
 
-        ApplyAppearance(doc, existing, appearance, sourceLayer);
-        doc.Layers.Modify(existing, layerIndex, quiet: true);
+        var restyled = new Layer();
+        restyled.CopyAttributesFrom(existing);
+        restyled.Color = target.Color;
+        restyled.PlotColor = target.PlotColor;
+        restyled.PlotWeight = target.PlotWeight;
+        restyled.LinetypeIndex = target.LinetypeIndex;
+        return doc.Layers.Modify(restyled, layerIndex, quiet: true);
     }
 }

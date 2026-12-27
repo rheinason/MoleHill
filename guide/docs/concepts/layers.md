@@ -52,14 +52,12 @@ document keeps its own copy of the template it uses, so it looks the same on ano
     receives, and import or export a template. Saving rebuilds the selected terrain.
 
 [`mhApplyLayerTemplate`](../commands/mhapplylayertemplate.md)
-:   Creates the template's layers for every terrain. It is create-only: layers that exist are left alone,
-    so your edits in Rhino's Layers panel stick. (Also **Apply**.)
+:   Creates the template's layers for every terrain. Layers that exist get the template's colours, print
+    widths and linetypes back, replacing changes made in Rhino's Layers panel; **Undo** restores them.
+    (**Apply** in Terrain Settings does this for the selected terrain.)
 
-[`mhResetLayerStyles`](../commands/mhresetlayerstyles.md)
-:   Re-applies the template's colours and print widths to layers that already exist, discarding changes
-    made in the Layers panel. It asks first.
-
-A template seeds a layer's appearance when the layer is created; after that the layer is yours.
+A template sets a layer's appearance when the layer is created. After that the layer is yours: rebuilding
+and baking leave your changes alone, until you apply the template again.
 
 ## Annotation style
 

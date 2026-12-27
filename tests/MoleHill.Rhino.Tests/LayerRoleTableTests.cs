@@ -217,4 +217,26 @@ public class LayerRoleTableTests
         restyled.PlotWeight = 1.4;
         Assert.NotEqual(baseline, LayerRoleTable.Build(Template(restyled)).Fingerprint);
     }
+
+    /// <summary>
+    /// Sub-layers that take their role's look, against those that carry the zone's own colour or belong to
+    /// the user: applying the template restyles only the first kind.
+    /// </summary>
+    [Fact]
+    public void MirroredLayerAppearance_CoversOnlyRolesThatStyleTheirSublayers()
+    {
+        var table = LayerRoleTable.Default;
+
+        Assert.Equal(table.Appearance(LayerRole.ZoneFormation),
+            table.MirroredLayerAppearance(table.Path(LayerRole.ZoneFormation, "Site::Lawn")));
+        Assert.Equal(table.Appearance(LayerRole.ZoneOutlines),
+            table.MirroredLayerAppearance(table.Path(LayerRole.ZoneOutlines, "Lawn")));
+
+        Assert.Null(table.MirroredLayerAppearance(table.Path(LayerRole.Zones, "Lawn")));
+        Assert.Null(table.MirroredLayerAppearance(table.Path(LayerRole.ZoneHatches, "Lawn")));
+        Assert.Null(table.MirroredLayerAppearance(table.Path(LayerRole.ZoneLayerSolids, "Lawn")));
+        Assert.Null(table.MirroredLayerAppearance(table.Path(LayerRole.Annotation) + "::My notes"));
+        Assert.Null(table.MirroredLayerAppearance(table.Path(LayerRole.ZoneFormation)));
+        Assert.Null(table.MirroredLayerAppearance("Elsewhere::Lawn"));
+    }
 }

@@ -47,8 +47,7 @@ public sealed partial class MoleHillPanel
     }
 
     /// <summary>
-    /// Creates the template's layers in the document. Create-only: a layer that already exists keeps
-    /// whatever the user set in Rhino's Layers panel, since re-stamping is mhResetLayerStyles.
+    /// Creates the template's layers for the selected terrain and restyles the ones that already exist.
     /// </summary>
     private void OnApplyLayerTemplate()
     {
@@ -57,11 +56,7 @@ public sealed partial class MoleHillPanel
         if (doc == null)
             return;
 
-        var table = LayerRoleService.GetTable(doc, terrain);
-        var counts = LayerCreationService.ApplyTemplate(doc, table);
-        doc.Views.Redraw();
-        RhinoApp.WriteLine(
-            $"MoleHill: output layers for '{table.TemplateName}' ({counts.Created} created, {counts.Existing} already present).");
+        LayerTemplateCommandService.ApplyTables(doc, new[] { LayerRoleService.GetTable(doc, terrain) });
         RefreshUi();
     }
 

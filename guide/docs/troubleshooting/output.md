@@ -5,13 +5,13 @@
 Every generated object has a destination, called a **role**, and the **layer template** binds each role to a real layer. Generated output never lands on Rhino's current layer.
 
 - Each terrain has its own layer root, named `MoleHill` plus the terrain's name, in the shipped template. Inputs sit under `Input`, everything MoleHill generates under `Output`, and drawing output under `Annotation`.
-- To see or change where things go, open **Settings ‣ Output Layers** in the panel and press **Edit**. The row also has **Apply**, which creates the template's layers in the document and leaves existing layers as they are.
+- To see or change where things go, open **Settings ‣ Output Layers** in the panel and press **Edit**. The row also has **Apply**, which creates the template's missing layers and restores its look on existing ones.
 - An existing install keeps its old layout until you **Reset To Defaults** in the template editor. Layers made by older versions (`MoleHill::…`) may linger. Delete them by hand once they are empty.
 - Do not rename, copy or delete a terrain's layers by hand. Rename and duplicate the terrain in the panel, and its layers follow. Deleting a terrain removes only the layers that are empty.
 - Colour, print width and linetype also come from the template, so a layer looking different from the viewport preview points at the template, not at the object.
 - Survey import is separate: it writes to a layer tree named after the file, outside every terrain's layers.
 
-Commands that help: `mhEditLayerTemplates`, `mhApplyLayerTemplate`, `mhResetLayerStyles`. See [Commands](../commands/index.md) and [Layers](../concepts/index.md).
+Commands that help: `mhEditLayerTemplates`, `mhApplyLayerTemplate`. See [Commands](../commands/index.md) and [Layers](../concepts/index.md).
 
 ## Text is the wrong size after baking
 

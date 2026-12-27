@@ -134,6 +134,19 @@ internal sealed class LayerRoleTable
         fullPath != null && _byPath.TryGetValue(fullPath, out var appearance) ? appearance : null;
 
     /// <summary>
+    /// The look of a layer the template does not declare but one of its roles mirrors input layers onto
+    /// (<c>Zones::Formation::Site::Lawn</c>), or null. Zone meshes, hatches and solids are left out: their
+    /// layers identify the zone, so they copy its colour rather than the role's.
+    /// </summary>
+    public LayerAppearance? MirroredLayerAppearance(string? fullPath)
+    {
+        if (fullPath == null || _byPath.ContainsKey(fullPath) || FindByLayerPath(fullPath) is not { } role)
+            return null;
+
+        return LayerRoleRegistry.For(role.Role).StylesSublayers ? role.Appearance : null;
+    }
+
+    /// <summary>
     /// The look a layer takes when <paramref name="generated"/> is what creates it: its role's, for output
     /// styled by its layer. Null for output that carries its own colour or copies its source layer's.
     /// Preview and bake both read it, so output on a layer the template does not declare previews as it bakes.

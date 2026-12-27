@@ -229,7 +229,8 @@ public sealed partial class MoleHillPanel : Panel
         var layerTemplateApplyButton = MakeInlineButton(
             "Apply",
             (_, _) => OnApplyLayerTemplate(),
-            "Create this template's layers in the document. Existing layers are left as they are.");
+            "Create this template's layers and restore its colors and print widths on existing ones, "
+                + "replacing changes made in Rhino's Layers panel.");
         var layerTemplateControls = CreateResponsivePrimaryActionRow(
             _layerTemplateLabel,
             UiMetrics.SpaceSmall,

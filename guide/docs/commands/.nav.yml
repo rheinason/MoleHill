@@ -50,7 +50,6 @@ nav:
   - Layers and blocks:
       - mhapplylayertemplate.md
       - mheditlayertemplates.md
-      - mhresetlayerstyles.md
       - mhexternalizeblock.md
       - mhupdatealllinkedblocks.md
       - mhaddmarkerparentheses.md

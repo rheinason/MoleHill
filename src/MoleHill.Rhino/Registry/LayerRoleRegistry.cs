@@ -64,7 +64,8 @@ internal static class LayerRoleRegistry
         new(LayerRole.ZoneOutlines, "zone-outlines", "Zones — Outlines", LayerRole.Zones, "::Outlines",
             null,
             new LayerAppearanceDefaults(ColorArgb: Black, PrintColorArgb: Black, PlotWeight: 0.25),
-            LayerRoleFacets.Line),
+            LayerRoleFacets.Line,
+            StylesSublayers: true),
 
         new(LayerRole.ZoneHatches, "zone-hatches", "Zones — Hatches", LayerRole.Zones, "::Hatches",
             null,
@@ -77,7 +78,8 @@ internal static class LayerRoleRegistry
         new(LayerRole.ZoneFormation, "zone-formation", "Zones — Formation", LayerRole.Zones, "::Formation",
             null,
             new LayerAppearanceDefaults(ColorArgb: FormationArgb, PrintColorArgb: FormationArgb, PlotWeight: 0.13),
-            LayerRoleFacets.Mesh),
+            LayerRoleFacets.Mesh,
+            StylesSublayers: true),
 
         // One layer per build-up layer. The solids carry their section colour themselves, as hatches do.
         new(LayerRole.ZoneLayerSolids, "zone-layer-solids", "Zones — Layer Solids", LayerRole.Zones, "::Build-ups",
