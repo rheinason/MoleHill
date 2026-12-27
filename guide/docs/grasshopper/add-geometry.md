@@ -1,6 +1,6 @@
 # Add Geometry
 
-Adds extra points and breaklines to an existing terrain mesh and rebuilds one constrained triangulation, without baking anything.
+Adds extra points and breaklines to an existing terrain, without baking anything.
 
 !!! reference "Reference"
     Tab
@@ -16,14 +16,18 @@ Adds extra points and breaklines to an existing terrain mesh and rebuilds one co
 
 ## Usage
 
-1. Wire the existing **Mesh**. A triangle mesh with one height per point in plan.
+1. Wire the existing **Terrain**, or a **Mesh**: a triangle mesh with one height per point in plan.
 2. Wire **Points** and/or **Breaklines**: the survey points and hard edges to add.
-3. Optionally wire a closed **Boundary** to set the footprint of the rebuilt terrain.
+3. Optionally wire a closed **Boundary** to rebuild the mesh to a new footprint.
 
-The mesh's own vertices, the added points and the stations along the breaklines are merged and
-triangulated again as one constrained mesh. The breaklines stay as edges. Without a **Boundary** the
-result fills the convex outline of everything. With one, the closed boundary curves define the
-footprint.
+What happens to the existing terrain depends on what you wire:
+
+- **Terrain, no Boundary**: only the triangles the new geometry touches change. The Terrain's breaklines,
+  outline and holes stay as they are, and points outside it are ignored with a warning.
+- **Boundary**: everything is triangulated again inside the closed boundary curves. Use it to extend a
+  terrain. A Terrain's own breaklines stay as edges.
+- **Mesh only**: everything is triangulated again and the result fills the convex outline of everything,
+  including holes. Wire a **Terrain** or a **Boundary** to avoid that.
 
 Heights come from the geometry: a point keeps its own Z and a breakline keeps the Z along the curve.
 
@@ -33,23 +37,19 @@ If you wire a **Terrain**, the breaklines you add join the Terrain's own on the 
 
 | Name | Nickname | Type | Access | Default | Description |
 |------|----------|------|--------|---------|-------------|
-| Mesh | `M` | Mesh | Item | | Existing 2.5D triangle mesh. |
+| Mesh | `M` | Mesh | Item | | Existing 2.5D triangle mesh. Optional when a Terrain is wired; when both are, this mesh is used. |
 | Points | `P` | Point | List | | Additional survey points. Optional. |
 | Breaklines | `B` | Curve | List | | Additional hard breakline or contour curves. Optional. |
 | Tolerance | `T` | Number | Item | 0 | XY tolerance. 0 uses the document tolerance. Optional. |
-| Terrain | `Tn` | Terrain | Item | | Optional typed Terrain input. Its metadata is carried to the **Terrain** output. |
-| Boundary | `D` | Curve | List | | Optional closed boundary curves defining the footprint of the rebuilt mesh. |
-
-!!! note
-    **Mesh** is not marked optional on this component. Wire the mesh even when you also wire a
-    **Terrain**. Take it from [Deconstruct Terrain](deconstruct-terrain.md) if you only have a Terrain.
+| Terrain | `Tn` | Terrain | Item | | Optional typed Terrain. Its breaklines, outline and holes are kept, and its metadata is carried to the **Terrain** output. |
+| Boundary | `D` | Curve | List | | Optional closed boundary curves. The mesh is rebuilt to this footprint. |
 
 ## Outputs
 
 | Name | Nickname | Type | Access | Description |
 |------|----------|------|--------|-------------|
-| Mesh | `M` | Mesh | Item | Rebuilt mesh including the added geometry. |
-| Added Vertices | `V` | Integer | Item | Number of unique added points and breakline stations. |
+| Mesh | `M` | Mesh | Item | Mesh including the added geometry. |
+| Added Vertices | `V` | Integer | Item | Number of vertices added. |
 | Terrain | `Tn` | Terrain | Item | Terrain-aware output, when a Terrain was supplied. |
 
 ## Messages
@@ -57,17 +57,20 @@ If you wire a **Terrain**, the breaklines you add join the Terrain's own on the 
 | Message | Level | What it means and what to do |
 |---------|-------|------------------------------|
 | MoleHill requires model units. | Error | Set the Rhino document units to a real length unit. |
+| Supply a Mesh or a Terrain. | Warning | Neither input is wired. |
+| ... added point(s) lie outside the Terrain and were ignored. | Warning | Wire a **Boundary** to extend the terrain over them. |
+| Could not add the geometry to this Terrain: ... | Error | The new geometry could not be fitted into the existing triangles. Clean up overlapping or crossing breaklines, or wire a **Boundary** to rebuild. |
 | Could not tessellate a breakline; skipped. | Warning | A curve could not be turned into a polyline. It is left out. |
 | Added geometry leaves fewer than three unique points. | Error | After merging duplicates there is not enough to triangulate. |
 | Add Geometry triangulation failed. (or the triangulator's own message) | Error | The constrained triangulation failed. Try fewer or cleaner breaklines, and check the **Tolerance**. |
 
 ## Tips
 
-- This component never changes the heights of existing vertices. It only adds.
-- The panel's Add Geometry card works on terrain that is already graded and carries extra rules for
-  walls and held points. This component retriangulates the whole mesh from its vertices plus the new
-  geometry: the heights survive, but edges an earlier step made (a pad's crisp rim, a batter's toe) are
-  not kept as edges. Add geometry *before* grading components in a graph.
+- With a **Terrain** wired, the component works like the panel's Add Geometry card. A new breakline sets the
+  height of existing vertices it passes through, except on walls and on the Terrain's own breaklines.
+- With a bare **Mesh** or a **Boundary**, the whole mesh is triangulated again: the heights survive, but edges
+  an earlier step made (a pad's crisp rim, a batter's toe) are not kept unless they are breaklines of the
+  **Terrain**. Then add geometry *before* grading components in a graph.
 
 ## See also
 

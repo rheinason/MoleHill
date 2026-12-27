@@ -66,6 +66,67 @@ public sealed class SimplifyModifierIntegrationTests
     }
 
     [RhinoNativeFact]
+    public void Build_RemeshThenSimplify_ReducesInEveryMode()
+    {
+        foreach (string mode in new[]
+                 {
+                     SimplifyModifierDefinition.MaximumDeviationMode,
+                     SimplifyModifierDefinition.TargetVertexCountMode,
+                     SimplifyModifierDefinition.RetainPercentageMode
+                 })
+            AssertHillsideSimplifies(new RemeshModifierDefinition { EdgeLength = 1.0 }, mode);
+    }
+
+    [RhinoNativeFact]
+    public void Build_DisabledRemeshThenSimplify_Reduces() =>
+        AssertHillsideSimplifies(
+            new RemeshModifierDefinition { EdgeLength = 0.5, IsEnabled = false },
+            SimplifyModifierDefinition.MaximumDeviationMode);
+
+    /// <summary>The 100 m hillside whose remesh Simplify refused in every mode (2026-11-29).</summary>
+    private static void AssertHillsideSimplifies(RemeshModifierDefinition remesh, string mode)
+    {
+        var hillside = new Mesh();
+        for (int y = 0; y <= 40; y++)
+        for (int x = 0; x <= 40; x++)
+            hillside.Vertices.Add(x * 2.5, y * 2.5, (0.375 * x) + (0.25 * y) + (1.5 * Math.Sin(x * 2.5 / 12.0)));
+        for (int y = 0; y < 40; y++)
+        for (int x = 0; x < 40; x++)
+        {
+            int a = (y * 41) + x;
+            hillside.Faces.AddFace(a, a + 1, a + 42);
+            hillside.Faces.AddFace(a, a + 42, a + 41);
+        }
+
+        var triangulate = new TriangulateModifierDefinition { PeelBoundaryTriangles = false };
+        var simplify = new SimplifyModifierDefinition
+        {
+            Mode = mode,
+            MaximumDeviation = 0.05,
+            TargetVertexCount = 6000,
+            RetainPercentage = 50.0
+        };
+        var snapshot = new TerrainBuildSnapshot
+        {
+            Terrain = new TerrainDefinition { GlobalTolerance = 0.001, Modifiers = [triangulate, remesh, simplify] },
+            ModelAbsoluteTolerance = 0.001,
+            ModelUnitSystem = UnitSystem.Meters
+        };
+        Guid meshId = Guid.NewGuid();
+        triangulate.TinMesh.ObjectIds.Add(meshId);
+        AddSource(snapshot, triangulate.TinMesh, meshId, hillside, 24);
+
+        TerrainBuildResult result = new TerrainBuildService().Build(snapshot, new TerrainRuntimeCache(), TerrainBuildMode.Final);
+
+        Assert.Contains(result.Diagnostics, line =>
+            line.Contains("termination ToleranceSatisfied", StringComparison.Ordinal) ||
+            line.Contains("termination TargetCountSatisfied", StringComparison.Ordinal));
+        Assert.Contains(result.Diagnostics, line => line.Contains("Reduced ", StringComparison.Ordinal));
+        if (remesh.IsEnabled)
+            Assert.Contains(result.Diagnostics, line => line.StartsWith("Remesh tiled", StringComparison.Ordinal));
+    }
+
+    [RhinoNativeFact]
     public void Build_GradePadThenSimplify_DoesNotPersistTemporaryPadTopologyAsElevationConstraints()
     {
         var triangulate = new TriangulateModifierDefinition { PeelBoundaryTriangles = false };
@@ -120,6 +181,76 @@ public sealed class SimplifyModifierIntegrationTests
                 line.Contains("Simplify", StringComparison.Ordinal) &&
                 line.Contains("termination ToleranceSatisfied", StringComparison.Ordinal)),
             string.Join(" | ", result.Diagnostics));
+    }
+
+    /// <summary>Smooth moves the terrain off the breakline's drawn heights, so it is no longer an edge to keep.</summary>
+    [RhinoNativeFact]
+    public void Build_SmoothedBreaklineThenSimplify_ReducesAndReportsTheBreakline()
+    {
+        var triangulate = new TriangulateModifierDefinition { PeelBoundaryTriangles = false };
+        var smooth = new SmoothModifierDefinition { Iterations = 5, Strength = 0.5 };
+        var simplify = new SimplifyModifierDefinition { MaximumDeviation = 0.25 };
+        var snapshot = new TerrainBuildSnapshot
+        {
+            Terrain = new TerrainDefinition { GlobalTolerance = 0.001, Modifiers = [triangulate, smooth, simplify] },
+            ModelAbsoluteTolerance = 0.001,
+            ModelUnitSystem = UnitSystem.Meters
+        };
+
+        // Points, not a mesh: an exact TIN mesh ignores breaklines.
+        var survey = new PointCloud(RollingGrid(40, 5.0).Vertices.ToPoint3dArray());
+        Guid surveyId = Guid.NewGuid();
+        triangulate.Points.ObjectIds.Add(surveyId);
+        AddSource(snapshot, triangulate.Points, surveyId, survey, 12345);
+        var breakline = new PolylineCurve([new Point3d(20, 91, 3), new Point3d(170, 91, 3)]);
+        Guid breaklineId = Guid.NewGuid();
+        triangulate.Breaklines.ObjectIds.Add(breaklineId);
+        AddSource(snapshot, triangulate.Breaklines, breaklineId, breakline, 777);
+
+        TerrainBuildResult result = new TerrainBuildService().Build(snapshot, new TerrainRuntimeCache(), TerrainBuildMode.Final);
+
+        string log = string.Join(" | ", result.Diagnostics);
+        Assert.True(log.Contains("termination ToleranceSatisfied", StringComparison.Ordinal), log);
+        Assert.True(log.Contains("1 breakline(s) no longer lie fully on the terrain", StringComparison.Ordinal), log);
+    }
+
+    /// <summary>Grade Path keeps planning lines that are not mesh edges; they must neither block Simplify nor be reported.</summary>
+    [RhinoNativeFact]
+    public void Build_GradePathThenSimplify_ReducesWithoutReportingBreaklines()
+    {
+        var triangulate = new TriangulateModifierDefinition { PeelBoundaryTriangles = false };
+        var gradePath = new GradePathModifierDefinition { Width = 8.0, SlopeAngle = 25.0, MaxDistance = 30.0 };
+        var simplify = new SimplifyModifierDefinition { MaximumDeviation = 0.05 };
+        var snapshot = new TerrainBuildSnapshot
+        {
+            Terrain = new TerrainDefinition { GlobalTolerance = 0.001, Modifiers = [triangulate, gradePath, simplify] },
+            ModelAbsoluteTolerance = 0.001,
+            ModelUnitSystem = UnitSystem.Meters
+        };
+
+        var points = new List<Point3d>();
+        for (int y = 0; y <= 40; y++)
+        for (int x = 0; x <= 40; x++)
+            points.Add(new Point3d(x * 4.0, y * 4.0, (3.0 * Math.Sin(x * 0.12)) + (2.0 * Math.Cos(y * 0.1))));
+        Guid surveyId = Guid.NewGuid();
+        triangulate.Points.ObjectIds.Add(surveyId);
+        AddSource(snapshot, triangulate.Points, surveyId, new PointCloud(points), 12345);
+        Curve road = Curve.CreateInterpolatedCurve(
+            [new Point3d(10, 20, 6), new Point3d(60, 60, 7), new Point3d(90, 120, 6), new Point3d(150, 140, 3)], 3);
+        Guid roadId = Guid.NewGuid();
+        gradePath.Paths.ObjectIds.Add(roadId);
+        AddSource(snapshot, gradePath.Paths, roadId, road, 777);
+
+        TerrainBuildResult result = new TerrainBuildService().Build(snapshot, new TerrainRuntimeCache(), TerrainBuildMode.Final);
+
+        string log = string.Join(" | ", result.Diagnostics);
+        Assert.True(log.Contains("termination ToleranceSatisfied", StringComparison.Ordinal), log);
+        Assert.False(log.Contains("no longer lie fully", StringComparison.Ordinal), log);
+        Assert.InRange(result.PrimaryMesh!.Vertices.Count, 100, result.BaseMesh!.Vertices.Count);
+        // A triangle with no area reads as a wall to the cards below and to the shading.
+        double wall = Math.Cos(RhinoMath.ToRadians(70.0));
+        result.PrimaryMesh.FaceNormals.ComputeFaceNormals();
+        Assert.DoesNotContain(result.PrimaryMesh.FaceNormals, normal => Math.Abs(normal.Z) <= wall);
     }
 
     private static void CreateFixture(

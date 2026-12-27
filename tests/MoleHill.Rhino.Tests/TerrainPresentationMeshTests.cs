@@ -1,3 +1,4 @@
+using MoleHill.Core.Engine;
 using MoleHill.Rhino.Services;
 using Rhino.Geometry;
 using Xunit;
@@ -13,6 +14,41 @@ public class TerrainPresentationMeshTests
         var shaded = TerrainPresentationMesh.CreateForDisplay(mesh);
         Assert.Same(mesh, shaded);
         Assert.Equal(6, mesh.Vertices.Count);
+    }
+
+    /// <summary>With quads the shading copy comes from Rhino's own unweld, which must crease the same edge.</summary>
+    [RhinoNativeFact]
+    public void CreateForDisplay_BatterAlongADesignedLine_SplitsTrianglesAndQuadsAlike()
+    {
+        ConstraintPolyline[] line = [new ConstraintPolyline([0, 0, 0, 0, 1, 0], 2, IsClosed: false)];
+        using var triangles = Fold(0, 30);
+        using var quads = Fold(0, 30);
+        quads.Faces.Clear();
+        quads.Faces.AddFace(0, 2, 3, 1);
+        quads.Faces.AddFace(2, 4, 5, 3);
+        quads.Normals.ComputeNormals();
+
+        foreach (Mesh mesh in new[] { triangles, quads })
+        {
+            Mesh shaded = TerrainPresentationMesh.CreateForDisplay(mesh, line, 0.001)!;
+            Assert.Equal(6, mesh.Vertices.Count);
+            Assert.Equal(8, shaded.Vertices.Count);
+            Assert.Equal(mesh.Faces.Count, shaded.Faces.Count);
+        }
+    }
+
+    /// <summary>The worker's copy is the one the first redraw finds, so it must already carry the creases.</summary>
+    [RhinoNativeFact]
+    public void ReadyForDrawing_BatterAlongADesignedLine_RedrawFindsTheCreasedCopy()
+    {
+        ConstraintPolyline[] line = [new ConstraintPolyline([0, 0, 0, 0, 1, 0], 2, IsClosed: false)];
+        using var mesh = Fold(0, 30);
+        var state = new TerrainDisplayState { TerrainMesh = mesh, PreviewTerrainMesh = mesh };
+        state.HardConstraints.AddRange(line);
+
+        TerrainColoring.ReadyForDrawing(mesh, line, 0.001);
+
+        Assert.Equal(8, TerrainPresentationMesh.CreateForDisplay(mesh, state, 0.001)!.Vertices.Count);
     }
 
     [RhinoNativeFact]

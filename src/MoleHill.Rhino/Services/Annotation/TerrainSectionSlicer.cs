@@ -196,35 +196,69 @@ internal static class TerrainSectionSlicer
 
         var resultSegments = new List<TerrainSectionSegment>();
         var current = new List<TerrainSectionVertex>();
+        var crossings = new List<(double Station, double Z)>();
         double totalLength = 0.0;
         double minZ = double.PositiveInfinity;
         double maxZ = double.NegativeInfinity;
-        Point3d? previousXY = null;
+        Point3d previous = Point3d.Unset;
 
-        for (int i = 0; i < parameters.Count; i++)
+        void EndSegment()
         {
-            Point3d sample = curve.PointAt(parameters[i]);
-            if (previousXY.HasValue)
+            if (current.Count > 1)
+                resultSegments.Add(new TerrainSectionSegment(current.ToArray()));
+            current = new List<TerrainSectionVertex>();
+        }
+
+        void Append(double station, double x, double y, double z)
+        {
+            // A courtyard between two points on the terrain is a gap, not a bridge.
+            if (current.Count > 0)
             {
-                double dx = sample.X - previousXY.Value.X;
-                double dy = sample.Y - previousXY.Value.Y;
-                totalLength += Math.Sqrt((dx * dx) + (dy * dy));
+                Point3d last = current[^1].World;
+                if (!index.TryGetTopZ((last.X + x) * 0.5, (last.Y + y) * 0.5, out _))
+                    EndSegment();
             }
-            previousXY = sample;
+
+            minZ = Math.Min(minZ, z);
+            maxZ = Math.Max(maxZ, z);
+            current.Add(new TerrainSectionVertex(station, new Point3d(x, y, z)));
+        }
+
+        foreach (double parameter in parameters)
+        {
+            Point3d sample = curve.PointAt(parameter);
+            if (previous.IsValid)
+            {
+                double dx = sample.X - previous.X;
+                double dy = sample.Y - previous.Y;
+                double length = Math.Sqrt((dx * dx) + (dy * dy));
+
+                // The curve's ends are listed twice, and a vertical stretch adds no station.
+                if (length <= clampTol * 1e-6)
+                    continue;
+
+                // The terrain is flat between mesh edges, so a point on every edge crossed makes the
+                // profile exact however far apart the samples are: a sharp crest is never cut off.
+                CollectEdgeCrossings(index, previous, sample, length, crossings);
+                foreach ((double station, double crossingZ) in crossings)
+                {
+                    double x = previous.X + (dx * station / length);
+                    double y = previous.Y + (dy * station / length);
+                    // On the terrain's border, rounding can put the point just outside; the edge knows its height.
+                    double z = index.TryGetTopZ(x, y, out double top) ? top : crossingZ;
+                    Append(totalLength + station, x, y, z);
+                }
+
+                totalLength += length;
+            }
+
+            previous = sample;
 
             // The top surface, as a ray cast down from above the mesh would find it.
-            if (!index.TryGetTopZ(sample.X, sample.Y, out double topZ))
-            {
-                if (current.Count > 1)
-                    resultSegments.Add(new TerrainSectionSegment(current.ToArray()));
-                current = new List<TerrainSectionVertex>();
-                continue;
-            }
-
-            var hit = new Point3d(sample.X, sample.Y, topZ);
-            if (hit.Z < minZ) minZ = hit.Z;
-            if (hit.Z > maxZ) maxZ = hit.Z;
-            current.Add(new TerrainSectionVertex(totalLength, hit));
+            if (index.TryGetTopZ(sample.X, sample.Y, out double topZ))
+                Append(totalLength, sample.X, sample.Y, topZ);
+            else
+                EndSegment();
         }
 
         if (current.Count > 1)
@@ -237,6 +271,38 @@ internal static class TerrainSectionSlicer
         }
 
         return new TerrainSectionResult(resultSegments, totalLength, minZ, maxZ);
+    }
+
+    /// <summary>Where the plan line between two samples crosses mesh edges, in order, ends excluded.</summary>
+    private static void CollectEdgeCrossings(
+        MeshSectionIndex index, Point3d from, Point3d to, double length, List<(double Station, double Z)> crossings)
+    {
+        crossings.Clear();
+        double separation = Math.Max(length * 1e-9, 1e-12);
+        if (!(length > separation))
+            return;
+
+        double ux = (to.X - from.X) / length;
+        double uy = (to.Y - from.Y) / length;
+        foreach (double[] chain in index.SliceSegment(from.X, from.Y, to.X, to.Y, 0.0))
+        {
+            for (int i = 0; i < chain.Length; i += 3)
+            {
+                double station = ((chain[i] - from.X) * ux) + ((chain[i + 1] - from.Y) * uy);
+                if (station > separation && station < length - separation)
+                    crossings.Add((station, chain[i + 2]));
+            }
+        }
+
+        crossings.Sort(static (a, b) => a.Station.CompareTo(b.Station));
+        int kept = 0;
+        for (int i = 0; i < crossings.Count; i++)
+        {
+            if (kept == 0 || crossings[i].Station - crossings[kept - 1].Station > separation)
+                crossings[kept++] = crossings[i];
+        }
+
+        crossings.RemoveRange(kept, crossings.Count - kept);
     }
 
     private static void AppendClippedSegments(

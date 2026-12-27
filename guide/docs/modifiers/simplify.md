@@ -17,7 +17,7 @@ Reduces the number of vertices in the incoming mesh while keeping it within a st
 2. Choose a **Mode**. **Deviation** is the safe default: you state how far the result may differ in height from the incoming mesh.
 3. Set the value and rebuild.
 
-The mesh border and grading and wall breaklines are kept. The mesh shown should look the same, with fewer triangles on flat ground.
+The mesh border and grading and wall breaklines are kept in place; points along their straight stretches are removed. The mesh shown should look the same, with fewer triangles on flat ground.
 
 ![A 65,000-face terrain mesh as a regular grid, then the same terrain simplified within 0.05 m: large triangles on flat ground and dense triangles where it curves.](../images/modifiers/simplify-before-after.webp){ .screenshot }
 
@@ -34,7 +34,7 @@ Max Deviation
 :   *(Deviation mode.)* Largest permitted vertical difference from the terrain immediately before this modifier. Model units; default 0.05 m (in your model units); cannot be negative. The complete triangle overlay is verified. If no smaller mesh can meet the bound, the incoming mesh is kept.
 
 Target Vertices
-:   *(Vertices mode.)* Maximum output vertex count, including border, breakline and triangulator-inserted vertices. Default 50,000; minimum 3. If mandatory geometry alone exceeds the cap, the incoming mesh is kept with a diagnostic.
+:   *(Vertices mode.)* Maximum output vertex count, including the vertices that borders and breaklines need. Default 50,000; minimum 3. If mandatory geometry alone exceeds the cap, the incoming mesh is kept with a diagnostic.
 
 Retain
 :   *(Keep % mode.)* Percentage of the incoming mesh's vertices to keep, 0 to 100, default 50. The cap is the incoming vertex count times the percentage, rounded down. 100% keeps the input unchanged; a cap below the mandatory geometry fails cleanly.
@@ -45,6 +45,7 @@ The collapsed summary shows the active limit: `Max Deviation 0.05`, `At most 50,
 
 ## Tips and limitations
 
+- If a card such as Smooth has moved or cut a breakline before Simplify, only the parts of it still on the terrain are kept as edges. **Status** says how many breaklines this affects.
 - Later modifiers may change the surface, so the deviation holds against the terrain *immediately before* Simplify, not the final one.
 - Earthworks can report a small volume difference, because Simplify does not conserve volume.
 - Place Simplify above the grading cards you want to lighten: their breaklines and graded edges are kept, but Simplify does not remember grading cards that sit above it.

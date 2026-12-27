@@ -114,17 +114,19 @@ internal sealed record TerrainColoring(
     /// Colours the mesh a build has just finished and readies what the first redraw would otherwise compute on
     /// Rhino's thread: the shading copy and the bounds. Runs on the build's worker.
     /// </summary>
-    public static TerrainColoring Prepare(TerrainBuildSnapshot snapshot, Mesh terrainMesh, Mesh baseMesh)
+    public static TerrainColoring Prepare(
+        TerrainBuildSnapshot snapshot, Mesh terrainMesh, Mesh baseMesh, IReadOnlyList<ConstraintPolyline> designLines)
     {
         TerrainColoring coloring = TerrainAnalysisPreviewBuilder.Color(
             snapshot.Terrain, terrainMesh, baseMesh, new DrainagePreviewCache(), TerrainColoringInputs.FromSnapshot(snapshot));
-        ReadyForDrawing(coloring.PreviewMesh ?? terrainMesh);
+        ReadyForDrawing(coloring.PreviewMesh ?? terrainMesh, designLines, snapshot.ModelAbsoluteTolerance);
         return coloring;
     }
 
-    public static void ReadyForDrawing(Mesh mesh)
+    /// <remarks>The copy is kept per mesh, so one made without the designed lines would hide their creases for good.</remarks>
+    public static void ReadyForDrawing(Mesh mesh, IReadOnlyList<ConstraintPolyline> designLines, double tolerance)
     {
-        TerrainPresentationMesh.CreateForDisplay(mesh);
+        TerrainPresentationMesh.CreateForDisplay(mesh, designLines, tolerance);
         mesh.GetBoundingBox(accurate: true);
     }
 

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using MoleHill.Core.Engine;
 using MoleHill.Core.Geometry;
 
@@ -10,7 +11,7 @@ public static class SurfaceDeviationEvaluator
 {
     public sealed class Options
     {
-        /// <summary>XY tolerance used for clipping and domain comparison.</summary>
+        /// <summary>XY tolerance used for candidate search and domain comparison; clipping is exact.</summary>
         public double NumericalTolerance { get; init; } = 1e-8;
 
         public Func<bool>? ShouldCancel { get; init; }
@@ -28,6 +29,17 @@ public static class SurfaceDeviationEvaluator
         long TrianglePairsTested,
         string? FailureReason);
 
+    /// <summary>Where one candidate face is furthest from the reference, and the reference face there.</summary>
+    internal readonly record struct FaceWitness(double Deviation, double X, double Y, double ReferenceZ, int ReferenceFace)
+    {
+        public static readonly FaceWitness None = new(0.0, double.NaN, double.NaN, double.NaN, int.MaxValue);
+
+        public bool IsWorseThan(FaceWitness other) =>
+            Deviation > other.Deviation || (Deviation == other.Deviation && Deviation > 0.0 && ReferenceFace < other.ReferenceFace);
+    }
+
+    private const int FacesPerBlock = 1024;
+
     private readonly record struct Point2(double X, double Y);
 
     /// <summary>
@@ -40,7 +52,17 @@ public static class SurfaceDeviationEvaluator
         int[] referenceFaces,
         double[] candidateVertices,
         int[] candidateFaces,
-        Options? options = null)
+        Options? options = null) =>
+        Evaluate(referenceVertices, referenceFaces, candidateVertices, candidateFaces, options, null);
+
+    /// <summary>As the public overload, also filling <paramref name="faceWitnesses"/>, one per candidate face.</summary>
+    internal static Result Evaluate(
+        double[] referenceVertices,
+        int[] referenceFaces,
+        double[] candidateVertices,
+        int[] candidateFaces,
+        Options? options,
+        FaceWitness[]? faceWitnesses)
     {
         options ??= new Options();
         var cancellation = new CancellationProbe(options.ShouldCancel);
@@ -75,57 +97,61 @@ public static class SurfaceDeviationEvaluator
         }
 
         SpatialHashGrid2D index = SpatialHashGrid2D.Build(candidateBounds, candidateValid);
-        var scratch = new SpatialHashGrid2D.QueryScratch(candidateFaceCount);
-        var candidates = new List<int>();
+        int blockCount = (referenceFaceCount + FacesPerBlock - 1) / FacesPerBlock;
+        var referenceAreas = new double[blockCount];
+        var overlapAreas = new double[blockCount];
+        var workers = new ConcurrentBag<Worker>();
+        try
+        {
+            Parallel.For(
+                0,
+                blockCount,
+                () => new Worker(candidateFaceCount, faceWitnesses != null, cancellation.Fork(CancellationProbe.ParallelWorkerInterval)),
+                (block, _, worker) =>
+                {
+                    MeasureBlock(block, worker);
+                    return worker;
+                },
+                workers.Add);
+        }
+        catch (AggregateException aggregate)
+        {
+            foreach (Exception inner in aggregate.Flatten().InnerExceptions)
+            {
+                if (inner is OperationCanceledException cancelled)
+                    throw cancelled;
+            }
+            throw;
+        }
+
+        // Merged by value and then by incoming face, so the answer does not depend on how the blocks were shared out.
+        int degenerateFace = int.MaxValue;
+        FaceWitness worst = FaceWitness.None;
+        long pairsTested = 0;
+        foreach (Worker worker in workers)
+        {
+            degenerateFace = Math.Min(degenerateFace, worker.DegenerateFace);
+            pairsTested += worker.PairsTested;
+            if (worker.Worst.IsWorseThan(worst))
+                worst = worker.Worst;
+            for (int face = 0; worker.Witnesses != null && face < candidateFaceCount; face++)
+            {
+                if (worker.Witnesses[face].IsWorseThan(faceWitnesses![face]))
+                    faceWitnesses[face] = worker.Witnesses[face];
+            }
+        }
+        if (degenerateFace != int.MaxValue)
+            return Invalid($"Reference face {degenerateFace} is degenerate in XY.");
+
+        double maximumDeviation = worst.Deviation;
+        double worstX = maximumDeviation > 0.0 ? worst.X : double.NaN;
+        double worstY = maximumDeviation > 0.0 ? worst.Y : double.NaN;
         var referenceAreaSum = new CompensatedSum();
         var overlapAreaSum = new CompensatedSum();
-        double maximumDeviation = 0.0;
-        double worstX = double.NaN;
-        double worstY = double.NaN;
-        long pairsTested = 0;
-        Span<Point2> polygon = stackalloc Point2[8];
-
-        for (int referenceFace = 0; referenceFace < referenceFaceCount; referenceFace++)
+        for (int block = 0; block < blockCount; block++)
         {
-            cancellation.ThrowIfCancelledOften();
-            if (!TryFace(referenceVertices, referenceFaces, referenceFace, out Point2 r0, out Point2 r1, out Point2 r2, out double referenceArea))
-                return Invalid($"Reference face {referenceFace} is degenerate in XY.");
-
-            referenceAreaSum.Add(referenceArea);
-            Bounds2D referenceBounds = Bounds(r0, r1, r2, lengthTolerance);
-            index.GatherCandidates(referenceBounds, candidates, scratch);
-            foreach (int candidateFace in candidates)
-            {
-                cancellation.ThrowIfCancelledOften();
-                if (!candidateBounds[candidateFace].Intersects(referenceBounds))
-                    continue;
-
-                pairsTested++;
-                GetFacePoints(candidateVertices, candidateFaces, candidateFace, out Point2 c0, out Point2 c1, out Point2 c2);
-                int count = ClipTriangle(r0, r1, r2, c0, c1, c2, lengthTolerance, polygon);
-                if (count < 3)
-                    continue;
-
-                double overlapArea = PolygonArea(polygon, count);
-                double areaTolerance = lengthTolerance * lengthTolerance;
-                if (overlapArea <= areaTolerance)
-                    continue;
-
-                overlapAreaSum.Add(overlapArea);
-                for (int i = 0; i < count; i++)
-                {
-                    Point2 point = polygon[i];
-                    double referenceZ = InterpolateZ(referenceVertices, referenceFaces, referenceFace, point);
-                    double candidateZ = InterpolateZ(candidateVertices, candidateFaces, candidateFace, point);
-                    double deviation = Math.Abs(referenceZ - candidateZ);
-                    if (deviation > maximumDeviation)
-                    {
-                        maximumDeviation = deviation;
-                        worstX = point.X;
-                        worstY = point.Y;
-                    }
-                }
-            }
+            referenceAreaSum.Add(referenceAreas[block]);
+            overlapAreaSum.Add(overlapAreas[block]);
         }
 
         double referenceAreaTotal = referenceAreaSum.Value;
@@ -152,6 +178,70 @@ public static class SurfaceDeviationEvaluator
             OverlapArea: overlapAreaTotal,
             TrianglePairsTested: pairsTested,
             FailureReason: coverageFailure);
+
+        void MeasureBlock(int block, Worker worker)
+        {
+            var referenceArea = new CompensatedSum();
+            var overlapArea = new CompensatedSum();
+            Span<Point2> polygon = stackalloc Point2[8];
+            int end = Math.Min(referenceFaceCount, (block + 1) * FacesPerBlock);
+            for (int referenceFace = block * FacesPerBlock; referenceFace < end; referenceFace++)
+            {
+                worker.Cancellation.ThrowIfCancelledOften();
+                if (!TryFace(referenceVertices, referenceFaces, referenceFace, out Point2 r0, out Point2 r1, out Point2 r2, out double area))
+                {
+                    worker.DegenerateFace = Math.Min(worker.DegenerateFace, referenceFace);
+                    return;
+                }
+
+                referenceArea.Add(area);
+                Bounds2D referenceBounds = Bounds(r0, r1, r2, lengthTolerance);
+                index.GatherCandidates(referenceBounds, worker.Candidates, worker.Scratch);
+                foreach (int candidateFace in worker.Candidates)
+                {
+                    worker.Cancellation.ThrowIfCancelledOften();
+                    if (!candidateBounds[candidateFace].Intersects(referenceBounds))
+                        continue;
+
+                    worker.PairsTested++;
+                    GetFacePoints(candidateVertices, candidateFaces, candidateFace, out Point2 c0, out Point2 c1, out Point2 c2);
+                    int count = ClipTriangle(r0, r1, r2, c0, c1, c2, polygon);
+                    if (count < 3)
+                        continue;
+
+                    double overlap = PolygonArea(polygon, count);
+                    if (overlap <= lengthTolerance * lengthTolerance)
+                        continue;
+
+                    overlapArea.Add(overlap);
+                    for (int i = 0; i < count; i++)
+                    {
+                        Point2 point = polygon[i];
+                        double referenceZ = InterpolateZ(referenceVertices, referenceFaces, referenceFace, point);
+                        double candidateZ = InterpolateZ(candidateVertices, candidateFaces, candidateFace, point);
+                        var witness = new FaceWitness(Math.Abs(referenceZ - candidateZ), point.X, point.Y, referenceZ, referenceFace);
+                        if (witness.IsWorseThan(worker.Worst))
+                            worker.Worst = witness;
+                        if (worker.Witnesses != null && witness.IsWorseThan(worker.Witnesses[candidateFace]))
+                            worker.Witnesses[candidateFace] = witness;
+                    }
+                }
+            }
+            referenceAreas[block] = referenceArea.Value;
+            overlapAreas[block] = overlapArea.Value;
+        }
+    }
+
+    /// <summary>One thread's scratch and running results.</summary>
+    private sealed class Worker(int candidateFaceCount, bool recordWitnesses, CancellationProbe cancellation)
+    {
+        public readonly SpatialHashGrid2D.QueryScratch Scratch = new(candidateFaceCount);
+        public readonly List<int> Candidates = new();
+        public readonly FaceWitness[]? Witnesses = recordWitnesses ? new FaceWitness[candidateFaceCount] : null;
+        public readonly CancellationProbe Cancellation = cancellation;
+        public FaceWitness Worst = FaceWitness.None;
+        public int DegenerateFace = int.MaxValue;
+        public long PairsTested;
     }
 
     private static bool TryValidate(double[] vertices, int[] faces, string label, out string? failure)
@@ -190,67 +280,6 @@ public static class SurfaceDeviationEvaluator
     private static Result Invalid(string reason) => new(
         false, false, double.NaN, double.NaN, double.NaN,
         double.NaN, double.NaN, double.NaN, 0, reason);
-
-    /// <summary>Reusable exact projected-domain index for candidate-face culling.</summary>
-    internal sealed class DomainCoverageIndex
-    {
-        private readonly double[] _vertices;
-        private readonly int[] _faces;
-        private readonly Bounds2D[] _bounds;
-        private readonly SpatialHashGrid2D _index;
-        private readonly SpatialHashGrid2D.QueryScratch _scratch;
-        private readonly List<int> _candidates = new();
-        private readonly double _lengthTolerance;
-
-        internal DomainCoverageIndex(double[] vertices, int[] faces, double numericalTolerance)
-        {
-            _vertices = vertices;
-            _faces = faces;
-            _lengthTolerance = Math.Max(
-                numericalTolerance,
-                Math.Max(CoordinateScale(vertices, vertices), 1.0) * 1e-12);
-            int faceCount = faces.Length / 3;
-            _bounds = new Bounds2D[faceCount];
-            var valid = new bool[faceCount];
-            for (int face = 0; face < faceCount; face++)
-            {
-                GetFacePoints(vertices, faces, face, out Point2 a, out Point2 b, out Point2 c);
-                _bounds[face] = Bounds(a, b, c, _lengthTolerance);
-                valid[face] = true;
-            }
-            _index = SpatialHashGrid2D.Build(_bounds, valid);
-            _scratch = new SpatialHashGrid2D.QueryScratch(faceCount);
-        }
-
-        internal bool CoversTriangle(double[] candidateVertices, int a, int b, int c)
-        {
-            Point2 p0 = Point(candidateVertices, a);
-            Point2 p1 = Point(candidateVertices, b);
-            Point2 p2 = Point(candidateVertices, c);
-            double candidateArea = Math.Abs(Cross(p0, p1, p2)) * 0.5;
-            Bounds2D candidateBounds = Bounds(p0, p1, p2, _lengthTolerance);
-            _index.GatherCandidates(candidateBounds, _candidates, _scratch);
-            var overlap = new CompensatedSum();
-            Span<Point2> polygon = stackalloc Point2[8];
-            foreach (int face in _candidates)
-            {
-                if (!_bounds[face].Intersects(candidateBounds))
-                    continue;
-                GetFacePoints(_vertices, _faces, face, out Point2 q0, out Point2 q1, out Point2 q2);
-                int count = ClipTriangle(p0, p1, p2, q0, q1, q2, _lengthTolerance, polygon);
-                if (count >= 3)
-                    overlap.Add(PolygonArea(polygon, count));
-            }
-
-            double areaTolerance = Math.Max(
-                _lengthTolerance * _lengthTolerance * Math.Max(1, _candidates.Count),
-                candidateArea * 1e-10);
-            // Covered at least once is inside. Requiring the overlap to equal the area also rejected a triangle
-            // under a reference that folds over itself in plan (a graded batter can), whose overlap counts
-            // twice; dropping it left a one-face hole and Simplify then refused its own candidate.
-            return overlap.Value >= candidateArea - areaTolerance;
-        }
-    }
 
     private static double CoordinateScale(double[] first, double[] second)
     {
@@ -334,39 +363,44 @@ public static class SurfaceDeviationEvaluator
         Math.Min(a.Y, Math.Min(b.Y, c.Y)) - padding,
         Math.Max(a.Y, Math.Max(b.Y, c.Y)) + padding);
 
-    private static int ClipTriangle(Point2 a, Point2 b, Point2 c, Point2 q0, Point2 q1, Point2 q2, double tolerance, Span<Point2> output)
+    /// <summary>
+    /// Clips exactly, with no tolerance: the pieces of a triangle over a mesh then add up to its area. Taking
+    /// points a tolerance outside an edge as inside counted a strip along every edge twice, and where both ends
+    /// of a side lay just outside it, one either side of the limit, the crossing was extrapolated far off the
+    /// side. Dense meshes read as covering different areas, and faces well inside the terrain as outside it.
+    /// </summary>
+    private static int ClipTriangle(Point2 a, Point2 b, Point2 c, Point2 q0, Point2 q1, Point2 q2, Span<Point2> output)
     {
+        double orientation = Math.Sign(Cross(q0, q1, q2));
+        if (orientation == 0.0)
+            return 0; // A sliver whose area rounds to zero covers nothing; every point would pass its edges.
         Span<Point2> first = stackalloc Point2[8];
         Span<Point2> second = stackalloc Point2[8];
         first[0] = a; first[1] = b; first[2] = c;
         int count = 3;
-        double orientation = Math.Sign(Cross(q0, q1, q2));
-        count = ClipAgainstEdge(first, count, second, q0, q1, orientation, tolerance);
-        count = ClipAgainstEdge(second, count, first, q1, q2, orientation, tolerance);
-        count = ClipAgainstEdge(first, count, second, q2, q0, orientation, tolerance);
+        count = ClipAgainstEdge(first, count, second, q0, q1, orientation);
+        count = ClipAgainstEdge(second, count, first, q1, q2, orientation);
+        count = ClipAgainstEdge(first, count, second, q2, q0, orientation);
         second[..count].CopyTo(output);
         return count;
     }
 
-    private static int ClipAgainstEdge(ReadOnlySpan<Point2> input, int count, Span<Point2> output, Point2 edgeA, Point2 edgeB, double orientation, double tolerance)
+    private static int ClipAgainstEdge(ReadOnlySpan<Point2> input, int count, Span<Point2> output, Point2 edgeA, Point2 edgeB, double orientation)
     {
         if (count == 0)
             return 0;
-        double edgeLength = Math.Max(Distance(edgeA, edgeB), tolerance);
-        double crossTolerance = tolerance * edgeLength;
         int written = 0;
         Point2 previous = input[count - 1];
         double previousSide = orientation * Cross(edgeA, edgeB, previous);
-        bool previousInside = previousSide >= -crossTolerance;
+        bool previousInside = previousSide >= 0.0;
         for (int i = 0; i < count; i++)
         {
             Point2 current = input[i];
             double currentSide = orientation * Cross(edgeA, edgeB, current);
-            bool currentInside = currentSide >= -crossTolerance;
+            bool currentInside = currentSide >= 0.0;
             if (currentInside != previousInside)
             {
-                double denominator = previousSide - currentSide;
-                double t = Math.Abs(denominator) <= double.Epsilon ? 0.5 : previousSide / denominator;
+                double t = previousSide / (previousSide - currentSide); // opposite signs, so within 0..1
                 output[written++] = new Point2(
                     previous.X + ((current.X - previous.X) * t),
                     previous.Y + ((current.Y - previous.Y) * t));
@@ -403,12 +437,6 @@ public static class SurfaceDeviationEvaluator
 
     private static double Cross(Point2 a, Point2 b, Point2 c) =>
         Geometry2D.Orient(a.X, a.Y, b.X, b.Y, c.X, c.Y);
-
-    private static double Distance(Point2 a, Point2 b)
-    {
-        double dx = b.X - a.X, dy = b.Y - a.Y;
-        return Math.Sqrt((dx * dx) + (dy * dy));
-    }
 
     private struct CompensatedSum
     {

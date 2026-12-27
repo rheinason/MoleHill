@@ -277,7 +277,8 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
             // per vertex smears the wall's near-vertical normal across the flat ground beside it.
             // See TerrainPresentationMesh. The display state keeps the welded mesh, which analysis
             // preview, sculpt and the case exporter all pair with arrays extracted from it.
-            Mesh? shaded = displayState.DragFrame?.ShadedMesh ?? TerrainPresentationMesh.CreateForDisplay(displayState.PreviewTerrainMesh);
+            Mesh? shaded = displayState.DragFrame?.ShadedMesh ?? TerrainPresentationMesh.CreateForDisplay(
+                displayState.PreviewTerrainMesh, displayState, doc.ModelAbsoluteTolerance);
             Mesh drawn = shaded ?? displayState.PreviewTerrainMesh;
             string terrainLayerPath = LayerRoleService.GetTable(doc, terrain).Path(LayerRole.Terrain);
             if (!TryDrawSurfaceImage(e, doc, terrain, drawn, terrainLayerPath))
@@ -963,7 +964,7 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
                 SurfaceImageService.ApplyToTile(part, texture);
             e.Display.DrawMeshShaded(part, material);
             if (terrain.ShowMeshWires)
-                e.Display.DrawMeshWires(part, ResolveWireColor(doc, layerPath, null, terrain.TerrainColorArgb));
+                e.Display.DrawMeshWires(part, ResolveWireColor(doc, terrain, layerPath, null, terrain.TerrainColorArgb));
         }
         return true;
     }
@@ -986,14 +987,14 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
             // there. A white material leaves the vertex colours, and their opacity, as they are.
             e.Display.DrawMeshShaded(mesh, GetOverlayMaterial(Color.White, 0.0));
             if (terrain.ShowMeshWires && drawWires)
-                e.Display.DrawMeshWires(mesh, ResolveWireColor(doc, layerPath, sourceLayerPath, colorArgb, appearance));
+                e.Display.DrawMeshWires(mesh, ResolveWireColor(doc, terrain, layerPath, sourceLayerPath, colorArgb, appearance));
             return;
         }
 
         var material = CreateDisplayMaterial(doc, terrain, layerPath, sourceLayerPath, colorArgb, appearance);
         e.Display.DrawMeshShaded(mesh, material);
         if (terrain.ShowMeshWires && drawWires)
-            e.Display.DrawMeshWires(mesh, ResolveWireColor(doc, layerPath, sourceLayerPath, colorArgb, appearance));
+            e.Display.DrawMeshWires(mesh, ResolveWireColor(doc, terrain, layerPath, sourceLayerPath, colorArgb, appearance));
     }
 
     private static DisplayMaterial CreateDisplayMaterial(
@@ -1005,7 +1006,7 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
         LayerAppearance? appearance = null)
     {
         var color = TerrainDisplayColors.GetOpaqueColor(
-            TerrainDisplayColors.Resolve(doc, layerPath, sourceLayerPath, colorArgb, appearance));
+            TerrainDisplayColors.ResolveMesh(doc, terrain, layerPath, sourceLayerPath, colorArgb, appearance));
         double transparency = TerrainDisplayColors.ResolveTransparency(terrain, colorArgb);
         var key = (color.ToArgb(), transparency);
         lock (DisplayMaterialCacheGate)
@@ -1024,13 +1025,14 @@ internal sealed class TerrainDisplayConduit : DisplayConduit
 
     private static Color ResolveWireColor(
         global::Rhino.RhinoDoc doc,
+        TerrainDefinition terrain,
         string? layerPath,
         string? sourceLayerPath,
         int? colorArgb,
         LayerAppearance? appearance = null)
     {
         var baseColor = TerrainDisplayColors.GetOpaqueColor(
-            TerrainDisplayColors.Resolve(doc, layerPath, sourceLayerPath, colorArgb, appearance));
+            TerrainDisplayColors.ResolveMesh(doc, terrain, layerPath, sourceLayerPath, colorArgb, appearance));
         return Color.FromArgb(
             Math.Max(0, (int)Math.Round(baseColor.R * 0.45)),
             Math.Max(0, (int)Math.Round(baseColor.G * 0.45)),

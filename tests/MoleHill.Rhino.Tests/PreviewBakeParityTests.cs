@@ -37,6 +37,23 @@ public class PreviewBakeParityTests
     }
 
     /// <summary>
+    /// Meshes and Breps carry a layer path but no role, and took black for a layer that did not exist yet:
+    /// every retaining wall was black until the first bake.
+    /// </summary>
+    [RhinoNativeFact]
+    public void BeforeAnyLayersExist_WallMeshUsesTheTemplateColour()
+    {
+        using RhinoDoc doc = RhinoDoc.CreateHeadless(null);
+        var terrain = new TerrainDefinition { Name = "Site" };
+        LayerRoleTable table = LayerRoleService.GetTable(doc, terrain);
+
+        var color = TerrainDisplayColors.ResolveMesh(doc, terrain, table.Path(LayerRole.Walls), null, null);
+
+        Assert.Equal(table.Appearance(LayerRole.Walls).ColorArgb, color.ToArgb());
+        Assert.NotEqual(System.Drawing.Color.Black.ToArgb(), color.ToArgb());
+    }
+
+    /// <summary>
     /// And once the layers exist, the colour has not moved — which is what "baking changes nothing"
     /// means in practice.
     /// </summary>

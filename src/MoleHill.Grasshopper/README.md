@@ -91,11 +91,11 @@ its explicit breakline input is empty.
 `Remesh` accepts an optional typed Terrain input, uses its breaklines as default constraints, and emits an
 appended Terrain output carrying the source metadata.
 
-`Add Geometry` merges additional points and breaklines with an existing mesh and rebuilds one constrained
-TIN through Core without baking Rhino objects. Optional Boundary curves constrain the rebuilt footprint,
-and a typed Terrain input/output carries source metadata through the rebuild. Detailed boundary-role
-parity remains future work.
-The typed output also includes the newly supplied breaklines in its constraint collection.
+`Add Geometry` adds points and breaklines without baking Rhino objects. With a typed Terrain and no
+Boundary it inserts them into the faces they land in (Core `TerrainDetailInserter`, as the Rhino card does),
+so the Terrain's breaklines, outline and holes survive. With Boundary curves, or a bare mesh, it rebuilds one
+constrained TIN; a Terrain's own breaklines are constraints of that rebuild too. The typed output lists only
+breaklines that were enforced. Detailed boundary-role parity remains future work.
 
 The Add Geometry, Project To, and Simplify components embed the matching native modifier artwork so
 their Grasshopper entries remain recognisable alongside the Rhino panel cards.

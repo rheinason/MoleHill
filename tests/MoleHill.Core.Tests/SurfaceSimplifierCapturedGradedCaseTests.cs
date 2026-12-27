@@ -69,40 +69,8 @@ public sealed class SurfaceSimplifierCapturedGradedCaseTests(ITestOutputHelper o
             new SurfaceDeviationEvaluator.Options { NumericalTolerance = 1e-8 });
         Assert.True(verification.HasEqualDomain, verification.FailureReason);
         Assert.Equal(verification.MaximumDeviation, simplified.MaximumDeviation, 8);
-        for (int segment = 0; segment < requiredSegments.Length / 2; segment++)
-        {
-            int a = FindVertex(simplified.Vertices, graded.Vertices, requiredSegments[segment * 2]);
-            int b = FindVertex(simplified.Vertices, graded.Vertices, requiredSegments[segment * 2 + 1]);
-            Assert.True(a >= 0 && b >= 0 && HasEdge(simplified.Faces, a, b),
-                $"Missing captured required segment {segment}.");
-        }
-    }
-
-    private static int FindVertex(double[] output, double[] source, int sourceIndex)
-    {
-        for (int vertex = 0; vertex < output.Length / 3; vertex++)
-        {
-            if (Math.Abs(output[vertex * 3] - source[sourceIndex * 3]) <= 1e-8 &&
-                Math.Abs(output[vertex * 3 + 1] - source[sourceIndex * 3 + 1]) <= 1e-8 &&
-                Math.Abs(output[vertex * 3 + 2] - source[sourceIndex * 3 + 2]) <= 1e-8)
-                return vertex;
-        }
-        return -1;
-    }
-
-    private static bool HasEdge(int[] faces, int a, int b)
-    {
-        long expected = IndexedMeshTools.GetEdgeKey(a, b);
-        for (int face = 0; face < faces.Length / 3; face++)
-        {
-            int offset = face * 3;
-            int x = faces[offset], y = faces[offset + 1], z = faces[offset + 2];
-            if (IndexedMeshTools.GetEdgeKey(x, y) == expected ||
-                IndexedMeshTools.GetEdgeKey(y, z) == expected ||
-                IndexedMeshTools.GetEdgeKey(z, x) == expected)
-                return true;
-        }
-        return false;
+        Assert.True(SurfaceConstraintEdgeResolver.TryResolve(
+            simplified.Vertices, simplified.Faces, coherentConstraints, 1e-3, out _, out string? lost), lost);
     }
 
     private static Fixture LoadFixture()

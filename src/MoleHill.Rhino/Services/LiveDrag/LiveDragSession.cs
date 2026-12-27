@@ -159,7 +159,8 @@ internal sealed class LiveDragSession : IDisposable
         var contours = new List<(Color, int, List<Line>)>();
         var zones = new Dictionary<Mesh, Mesh>();
         Parallel.Invoke(
-            () => shaded = TerrainPresentationMesh.CreateForDisplay(mesh) ?? mesh,
+            () => shaded = TerrainPresentationMesh.CreateForDisplay(
+                mesh, build.PersistentHardConstraints, _snapshot.ModelAbsoluteTolerance) ?? mesh,
             () => contours = _dressing.TraceContours(arrays),
             () => zones = _dressing.FollowZones(arrays, _baselines));
         BoundingBox bounds = mesh.GetBoundingBox(accurate: true);

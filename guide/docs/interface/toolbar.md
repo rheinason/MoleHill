@@ -57,7 +57,7 @@ the terrain picker. It has two rows.
 
 **Bake** (tooltip: Bake the terrain to document objects)
 :   Writes the terrain's current output to the Rhino document as ordinary objects. See
-    [Preview and bake](../concepts/preview-and-bake.md). Bake does nothing for a hidden terrain, so turn
+    [Preview and bake](../concepts/preview-and-bake.md). Bake refuses a hidden terrain and says so in Status, so turn
     visibility on first.
 
 **Visibility** (tooltip: Hide or show all generated terrain outputs)

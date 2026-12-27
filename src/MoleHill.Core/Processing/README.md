@@ -76,9 +76,11 @@ recovery keeps its existing full-terrain polyline behavior unless these options 
   with indexed XY lookup and elevation-coherence checks, keeping reusable geometry validation out of
   the Rhino host.
 - `SurfaceSimplifier.cs` — constrained surface reduction by certified maximum deviation or deterministic
-  target vertex count. It protects every boundary
-  and required-chain vertex/edge, refines from certified overlay-error witnesses and source errors,
+  target vertex count. It keeps every border and
+  required line in shape, corrects each output triangle once per round at its certified worst error,
   and returns the unchanged input with an explicit reason when it cannot prove a smaller result.
+- `ProtectedLineChains.cs` — the borders and breaklines Simplify keeps, as chains: picks the vertices that give
+  each its shape and yields its edges through whichever vertices are selected.
 - `CurveDrape.cs` — the drape kernel behind `mhDrapeCurve` / `mhDrapeCurveSection`, Rhino-free: geometry
   arrives as a point-at-distance callback and a terrain probe. Stations every spacing plus the source's
   corners; each change between hit and miss is bisected so a run ends on the terrain's edge;

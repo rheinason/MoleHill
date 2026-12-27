@@ -1,4 +1,4 @@
-﻿# MoleHill architecture map
+# MoleHill architecture map
 
 The one-page map to read first. For per-file detail see `docs/file-index.md` and the `README.md` in
 each source folder. Build/test commands live in `AGENTS.md`.
@@ -521,9 +521,14 @@ cost more than the mesh size.
 
 `TerrainPresentationMesh` splits wall shading seams on a presentation copy for the conduit, RDK render
 provider and bake. The computational mesh stays welded. Walls are faces at least 70° from horizontal
-(`abs(normal.Z) <= cos(70°)`). The seams are found and split on flat arrays by Core's
+(`abs(normal.Z) <= cos(70°)`). A fold of 10° or more is also a seam where the edge runs along one of the
+display state's `HardConstraints` (breaklines, pad and path edges), matched in plan by Core's
+`DesignLineIndex`; contours (`ElevationConstraints`) never crease. Angle alone is not used: rough natural
+ground folds as sharply as a batter, and unwelding it facets it. The seams are found and split on flat arrays by Core's
 `ShadingSeamSplitter`; Rhino's `UnweldEdge` remains only as the fallback for a mesh with quads or without
-vertex normals. Copies are cached per source mesh with weak keys; sculpt invalidates them
+vertex normals. Copies are cached per source mesh with weak keys, so the workers
+that make one ahead of the first redraw (`TerrainColoring.ReadyForDrawing`, live-drag frames) pass the same
+designed lines, or the creases would be missing for good; sculpt invalidates them
 through `TerrainDisplayState.InvalidatePreviewBounds` when it edits a preview in place.
 
 Area/zone topology splitting stays in Core (`MeshAreaTopologySplitter`): face geometry is constructed
@@ -872,15 +877,28 @@ floor-rounds the incoming used-vertex share to the same count contract; 100% lea
 Count modes include every output vertex, fail explicitly when mandatory geometry exceeds the cap, and
 report achieved maximum deviation without implying an error tolerance. The surface reference is exactly
 the mesh entering that modifier, not
-the original survey or the triangulation baseline. Boundary edges and every effective persistent
-hard/elevation-constraint edge are mandatory; their vertices and connectivity survive unchanged. The
-Core loop rebuilds deterministic constrained candidates, then certifies the complete piecewise-linear
-surfaces with `SurfaceDeviationEvaluator`. That evaluator streams indexed triangle-overlay pairs and
+the original survey or the triangulation baseline. Borders and every persistent hard/elevation constraint
+still on the mesh are mandatory as lines, not vertex by vertex: `ProtectedLineChains` splits them into chains
+between junctions and starts each from the vertices that give it its shape. A breakline is held in 3D
+(`Options.LineTolerance`, half the document tolerance, so `DesignLineIndex` and a later resolver still find it);
+a border only in plan, within what the domain check accepts, because its heights are governed by the deviation
+like any ground. Refinement can select a dropped vertex again and the line then runs through it. If the thinned lines fail
+verification, the run is repeated with every line vertex kept. Constraints marked
+`ConstraintPolyline.IsPlanningLine` (Grade Path's cross-sections, kept for Remesh) are ignored. A constraint that a later stage moved or cut (Smooth does) keeps only the stretches still on mesh edges
+(`SurfaceConstraintEdgeResolver.ResolveEach`), with a diagnostic; the resolver also matches a mesh edge that spans several
+segments of a straight line. The Core loop starts from the mandatory set
+and rebuilds deterministic constrained candidates. Each round corrects every output triangle once, where it is
+furthest off: it adds the nearest unused corner of the incoming face there or, when all three are in use, locks
+the nearest incoming edge not locked yet (a crease). It adds a point of its own only when locks from an earlier
+round did not help: beside an edge locked in the same round, one left zero-area triangles that read as walls. Incoming edges never cross, so this always works towards the incoming mesh.
+Count modes correct only triangles within half of the worst error each round. Every candidate's complete
+piecewise-linear surface is certified with `SurfaceDeviationEvaluator`, in parallel and independent of thread
+order. That evaluator streams indexed triangle-overlay pairs and
 checks overlay vertices, so edge-crossing maxima and missing coverage cannot pass as zero error. Face
 validity uses an adaptive robust orientation predicate; model tolerance is not a minimum triangle width,
 because narrow nonzero-area grading fans are valid 2.5D input. Holes and disconnected islands remain
-part of the domain contract. Unsupported stacked-XY input, incoherent
-constraint metadata, failed coverage, stalled refinement, or a candidate that is not smaller leaves the
+part of the domain contract. Unsupported stacked-XY input,
+failed coverage, stalled refinement, or a candidate that is not smaller leaves the
 input mesh in place with a diagnostic. The requested tolerance is never relaxed between preview and
 final builds. Runtime diagnostics report before/after vertex and face counts, achieved error, rounds,
 and termination reason; the stage cache restores those diagnostics on a hit. This can reduce downstream

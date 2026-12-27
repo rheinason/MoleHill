@@ -145,7 +145,7 @@ public sealed class TerrainRenderMeshProvider : RenderMeshProvider
             return;
 
         Mesh? mesh = displayState.PreviewTerrainMesh ?? displayState.TerrainMesh;
-        mesh = TerrainPresentationMesh.CreateForDisplay(mesh);
+        mesh = TerrainPresentationMesh.CreateForDisplay(mesh, displayState, doc.ModelAbsoluteTolerance);
         if (mesh == null || mesh.Faces.Count == 0)
             return;
 
@@ -410,7 +410,7 @@ public sealed class TerrainRenderMeshProvider : RenderMeshProvider
         LayerAppearance? appearance)
     {
         Color color = TerrainDisplayColors.GetOpaqueColor(
-            TerrainDisplayColors.Resolve(doc, layerPath, sourceLayerPath, colorArgb, appearance));
+            TerrainDisplayColors.ResolveMesh(doc, terrain, layerPath, sourceLayerPath, colorArgb, appearance));
         double transparency = TerrainDisplayColors.ResolveTransparency(terrain, colorArgb);
 
         RenderMaterial? sourceMaterial = FindNamedRenderMaterial(doc, materialName) ??

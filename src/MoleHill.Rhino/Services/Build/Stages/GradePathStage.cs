@@ -213,7 +213,7 @@ internal static class GradePathStage
         TerrainBuildResult build,
         IReadOnlyList<ConstraintPolyline> constraints)
     {
-        List<ConstraintPolyline> preservedConstraints = TerrainBuildService.CreatePreservedElevationConstraints(constraints);
+        List<ConstraintPolyline> preservedConstraints = TerrainBuildService.CreatePreservedElevationConstraints(constraints, isPlanningLine: true);
         if (preservedConstraints.Count == 0)
             return;
 

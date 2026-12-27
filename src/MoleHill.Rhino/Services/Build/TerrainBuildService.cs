@@ -33,7 +33,7 @@ internal sealed partial class TerrainBuildService
         Func<bool>? shouldCancel = null,
         Action<TerrainBuildProgress>? reportProgress = null,
         TerrainLatencyScope? latency = null,
-        Action<RhinoMesh, RhinoMesh?>? onGeometryReady = null)
+        Action<RhinoMesh, RhinoMesh?, IReadOnlyList<ConstraintPolyline>>? onGeometryReady = null)
     {
         TerrainBuildSnapshot snapshot = TerrainBuildSnapshotBuilder.Create(doc, terrain);
         return Build(snapshot, runtimeCache, mode, shouldCancel, reportProgress, latency, onGeometryReady);
@@ -46,7 +46,7 @@ internal sealed partial class TerrainBuildService
         Func<bool>? shouldCancel = null,
         Action<TerrainBuildProgress>? reportProgress = null,
         TerrainLatencyScope? latency = null,
-        Action<RhinoMesh, RhinoMesh?>? onGeometryReady = null) =>
+        Action<RhinoMesh, RhinoMesh?, IReadOnlyList<ConstraintPolyline>>? onGeometryReady = null) =>
         // Everything a build writes - drawn labels, results, Status messages - uses point decimals, as Rhino
         // does, whatever the Windows locale; formatting sites need not each remember to say so.
         MoleHill.Rhino.Registry.SummaryText.Invariant(() =>
@@ -59,7 +59,7 @@ internal sealed partial class TerrainBuildService
         Func<bool>? shouldCancel,
         Action<TerrainBuildProgress>? reportProgress,
         TerrainLatencyScope? latency,
-        Action<RhinoMesh, RhinoMesh?>? onGeometryReady)
+        Action<RhinoMesh, RhinoMesh?, IReadOnlyList<ConstraintPolyline>>? onGeometryReady)
     {
         var totalTimer = Stopwatch.StartNew();
         TerrainDefinition terrain = snapshot.Terrain;
@@ -216,7 +216,7 @@ internal sealed partial class TerrainBuildService
         if (onGeometryReady != null && mode == TerrainBuildMode.Final && currentMesh != null)
         {
             ThrowIfCancellationRequested(shouldCancel);
-            onGeometryReady(currentMesh, baseMesh);
+            onGeometryReady(currentMesh, baseMesh, build.PersistentHardConstraints.ToArray());
         }
 
         dependentOutputsTimer.Start();

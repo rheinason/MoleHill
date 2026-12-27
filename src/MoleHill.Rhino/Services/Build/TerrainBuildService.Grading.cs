@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using MoleHill.Core.Engine;
 using MoleHill.Core.Grading;
 using MoleHill.Rhino.Model;
@@ -276,7 +276,8 @@ internal sealed partial class TerrainBuildService
     }
 
     internal static List<ConstraintPolyline> CreatePreservedElevationConstraints(
-        IReadOnlyList<ConstraintPolyline> constraints)
+        IReadOnlyList<ConstraintPolyline> constraints,
+        bool isPlanningLine = false)
     {
         var preservedConstraints = new List<ConstraintPolyline>(constraints.Count);
         foreach (ConstraintPolyline constraint in constraints)
@@ -294,7 +295,8 @@ internal sealed partial class TerrainBuildService
                 points,
                 constraint.PointCount,
                 constraint.IsClosed,
-                PreserveInputElevation: true));
+                PreserveInputElevation: true,
+                IsPlanningLine: isPlanningLine));
         }
 
         return preservedConstraints;

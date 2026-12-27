@@ -1,3 +1,4 @@
+using MoleHill.Core.Engine;
 using MoleHill.Rhino.Model;
 using Rhino;
 using Rhino.Geometry;
@@ -42,11 +43,12 @@ internal sealed partial class TerrainController
         TerrainColoringInputs inputs = TerrainColoringInputs.ReadNow(doc, card, references);
         Mesh? baseMesh = state.BaseTerrainMesh;
         DrainagePreviewCache drainage = state.DrainagePreview;
+        ConstraintPolyline[] designLines = state.HardConstraints.ToArray();
 
         Task<TerrainColoring> task = Task.Run(() =>
         {
             TerrainColoring coloring = TerrainAnalysisPreviewBuilder.Color(card, terrainMesh, baseMesh, drainage, inputs);
-            TerrainColoring.ReadyForDrawing(coloring.PreviewMesh ?? terrainMesh);
+            TerrainColoring.ReadyForDrawing(coloring.PreviewMesh ?? terrainMesh, designLines, inputs.Tolerance);
             return coloring;
         });
         _coloringWork[id] = new ColoringWork { State = state, Key = key, Task = task };

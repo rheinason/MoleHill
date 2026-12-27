@@ -83,8 +83,8 @@ public sealed class MeshSimplifyComponent : RegistryTerrainComponent
         }
 
         // A Terrain's breaklines are its hard edges, so they survive simplification wherever the mesh still
-        // carries them. One that no longer lies on mesh edges (after an upstream remesh or grade) is skipped
-        // rather than failing the whole solve, and is left off the output Terrain so it never claims an edge
+        // carries them. One that no longer lies fully on mesh edges (after an upstream remesh or grade) keeps
+        // only the parts that do, and is left off the output Terrain so it never claims an edge
         // the simplified mesh does not have.
         IReadOnlyList<Curve> keptBreaklines = Array.Empty<Curve>();
         if (sourceTerrain != null && sourceTerrain.Breaklines.Count > 0)
@@ -114,7 +114,7 @@ public sealed class MeshSimplifyComponent : RegistryTerrainComponent
             keptBreaklines = candidates.Where((_, i) => resolved[i]).ToArray();
             int skipped = sourceTerrain.Breaklines.Count - keptBreaklines.Count;
             if (skipped > 0)
-                ctx.Warn($"{skipped} Terrain breakline(s) do not lie on mesh edges; they were not protected and are left off the Terrain output.");
+                ctx.Warn($"{skipped} Terrain breakline(s) do not lie fully on mesh edges; only the parts that do were kept, and they are left off the Terrain output.");
         }
 
         int usedVertexCount = faces.Distinct().Count();
@@ -135,7 +135,8 @@ public sealed class MeshSimplifyComponent : RegistryTerrainComponent
             Mode = countMode ? SurfaceSimplifier.SimplificationMode.TargetVertexCount : SurfaceSimplifier.SimplificationMode.MaximumDeviation,
             MaximumDeviation = deviation,
             TargetVertexCount = target,
-            NumericalTolerance = Math.Max(ctx.Tolerance * 1e-3, 1e-8)
+            NumericalTolerance = Math.Max(ctx.Tolerance * 1e-3, 1e-8),
+            LineTolerance = ctx.Tolerance * 0.5
         };
         SurfaceSimplifier.Result result = SurfaceSimplifier.Simplify(vertices, faces, required.ToArray(), options);
         Mesh output = GhSolveContext.BuildMesh(result.Vertices, result.Faces);

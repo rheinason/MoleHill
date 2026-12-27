@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using MoleHill.Core.Geometry;
 using MoleHill.Core.Engine;
 using MoleHill.Core.Grading;
@@ -850,7 +850,8 @@ internal static class TerrainRuntimeCacheCloner
                 (double[])constraint.Points.Clone(),
                 constraint.PointCount,
                 constraint.IsClosed,
-                constraint.PreserveInputElevation))
+                constraint.PreserveInputElevation,
+                constraint.IsPlanningLine))
             .ToList();
     }
 

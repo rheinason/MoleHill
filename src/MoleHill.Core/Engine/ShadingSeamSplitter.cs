@@ -1,7 +1,7 @@
-﻿namespace MoleHill.Core.Engine;
+namespace MoleHill.Core.Engine;
 
 /// <summary>
-/// Splits a terrain's vertices along wall seams so each side shades with its own normal (the Rhino host's
+/// Splits a terrain's vertices along wall seams and designed creases so each side shades with its own normal (the Rhino host's
 /// <c>TerrainPresentationMesh</c> explains why), working on flat arrays.
 /// </summary>
 /// <remarks>
@@ -29,7 +29,8 @@ public static class ShadingSeamSplitter
     /// <summary>
     /// The split mesh, or null when nothing needs splitting. A face steeper than
     /// <paramref name="wallMinSlopeDegrees"/> is a wall; a seam is an edge between a wall and a non-wall face,
-    /// or between two walls creased beyond <paramref name="mitreCreaseDegrees"/>. Normals of vertices not on a
+    /// between two walls creased beyond <paramref name="mitreCreaseDegrees"/>, or along one of
+    /// <paramref name="designLines"/> creased beyond <paramref name="designCreaseDegrees"/>. Normals of vertices not on a
     /// seam are taken from <paramref name="vertexNormals"/>; each shading group of a seam vertex gets the
     /// mean of its own faces' unit normals.
     /// </summary>
@@ -45,7 +46,9 @@ public static class ShadingSeamSplitter
         int faceCount,
         float[] vertexNormals,
         double wallMinSlopeDegrees,
-        double mitreCreaseDegrees)
+        double mitreCreaseDegrees,
+        DesignLineIndex? designLines = null,
+        double designCreaseDegrees = 0.0)
     {
         if (faceCount == 0)
             return null;
@@ -71,11 +74,11 @@ public static class ShadingSeamSplitter
             }
         });
 
-        // A terrain with no wall face has no seam: the common case, settled without any adjacency.
+        // A terrain with no wall face and no designed line has no seam: the common case, settled without any adjacency.
         bool anyWall = false;
         for (int t = 0; t < faceCount && !anyWall; t++)
             anyWall = isWall[t];
-        if (!anyWall)
+        if (!anyWall && designLines == null)
             return null;
 
         // Vertex -> faces.
@@ -92,7 +95,7 @@ public static class ShadingSeamSplitter
                 incident[fill[faces[t * 3 + k]]++] = t;
         }
 
-        // Seam edges: only an edge with a wall face on at least one side can be one.
+        // Wall seams: only an edge with a wall face on at least one side can be one.
         double mitreLimit = Math.Cos(mitreCreaseDegrees * Math.PI / 180.0);
         HashSet<long> seams = IndexedMeshTools.CreateEdgeKeySet();
         for (int t = 0; t < faceCount; t++)
@@ -107,6 +110,34 @@ public static class ShadingSeamSplitter
                     continue;
                 if (!isWall[other] || UnitDot(areaNormals, t, other) < mitreLimit)
                     seams.Add(IndexedMeshTools.GetEdgeKey(a, b));
+            }
+        }
+
+        if (designLines != null)
+        {
+            // Creased edges first, in parallel: they are few, and only they need looking up.
+            double creaseLimit = Math.Cos(designCreaseDegrees * Math.PI / 180.0);
+            var creased = new List<long>[(faceCount + 16383) / 16384];
+            Parallel.For(0, creased.Length, block =>
+            {
+                var found = creased[block] = new List<long>();
+                int end = Math.Min(faceCount, (block + 1) * 16384);
+                for (int t = block * 16384; t < end; t++)
+                {
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int a = faces[t * 3 + k], b = faces[t * 3 + ((k + 1) % 3)];
+                        int other = OtherFace(t, a, b, faces, start, incident, out bool manifold);
+                        if (other > t && manifold && UnitDot(areaNormals, t, other) < creaseLimit)
+                            found.Add(IndexedMeshTools.GetEdgeKey(a, b));
+                    }
+                }
+            });
+            foreach (long key in creased.SelectMany(static found => found))
+            {
+                int a = (int)(key >> 32), b = (int)(key & 0xFFFFFFFFL);
+                if (designLines.Contains(vertices[a * 3], vertices[a * 3 + 1], vertices[b * 3], vertices[b * 3 + 1]))
+                    seams.Add(key);
             }
         }
 

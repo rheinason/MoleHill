@@ -1,6 +1,8 @@
 using System.Diagnostics;
-using MoleHill.Core.Analysis;
 using MoleHill.Core.Engine;
+using MoleHill.Core.Geometry;
+using TriangleNet.Geometry;
+using TriangleNet.Meshing;
 
 namespace MoleHill.Core.Processing;
 
@@ -44,7 +46,13 @@ public static class SurfaceSimplifier
 
         public double NumericalTolerance { get; init; } = 1e-8;
 
-        public int MaximumRounds { get; init; } = 24;
+        /// <summary>
+        /// How far a kept breakline may leave its original line, in 3D, when points along its straight stretches
+        /// are dropped. Null uses <see cref="NumericalTolerance"/>; zero keeps every point.
+        /// </summary>
+        public double? LineTolerance { get; init; }
+
+        public int MaximumRounds { get; init; } = 64;
 
         public Func<bool>? ShouldCancel { get; init; }
 
@@ -81,9 +89,13 @@ public static class SurfaceSimplifier
         public bool Reduced => OutputVertexCount < InputVertexCount;
     }
 
-    private readonly record struct CellKey(long X, long Y);
+    /// <summary>
+    /// Count mode corrects only triangles this close to the worst error each round, so the budget goes where the
+    /// surface is furthest off instead of being spread evenly.
+    /// </summary>
+    private const double CountModeErrorShare = 0.5;
 
-    private readonly record struct SourceError(int SourceIndex, double Error);
+    private readonly record struct CellKey(long X, long Y);
 
     private sealed class SelectedPoints
     {
@@ -158,6 +170,21 @@ public static class SurfaceSimplifier
         ArgumentNullException.ThrowIfNull(faces);
         ArgumentNullException.ThrowIfNull(requiredSegments);
         ArgumentNullException.ThrowIfNull(options);
+        Result result = Simplify(vertices, faces, requiredSegments, options, thinLines: true);
+        // Dropping points along the lines moves them by up to a tolerance, which can make close lines touch.
+        return result.Termination is TerminationReason.TriangulationFailed or TerminationReason.VerificationFailed
+            or TerminationReason.NoProgress or TerminationReason.ResourceLimit
+            ? Simplify(vertices, faces, requiredSegments, options, thinLines: false)
+            : result;
+    }
+
+    private static Result Simplify(
+        double[] vertices,
+        int[] faces,
+        int[] requiredSegments,
+        Options options,
+        bool thinLines)
+    {
         var cancellation = new CancellationProbe(options.ShouldCancel);
         cancellation.ThrowIfCancelled();
 
@@ -166,6 +193,7 @@ public static class SurfaceSimplifier
              (!double.IsFinite(options.MaximumDeviation) || options.MaximumDeviation < 0.0)) ||
             (options.Mode == SimplificationMode.TargetVertexCount && options.TargetVertexCount < 3) ||
             !double.IsFinite(options.NumericalTolerance) || options.NumericalTolerance < 0.0 ||
+            (options.LineTolerance is { } lineTolerance && !(lineTolerance >= 0.0 && double.IsFinite(lineTolerance))) ||
             options.MaximumRounds < 1)
         {
             return Fallback(vertices, faces, 0, 0, TerminationReason.UnsupportedInput,
@@ -202,8 +230,8 @@ public static class SurfaceSimplifier
         phaseStarted = Stopwatch.GetTimestamp();
         bool protectedGeometryValid = TryBuildProtectedGeometry(
             faces, inputFaceCount, inputVertexCount, requiredSegments,
-            out bool[] used, out bool[] protectedVertices, out List<(int A, int B)> protectedEdges,
-            out int inputBoundaryEdgeCount,
+            out bool[] used, out List<(int A, int B)> protectedEdges,
+            out HashSet<long> inputBoundaryEdges, out HashSet<long> breaklineEdges,
             out string? topologyFailure);
         options.RecordPhase?.Invoke(Phase.ConstraintPreparation, Stopwatch.GetElapsedTime(phaseStarted));
         if (!protectedGeometryValid)
@@ -211,6 +239,11 @@ public static class SurfaceSimplifier
             return Fallback(vertices, faces, 0, 0, TerminationReason.UnsupportedInput, topologyFailure!);
         }
 
+        var lines = new ProtectedLineChains(inputVertexCount, protectedEdges, inputBoundaryEdges, breaklineEdges);
+        bool[] protectedVertices = lines.SelectShapeVertices(
+            vertices,
+            thinLines ? options.LineTolerance ?? options.NumericalTolerance : 0.0,
+            thinLines ? BorderTolerance(vertices, inputFaceCount, inputBoundaryEdges, self.ReferenceArea, options) : 0.0);
         int usedVertexCount = used.Count(value => value);
         int protectedVertexCount = protectedVertices.Count(value => value);
         bool countMode = options.Mode == SimplificationMode.TargetVertexCount;
@@ -236,23 +269,10 @@ public static class SurfaceSimplifier
             sourceToSelected[source] = selectedIndex;
         }
 
-        int seedTarget = Math.Min(usedVertexCount, Math.Max(protectedVertexCount, Math.Max(32, (int)Math.Ceiling(Math.Sqrt(usedVertexCount) * 2.0))));
-        if (countMode)
-            seedTarget = Math.Min(seedTarget, options.TargetVertexCount);
-        AddSpatialExtrema(vertices, used, seedTarget, selected, sourceToSelected);
-        FillDeterministically(vertices, used, seedTarget, selected, sourceToSelected);
-
-        int[] selectedSegments = new int[protectedEdges.Count * 2];
-        for (int edge = 0; edge < protectedEdges.Count; edge++)
-        {
-            (int a, int b) = protectedEdges[edge];
-            selectedSegments[edge * 2] = sourceToSelected[a];
-            selectedSegments[edge * 2 + 1] = sourceToSelected[b];
-        }
-
-        var referenceProjector = new MeshHeightProjector(vertices, inputVertexCount, faces, inputFaceCount);
-        var referenceDomain = new SurfaceDeviationEvaluator.DomainCoverageIndex(
-            vertices, faces, options.NumericalTolerance);
+        var lockedEdges = new HashSet<long>(IndexedMeshTools.EdgeKeyComparer.Instance);
+        var lockedSegments = new List<int>(); // incoming edges the refinement locks
+        var selectedBoundary = new HashSet<long>(IndexedMeshTools.EdgeKeyComparer.Instance);
+        var segments = new List<int>();
         Result? bestCountCandidate = null;
         Result StopCountOrFallback(int rounds, TerminationReason failureReason, string diagnostic) =>
             bestCountCandidate != null
@@ -262,9 +282,15 @@ public static class SurfaceSimplifier
         {
             cancellation.ThrowIfCancelled();
             phaseStarted = Stopwatch.GetTimestamp();
+            segments.Clear();
+            selectedBoundary.Clear();
+            lines.AppendSegments(sourceToSelected, segments, selectedBoundary);
+            int[] lineSegments = segments.ToArray();
+            for (int i = 0; i < lineSegments.Length; i += 2)
+                lockedEdges.Add(IndexedMeshTools.GetEdgeKey(lineSegments[i], lineSegments[i + 1]));
+            segments.AddRange(lockedSegments);
             bool candidateBuilt = TryBuildCandidate(
-                selected, selectedSegments, referenceDomain,
-                options.ShouldCancel,
+                selected, segments, lineSegments, selectedBoundary, cancellation,
                 out double[] candidateVertices, out int[] candidateFaces, out string? buildFailure);
             options.RecordPhase?.Invoke(Phase.Triangulation, Stopwatch.GetElapsedTime(phaseStarted));
             if (!candidateBuilt)
@@ -273,29 +299,23 @@ public static class SurfaceSimplifier
             }
 
             phaseStarted = Stopwatch.GetTimestamp();
-            if (!RequiredEdgesExist(candidateFaces, selectedSegments, selected, candidateVertices, options.NumericalTolerance))
-            {
-                options.RecordPhase?.Invoke(Phase.Verification, Stopwatch.GetElapsedTime(phaseStarted));
-                return StopCountOrFallback(round, TerminationReason.VerificationFailed,
-                    "The candidate triangulation did not preserve every required segment.");
-            }
-
             MeshTopologyValidator.BoundaryGraphAnalysis candidateTopology =
                 MeshTopologyValidator.AnalyzeBoundaryGraph(candidateFaces, candidateFaces.Length / 3);
             if (candidateTopology.NonManifoldEdgeCount != 0 ||
                 candidateTopology.HasOpenBoundaryChains ||
-                candidateTopology.BoundaryEdgeCount != inputBoundaryEdgeCount)
+                candidateTopology.BoundaryEdgeCount != selectedBoundary.Count)
             {
                 options.RecordPhase?.Invoke(Phase.Verification, Stopwatch.GetElapsedTime(phaseStarted));
                 return StopCountOrFallback(round, TerminationReason.VerificationFailed,
                     $"The candidate topology changed the terrain boundary or introduced a crack " +
-                    $"(boundary edges {inputBoundaryEdgeCount:N0} -> {candidateTopology.BoundaryEdgeCount:N0}, " +
+                    $"(boundary edges {selectedBoundary.Count:N0} -> {candidateTopology.BoundaryEdgeCount:N0}, " +
                     $"open chains {candidateTopology.HasOpenBoundaryChains}, " +
                     $"non-manifold edges {candidateTopology.NonManifoldEdgeCount:N0}).");
             }
 
+            var witnesses = new SurfaceDeviationEvaluator.FaceWitness[candidateFaces.Length / 3];
             SurfaceDeviationEvaluator.Result measured = SurfaceDeviationEvaluator.Evaluate(
-                vertices, faces, candidateVertices, candidateFaces, evaluatorOptions);
+                vertices, faces, candidateVertices, candidateFaces, evaluatorOptions, witnesses);
             options.RecordPhase?.Invoke(Phase.Verification, Stopwatch.GetElapsedTime(phaseStarted));
             if (!measured.IsValid || !measured.HasEqualDomain)
             {
@@ -334,32 +354,15 @@ public static class SurfaceSimplifier
                     };
                 }
 
-                if (selected.Count >= options.TargetVertexCount)
-                {
-                    return StopCountOrFallback(
-                        round, TerminationReason.NoReductionAchieved,
-                        "The target point set did not produce a smaller verified mesh.");
-                }
-
-                int beforeCountRefinement = selected.Count;
                 phaseStarted = Stopwatch.GetTimestamp();
-                if (double.IsFinite(measured.WorstX) && selected.Count < options.TargetVertexCount &&
-                    referenceProjector.TryProjectZ(
-                        measured.WorstX, measured.WorstY, 0.0, options.NumericalTolerance,
-                        out double countWitnessZ, out MeshHeightProjector.ProjectionStatus countWitnessStatus) &&
-                    countWitnessStatus == MeshHeightProjector.ProjectionStatus.Projected)
-                {
-                    selected.TryAdd(measured.WorstX, measured.WorstY, countWitnessZ, out _);
-                }
-
-                AddLargestSourceErrors(
-                    vertices, used, sourceToSelected, selected, candidateVertices, candidateFaces,
-                    maximumDeviation: -1.0, tolerance: options.NumericalTolerance, cancellation: cancellation,
-                    maxAdditions: options.TargetVertexCount - selected.Count);
+                bool countRefined = Refine(
+                    vertices, faces, witnesses,
+                    Math.Max(numericalVerticalTolerance, measured.MaximumDeviation * CountModeErrorShare), sourceToSelected, selected, lockedSegments, lockedEdges,
+                    maxAdditions: Math.Min(options.TargetVertexCount - selected.Count, Math.Max(32, selected.Count / 2)));
                 options.RecordPhase?.Invoke(Phase.Refinement, Stopwatch.GetElapsedTime(phaseStarted));
-                if (selected.Count == beforeCountRefinement)
+                if (!countRefined)
                     return StopCountOrFallback(round, TerminationReason.NoProgress,
-                        "Count-mode refinement found no additional surface samples.");
+                        "No further refinement fits the target.");
                 continue;
             }
 
@@ -386,22 +389,12 @@ public static class SurfaceSimplifier
                 };
             }
 
-            int before = selected.Count;
             phaseStarted = Stopwatch.GetTimestamp();
-            if (double.IsFinite(measured.WorstX) &&
-                referenceProjector.TryProjectZ(
-                    measured.WorstX, measured.WorstY, 0.0, options.NumericalTolerance,
-                    out double witnessZ, out MeshHeightProjector.ProjectionStatus witnessStatus) &&
-                witnessStatus == MeshHeightProjector.ProjectionStatus.Projected)
-            {
-                selected.TryAdd(measured.WorstX, measured.WorstY, witnessZ, out _);
-            }
-
-            AddLargestSourceErrors(
-                vertices, used, sourceToSelected, selected, candidateVertices, candidateFaces,
-                options.MaximumDeviation, options.NumericalTolerance, cancellation, int.MaxValue);
+            bool refined = Refine(
+                vertices, faces, witnesses, options.MaximumDeviation + numericalVerticalTolerance,
+                sourceToSelected, selected, lockedSegments, lockedEdges, int.MaxValue);
             options.RecordPhase?.Invoke(Phase.Refinement, Stopwatch.GetElapsedTime(phaseStarted));
-            if (selected.Count == before)
+            if (!refined)
             {
                 return Fallback(vertices, faces, protectedVertexCount, round, TerminationReason.NoProgress,
                     $"Refinement stalled at a measured maximum deviation of {measured.MaximumDeviation:G6}.");
@@ -418,21 +411,39 @@ public static class SurfaceSimplifier
             $"The simplifier reached its {options.MaximumRounds}-round resource limit before satisfying the active mode.");
     }
 
+    /// <summary>
+    /// How far a thinned border may leave the drawn one in plan. Border points off by this much all the way round
+    /// change the covered area by about half of what <see cref="SurfaceDeviationEvaluator"/> takes as equal.
+    /// </summary>
+    private static double BorderTolerance(
+        double[] vertices, int faceCount, HashSet<long> boundaryEdges, double area, Options options)
+    {
+        double length = 0.0;
+        foreach (long key in boundaryEdges.OrderBy(static key => key))
+        {
+            int a = (int)(key >> 32), b = (int)(key & 0xffffffffL);
+            length += Math.Sqrt(Geometry2D.DistanceSquared(
+                vertices[a * 3], vertices[(a * 3) + 1], vertices[b * 3], vertices[(b * 3) + 1]));
+        }
+        double allowedArea = Math.Max(options.NumericalTolerance * options.NumericalTolerance * faceCount, area * 1e-10);
+        return length > 0.0 ? Math.Min(options.LineTolerance ?? options.NumericalTolerance, allowedArea * 0.5 / length) : 0.0;
+    }
+
     private static bool TryBuildProtectedGeometry(
         int[] faces,
         int faceCount,
         int vertexCount,
         int[] requiredSegments,
         out bool[] used,
-        out bool[] protectedVertices,
         out List<(int A, int B)> protectedEdges,
-        out int boundaryEdgeCount,
+        out HashSet<long> boundaryEdges,
+        out HashSet<long> breaklineEdges,
         out string? failure)
     {
         used = new bool[vertexCount];
-        protectedVertices = new bool[vertexCount];
         protectedEdges = new List<(int A, int B)>();
-        boundaryEdgeCount = 0;
+        boundaryEdges = new HashSet<long>(IndexedMeshTools.EdgeKeyComparer.Instance);
+        breaklineEdges = new HashSet<long>(IndexedMeshTools.EdgeKeyComparer.Instance);
         failure = null;
         var incidence = new Dictionary<long, int>(Math.Max(8, faceCount * 2), IndexedMeshTools.EdgeKeyComparer.Instance);
         for (int face = 0; face < faceCount; face++)
@@ -453,7 +464,7 @@ public static class SurfaceSimplifier
             if (count == 1)
             {
                 protectedKeys.Add(key);
-                boundaryEdgeCount++;
+                boundaryEdges.Add(key);
             }
         }
 
@@ -480,12 +491,12 @@ public static class SurfaceSimplifier
                 return false;
             }
             protectedKeys.Add(key);
+            breaklineEdges.Add(key);
         }
 
         foreach (long key in protectedKeys.OrderBy(value => value))
         {
             int a = (int)(key >> 32), b = (int)(key & 0xffffffffL);
-            protectedVertices[a] = protectedVertices[b] = true;
             protectedEdges.Add((a, b));
         }
         return true;
@@ -510,170 +521,259 @@ public static class SurfaceSimplifier
         return Math.Max(1.0, maxZ - minZ);
     }
 
-    private static void AddSpatialExtrema(double[] vertices, bool[] used, int target, SelectedPoints selected, int[] sourceToSelected)
-    {
-        if (selected.Count >= target)
-            return;
-        double minX = double.MaxValue, maxX = double.MinValue, minY = double.MaxValue, maxY = double.MinValue;
-        for (int i = 0; i < used.Length; i++)
-        {
-            if (!used[i]) continue;
-            minX = Math.Min(minX, vertices[i * 3]); maxX = Math.Max(maxX, vertices[i * 3]);
-            minY = Math.Min(minY, vertices[i * 3 + 1]); maxY = Math.Max(maxY, vertices[i * 3 + 1]);
-        }
-        int cellTarget = Math.Max(1, (target - selected.Count) / 2);
-        double width = Math.Max(maxX - minX, 1e-12), height = Math.Max(maxY - minY, 1e-12);
-        int xCells = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(cellTarget * width / height)));
-        int yCells = Math.Max(1, (int)Math.Ceiling((double)cellTarget / xCells));
-        int[] low = Enumerable.Repeat(-1, xCells * yCells).ToArray();
-        int[] high = Enumerable.Repeat(-1, xCells * yCells).ToArray();
-        for (int source = 0; source < used.Length; source++)
-        {
-            if (!used[source] || sourceToSelected[source] >= 0) continue;
-            int x = Math.Min(xCells - 1, (int)((vertices[source * 3] - minX) / width * xCells));
-            int y = Math.Min(yCells - 1, (int)((vertices[source * 3 + 1] - minY) / height * yCells));
-            int cell = y * xCells + x;
-            if (low[cell] < 0 || vertices[source * 3 + 2] < vertices[low[cell] * 3 + 2]) low[cell] = source;
-            if (high[cell] < 0 || vertices[source * 3 + 2] > vertices[high[cell] * 3 + 2]) high[cell] = source;
-        }
-        for (int cell = 0; cell < low.Length && selected.Count < target; cell++)
-        {
-            Add(low[cell]);
-            if (selected.Count < target) Add(high[cell]);
-        }
-        void Add(int source)
-        {
-            if (source < 0 || sourceToSelected[source] >= 0) return;
-            selected.TryAddSource(source, out int selectedIndex);
-            sourceToSelected[source] = selectedIndex;
-        }
-    }
-
-    private static void FillDeterministically(double[] vertices, bool[] used, int target, SelectedPoints selected, int[] sourceToSelected)
-    {
-        for (int source = 0; source < used.Length && selected.Count < target; source++)
-        {
-            if (!used[source] || sourceToSelected[source] >= 0) continue;
-            selected.TryAddSource(source, out int selectedIndex);
-            sourceToSelected[source] = selectedIndex;
-        }
-    }
-
+    /// <summary>
+    /// Triangulates the selected points under their own indices and keeps the part inside the terrain. It goes to
+    /// the triangulator directly: TinEngine prepares raw survey input, and its fallback drops segments and points.
+    /// </summary>
     private static bool TryBuildCandidate(
         SelectedPoints selected,
-        int[] segments,
-        SurfaceDeviationEvaluator.DomainCoverageIndex referenceDomain,
-        Func<bool>? shouldCancel,
+        List<int> segments,
+        int[] requiredSegments,
+        HashSet<long> boundaryEdges,
+        CancellationProbe cancellation,
         out double[] vertices,
         out int[] faces,
         out string? failure)
     {
-        double[] selectedVertices = selected.Vertices.ToArray();
-        var xy = new double[selected.Count * 2];
-        var z = new double[selected.Count];
-        for (int i = 0; i < selected.Count; i++)
+        vertices = Array.Empty<double>();
+        faces = Array.Empty<int>();
+        var polygon = new Polygon(selected.Count);
+        var points = new Vertex[selected.Count];
+        for (int i = 0; i < points.Length; i++)
         {
-            xy[i * 2] = selectedVertices[i * 3]; xy[i * 2 + 1] = selectedVertices[i * 3 + 1]; z[i] = selectedVertices[i * 3 + 2];
+            points[i] = new Vertex(selected.Vertices[i * 3], selected.Vertices[(i * 3) + 1]) { ID = i };
+            polygon.Add(points[i]);
         }
-        TinResult? tin = new TinEngine().Build(
-            xy, z, segments, QualitySettings.None, out failure,
-            useConvexHull: true, shouldCancel: shouldCancel, includeEdgeTopology: false);
-        if (tin is null)
+        for (int i = 0; i < segments.Count; i += 2)
         {
-            vertices = Array.Empty<double>(); faces = Array.Empty<int>();
+            if (segments[i] != segments[i + 1])
+                polygon.Add(new Segment(points[segments[i]], points[segments[i + 1]], 1), false);
+        }
+
+        TriangleNetExtractor.Result mesh;
+        try
+        {
+            mesh = TriangleNetExtractor.Extract(
+                TriangulationHelper.TriangulatePolygon(polygon, new ConstraintOptions { Convex = true }));
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            failure = $"The reduced points could not be triangulated: {exception.Message}";
+            return false;
+        }
+        cancellation.ThrowIfCancelled();
+
+        var hullFaces = new int[mesh.Faces.Length];
+        var edges = new HashSet<long>(hullFaces.Length, IndexedMeshTools.EdgeKeyComparer.Instance);
+        for (int i = 0; i < hullFaces.Length; i++)
+        {
+            hullFaces[i] = mesh.SourceIds[mesh.Faces[i]];
+            if ((uint)hullFaces[i] >= (uint)selected.Count)
+            {
+                failure = "The triangulator added a point where required edges cross.";
+                return false;
+            }
+        }
+        for (int i = 0; i < hullFaces.Length; i++)
+            edges.Add(IndexedMeshTools.GetEdgeKey(hullFaces[i], hullFaces[i - (i % 3) + ((i + 1) % 3)]));
+        for (int i = 0; i < requiredSegments.Length; i += 2)
+        {
+            if (!edges.Contains(IndexedMeshTools.GetEdgeKey(requiredSegments[i], requiredSegments[i + 1])))
+            {
+                failure = "The candidate triangulation did not preserve every required segment.";
+                return false;
+            }
+        }
+
+        bool[]? inside = ClassifyByBoundary(hullFaces, hullFaces.Length / 3, boundaryEdges);
+        if (inside == null)
+        {
+            failure = "The terrain border does not separate inside from outside.";
             return false;
         }
 
-        var keptFaces = new List<int>(tin.Faces.Length);
-        for (int face = 0; face < tin.FaceCount; face++)
+        var keptFaces = new List<int>(hullFaces.Length);
+        for (int i = 0; i < hullFaces.Length; i++)
         {
-            if ((face & 255) == 0 && shouldCancel?.Invoke() == true) throw new OperationCanceledException("Simplification cancelled.");
-            int a = tin.Faces[face * 3], b = tin.Faces[face * 3 + 1], c = tin.Faces[face * 3 + 2];
-            if (referenceDomain.CoversTriangle(tin.Vertices, a, b, c))
-            {
-                keptFaces.Add(a); keptFaces.Add(b); keptFaces.Add(c);
-            }
+            if (inside[i / 3])
+                keptFaces.Add(hullFaces[i]);
         }
         if (keptFaces.Count == 0)
         {
-            vertices = Array.Empty<double>(); faces = Array.Empty<int>(); failure = "Triangulation produced no faces inside the incoming terrain domain.";
+            failure = "Triangulation produced no faces inside the incoming terrain domain.";
             return false;
         }
-        Compact(tin.Vertices, keptFaces, out vertices, out faces);
+        Compact(selected.Vertices, keptFaces, out vertices, out faces);
         failure = null;
         return true;
     }
 
-    private static void Compact(double[] inputVertices, List<int> inputFaces, out double[] vertices, out int[] faces)
+    /// <summary>
+    /// Which faces of a hull triangulation lie inside the terrain, from its boundary edges alone: crossing one
+    /// changes side, crossing any other edge does not, and beyond the hull is outside. A border that is straight
+    /// but for rounding leaves hull slivers just outside it, far thinner than any tolerance, which measuring
+    /// covered area cannot tell from inside. Null when the edges do not give one consistent answer.
+    /// </summary>
+    private static bool[]? ClassifyByBoundary(int[] faces, int faceCount, HashSet<long> boundaryEdges)
     {
-        var oldToNew = new int[inputVertices.Length / 3];
+        var edgeFaces = new Dictionary<long, (int First, int Second)>(faceCount * 2, IndexedMeshTools.EdgeKeyComparer.Instance);
+        for (int face = 0; face < faceCount; face++)
+        {
+            for (int corner = 0; corner < 3; corner++)
+            {
+                long key = EdgeKey(faces, face, corner);
+                if (!edgeFaces.TryGetValue(key, out (int First, int Second) pair))
+                    edgeFaces[key] = (face, -1);
+                else if (pair.Second < 0)
+                    edgeFaces[key] = (pair.First, face);
+                else
+                    return null;
+            }
+        }
+
+        var inside = new bool[faceCount];
+        var known = new bool[faceCount];
+        var pending = new Queue<int>();
+        foreach ((long key, (int first, int second)) in edgeFaces)
+        {
+            if (second < 0 && !Assign(first, boundaryEdges.Contains(key)))
+                return null;
+        }
+
+        int reached = 0;
+        while (pending.TryDequeue(out int face))
+        {
+            reached++;
+            for (int corner = 0; corner < 3; corner++)
+            {
+                long key = EdgeKey(faces, face, corner);
+                (int first, int second) = edgeFaces[key];
+                int neighbour = first == face ? second : first;
+                if (neighbour >= 0 && !Assign(neighbour, inside[face] ^ boundaryEdges.Contains(key)))
+                    return null;
+            }
+        }
+        return reached == faceCount ? inside : null;
+
+        bool Assign(int face, bool value)
+        {
+            if (known[face])
+                return inside[face] == value;
+            known[face] = true;
+            inside[face] = value;
+            pending.Enqueue(face);
+            return true;
+        }
+
+        static long EdgeKey(int[] faces, int face, int corner) =>
+            IndexedMeshTools.GetEdgeKey(faces[(face * 3) + corner], faces[(face * 3) + ((corner + 1) % 3)]);
+    }
+
+    private static void Compact(List<double> inputVertices, List<int> inputFaces, out double[] vertices, out int[] faces)
+    {
+        var oldToNew = new int[inputVertices.Count / 3];
         Array.Fill(oldToNew, -1);
         int count = 0;
         foreach (int old in inputFaces)
             if (oldToNew[old] < 0) oldToNew[old] = count++;
         vertices = new double[count * 3];
         for (int old = 0; old < oldToNew.Length; old++)
-            if (oldToNew[old] >= 0) Array.Copy(inputVertices, old * 3, vertices, oldToNew[old] * 3, 3);
+            if (oldToNew[old] >= 0) inputVertices.CopyTo(old * 3, vertices, oldToNew[old] * 3, 3);
         faces = new int[inputFaces.Count];
         for (int i = 0; i < faces.Length; i++) faces[i] = oldToNew[inputFaces[i]];
     }
 
-    private static bool RequiredEdgesExist(int[] faces, int[] segments, SelectedPoints selected, double[] candidateVertices, double tolerance)
-    {
-        var candidateByCell = new SelectedPoints(candidateVertices, tolerance);
-        for (int i = 0; i < candidateVertices.Length / 3; i++) candidateByCell.TryAddSource(i, out _);
-        var candidateEdges = new HashSet<long>(IndexedMeshTools.EdgeKeyComparer.Instance);
-        for (int face = 0; face < faces.Length / 3; face++)
-        {
-            int a = faces[face * 3], b = faces[face * 3 + 1], c = faces[face * 3 + 2];
-            candidateEdges.Add(IndexedMeshTools.GetEdgeKey(a, b)); candidateEdges.Add(IndexedMeshTools.GetEdgeKey(b, c)); candidateEdges.Add(IndexedMeshTools.GetEdgeKey(c, a));
-        }
-        for (int segment = 0; segment < segments.Length / 2; segment++)
-        {
-            int sa = segments[segment * 2], sb = segments[segment * 2 + 1];
-            if (!candidateByCell.TryAdd(selected.Vertices[sa * 3], selected.Vertices[sa * 3 + 1], selected.Vertices[sa * 3 + 2], out int a) &&
-                !candidateByCell.TryAdd(selected.Vertices[sb * 3], selected.Vertices[sb * 3 + 1], selected.Vertices[sb * 3 + 2], out int b) &&
-                candidateEdges.Contains(IndexedMeshTools.GetEdgeKey(a, b)))
-                continue;
-            return false;
-        }
-        return true;
-    }
-
-    private static void AddLargestSourceErrors(
-        double[] sourceVertices,
-        bool[] used,
+    /// <summary>
+    /// Corrects each output triangle once, where it is furthest from the incoming mesh: one vertex per triangle,
+    /// so samples do not pile up beside each other. Adds the nearest unused corner of the incoming face there.
+    /// When all three are in use the error is a crease running between them, so the nearest edge not
+    /// locked yet is locked instead; with all three locked the incoming face itself is back.
+    /// Incoming edges never cross, so this always works towards the incoming mesh. Returns false when nothing
+    /// could be added.
+    /// </summary>
+    private static bool Refine(
+        double[] vertices,
+        int[] faces,
+        SurfaceDeviationEvaluator.FaceWitness[] witnesses,
+        double allowedDeviation,
         int[] sourceToSelected,
         SelectedPoints selected,
-        double[] candidateVertices,
-        int[] candidateFaces,
-        double maximumDeviation,
-        double tolerance,
-        CancellationProbe cancellation,
+        List<int> segments,
+        HashSet<long> lockedEdges,
         int maxAdditions)
     {
-        var projector = new MeshHeightProjector(candidateVertices, candidateVertices.Length / 3, candidateFaces, candidateFaces.Length / 3);
-        var errors = new List<SourceError>();
-        for (int source = 0; source < used.Length; source++)
+        int[] ranked = Enumerable.Range(0, witnesses.Length)
+            .Where(face => witnesses[face].Deviation > allowedDeviation)
+            .OrderByDescending(face => witnesses[face].Deviation).ThenBy(face => face)
+            .ToArray();
+        int additions = 0;
+        bool changed = false;
+        var lockedNow = new HashSet<long>(IndexedMeshTools.EdgeKeyComparer.Instance);
+        foreach (int face in ranked)
         {
-            cancellation.ThrowIfCancelledOften();
-            if (!used[source] || sourceToSelected[source] >= 0) continue;
-            double x = sourceVertices[source * 3], y = sourceVertices[source * 3 + 1], z = sourceVertices[source * 3 + 2];
-            if (!projector.TryProjectZ(x, y, z, tolerance, out double projected, out MeshHeightProjector.ProjectionStatus status) ||
-                status != MeshHeightProjector.ProjectionStatus.Projected) continue;
-            double error = Math.Abs(z - projected);
-            if (error > maximumDeviation) errors.Add(new SourceError(source, error));
+            SurfaceDeviationEvaluator.FaceWitness witness = witnesses[face];
+            int nearest = -1;
+            double nearestDistance = double.MaxValue;
+            int edgeA = -1, edgeB = -1;
+            double edgeDistance = double.MaxValue;
+            bool awaitsLock = false;
+            for (int corner = 0; corner < 3; corner++)
+            {
+                int a = faces[(witness.ReferenceFace * 3) + corner];
+                int b = faces[(witness.ReferenceFace * 3) + ((corner + 1) % 3)];
+                double dx = vertices[a * 3] - witness.X, dy = vertices[(a * 3) + 1] - witness.Y;
+                double distance = Math.Sqrt((dx * dx) + (dy * dy));
+                if (sourceToSelected[a] < 0 && distance < nearestDistance)
+                {
+                    nearest = a;
+                    nearestDistance = distance;
+                }
+                int edgeStart = sourceToSelected[a], edgeEnd = sourceToSelected[b];
+                if (edgeStart < 0 || edgeEnd < 0 || edgeStart == edgeEnd)
+                    continue;
+                long edge = IndexedMeshTools.GetEdgeKey(edgeStart, edgeEnd);
+                awaitsLock |= lockedNow.Contains(edge);
+                if (lockedEdges.Contains(edge))
+                    continue;
+                distance = Geometry2D.DistanceToSegment(
+                    witness.X, witness.Y, vertices[a * 3], vertices[(a * 3) + 1], vertices[b * 3], vertices[(b * 3) + 1]);
+                if (distance < edgeDistance)
+                {
+                    (edgeA, edgeB) = (a, b);
+                    edgeDistance = distance;
+                }
+            }
+
+            if (nearest >= 0)
+            {
+                if (additions >= maxAdditions)
+                    continue;
+                if (selected.TryAddSource(nearest, out int selectedIndex))
+                    additions++;
+                sourceToSelected[nearest] = selectedIndex;
+                changed = true;
+                continue;
+            }
+
+            if (edgeA >= 0)
+            {
+                int selectedA = sourceToSelected[edgeA], selectedB = sourceToSelected[edgeB];
+                long edge = IndexedMeshTools.GetEdgeKey(selectedA, selectedB);
+                lockedEdges.Add(edge);
+                lockedNow.Add(edge);
+                segments.Add(selectedA);
+                segments.Add(selectedB);
+                changed = true;
+            }
+            else if (!awaitsLock && additions < maxAdditions && selected.TryAdd(witness.X, witness.Y, witness.ReferenceZ, out _))
+            {
+                // The locks were in place and did not help. Before that, a point here would sit a rounding error
+                // off an edge locked this round, and leave a triangle with no area against it.
+                additions++;
+                changed = true;
+            }
         }
-        // Grow geometrically so release-scale meshes do not spend most of the round budget
-        // making tiny refinements. Ranking and tie order remain deterministic.
-        int addCount = Math.Min(maxAdditions, Math.Max(32, selected.Count / 2));
-        if (addCount <= 0)
-            return;
-        foreach (SourceError error in errors.OrderByDescending(value => value.Error).ThenBy(value => value.SourceIndex).Take(addCount))
-        {
-            selected.TryAddSource(error.SourceIndex, out int selectedIndex);
-            sourceToSelected[error.SourceIndex] = selectedIndex;
-        }
+        return changed;
     }
 
     private static Result AcceptedInputForCount(

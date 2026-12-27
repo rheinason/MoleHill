@@ -83,6 +83,41 @@ beta prereleases. Earlier versions are recorded only in the git history.
 - It works on terrains with **Live** ticked. **Update While Dragging** in Terrain Settings turns it off; it is on
   by default.
 
+**Improved**
+- **Simplify** picks its points far better. For the same **Max Deviation** it keeps a fraction of the vertices it
+  did (rolling terrain at 0.05 m: 3,400 instead of 20,800), and **Vertices** and **Keep %** land much closer to the
+  original surface. It is also several times faster on large terrains.
+- **Simplify** no longer keeps every point along borders and breaklines. A breakline stays on its drawn line in plan
+  and height, within half the document tolerance; points along its straight stretches go. A straight border keeps only
+  the points its height needs. Flat ground comes down to its corners.
+- Pads, paths and breaklines shade with crisp edges, however large the triangles beside them are. The terrain is
+  unwelded along those lines where it folds by 10° or more, in the preview, in renders and in the baked mesh.
+  A display mode that shows unwelded edges draws them as lines on the baked mesh; turn mesh edges off there to
+  hide them. Natural ground stays smooth.
+
+**Fixed**
+- **Simplify** gave up on terrain with crisp edges, such as a pad with batters, and left it unchanged.
+- **Simplify** below **Grade Path** could refuse the terrain, or barely reduce it because it kept the cross-sections the
+  road was worked out from. It now keeps the road edges and drops the rest.
+- **Simplify** refused the whole terrain when another card, such as Smooth, had moved one breakline. It now keeps the parts
+  of that breakline still on the terrain, and says so in **Status**.
+- **Simplify** after **Remesh** refused to simplify ("changed the terrain boundary or introduced a crack", "did
+  not preserve every required segment", "XY domains differ") and left the terrain as it was, in all three modes.
+- Retaining walls were drawn black until the terrain had been baked once. They now use their layer's colour.
+- **Bake** on a hidden terrain did nothing without saying so. It now tells you to show the terrain first.
+
+## 1.9.1-beta — 2026-12-21
+
+**Fixed**
+- **Section Along Curve** cut off a sharp crest or ditch between two samples. The profile now has a point at
+  every triangle edge the path crosses, so it is exact on straight paths at any **Sample Interval**. A hole in
+  the terrain shows as a gap.
+- **Grasshopper Add Geometry** could flip a Terrain's ridges and fill its courtyards or concave outline. With a
+  **Terrain** wired and no **Boundary**, it now changes only the triangles the new geometry touches. Points
+  outside the Terrain are ignored with a warning; wire a **Boundary** to extend it. With a **Boundary**, the
+  Terrain's own breaklines are kept as edges. A bare **Mesh** works as before.
+- Grasshopper Add Geometry accepts a **Terrain** without a **Mesh**.
+
 ## 1.9.0-beta — 2026-12-21
 
 **LandXML export** (`mhExportLandXml`)

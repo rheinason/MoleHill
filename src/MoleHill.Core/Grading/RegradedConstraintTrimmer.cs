@@ -66,7 +66,7 @@ internal static class RegradedConstraintTrimmer
             void Flush()
             {
                 if (run.Count >= 6)
-                    result.Add(new ConstraintPolyline(run.ToArray(), run.Count / 3, IsClosed: false, line.PreserveInputElevation));
+                    result.Add(new ConstraintPolyline(run.ToArray(), run.Count / 3, IsClosed: false, line.PreserveInputElevation, line.IsPlanningLine));
                 run.Clear();
             }
 

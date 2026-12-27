@@ -1,4 +1,4 @@
-﻿using MoleHill.Rhino.Model;
+using MoleHill.Rhino.Model;
 using Rhino;
 using Rhino.DocObjects;
 using Rhino.Geometry;
@@ -749,6 +749,14 @@ internal sealed partial class TerrainController
         if (terrain == null || (scatterId.HasValue && !terrain.Objects.OfType<ScatterObjectDefinition>().Any(item => item.Id == scatterId && item.IsEnabled)))
             return;
 
+        if (!terrain.IsVisible)
+        {
+            terrain.LastBuildMessage = "Not baked: the terrain is hidden. Show it with the eye button, then bake again.";
+            RhinoApp.WriteLine($"MoleHill: '{terrain.Name}' was not baked because it is hidden. Show it with the eye button, then bake again.");
+            RaiseStateChanged();
+            return;
+        }
+
         using TerrainUndoTransaction? undo = BeginTerrainUndoTransaction(doc, scatterId.HasValue ? "Bake MoleHill Scatter" : "Bake MoleHill Terrain");
         var runtimeCache = GetRuntimeCache(doc.RuntimeSerialNumber, terrain.TerrainId);
         bool requiresCurrentFinalBuild = runtimeCache.DisplayState?.TerrainMesh == null ||
@@ -772,7 +780,7 @@ internal sealed partial class TerrainController
         }
 
         var displayState = runtimeCache.DisplayState;
-        if (displayState == null || !terrain.IsVisible)
+        if (displayState == null)
             return;
 
         FinishColoring(doc, terrain, displayState);
@@ -807,7 +815,7 @@ internal sealed partial class TerrainController
             if (terrainMesh != null)
             {
                 // Bake what the viewport shades, seams and all — see TerrainPresentationMesh.
-                Mesh presentation = TerrainPresentationMesh.CreateForDisplay(terrainMesh) ?? terrainMesh;
+                Mesh presentation = TerrainPresentationMesh.CreateForDisplay(terrainMesh, displayState, doc.ModelAbsoluteTolerance) ?? terrainMesh;
                 bool analysisColoured = presentation.VertexColors.Count > 0 && presentation.VertexColors.Count == presentation.Vertices.Count;
                 // Prepared before the copy, so the copy carries the texture coordinates.
                 string? surfaceImageProblem = null;

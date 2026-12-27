@@ -82,11 +82,23 @@ internal static class TerrainPresentationMesh
     private const double MitreCreaseAngleDegrees = 70.0;
 
     /// <summary>
-    /// A shading copy of <paramref name="mesh"/> with its wall seams unwelded, or the input itself when
-    /// there is nothing to do. Never mutates the input. Returns the input unchanged if anything fails,
+    /// A fold at least this sharp along a designed line (breakline, pad or path edge) is unwelded, so a pad
+    /// top shades flat however large its triangles are. Angle alone cannot decide it: rough natural ground
+    /// folds as sharply as a batter, and unwelding it at any useful angle facets it.
+    /// </summary>
+    private const double DesignCreaseAngleDegrees = 10.0;
+
+    /// <summary>The shading copy of a published terrain, creased along the lines its build kept as edges.</summary>
+    /// <remarks>Contours are in <see cref="TerrainDisplayState.ElevationConstraints"/> and never crease.</remarks>
+    public static Mesh? CreateForDisplay(Mesh? mesh, TerrainDisplayState state, double tolerance) =>
+        CreateForDisplay(mesh, state.HardConstraints, tolerance);
+
+    /// <summary>
+    /// A shading copy of <paramref name="mesh"/> with its wall seams and designed creases unwelded, or the
+    /// input itself when there is nothing to do. Never mutates the input. Returns the input unchanged if anything fails,
     /// so a presentation concern can never cost the user their geometry.
     /// </summary>
-    public static Mesh? CreateForDisplay(Mesh? mesh)
+    public static Mesh? CreateForDisplay(Mesh? mesh, IReadOnlyList<ConstraintPolyline>? designLines = null, double tolerance = 0.0)
     {
         if (mesh == null || mesh.Faces.Count == 0)
             return mesh;
@@ -98,7 +110,7 @@ internal static class TerrainPresentationMesh
         }
 
         // Outside the lock: a worker making a copy must not hold up a redraw looking up another mesh.
-        Mesh made = MakeShadingCopy(mesh);
+        Mesh made = MakeShadingCopy(mesh, designLines, tolerance);
         lock (Gate)
         {
             if (ShadingCopies.TryGetValue(mesh, out Mesh? shaded))
@@ -112,17 +124,18 @@ internal static class TerrainPresentationMesh
         }
     }
 
-    private static Mesh MakeShadingCopy(Mesh mesh)
+    private static Mesh MakeShadingCopy(Mesh mesh, IReadOnlyList<ConstraintPolyline>? designLines, double tolerance)
     {
         Mesh? copy = null;
         try
         {
-            if (TryCreateFromArrays(mesh, out Mesh? fromArrays))
+            DesignLineIndex? lines = CreateLineIndex(mesh, designLines, tolerance);
+            if (TryCreateFromArrays(mesh, lines, out Mesh? fromArrays))
                 return fromArrays;
 
             copy = mesh.DuplicateMesh();
             if (copy == null) return mesh;
-            if (!TryUnweldWallSeams(copy))
+            if (!TryUnweldSeams(copy, lines))
             {
                 copy.Dispose();
                 return mesh;
@@ -139,13 +152,25 @@ internal static class TerrainPresentationMesh
         }
     }
 
+    /// <summary>A mesh vertex is float-rounded, so it can sit that far off the line it was built on.</summary>
+    private static DesignLineIndex? CreateLineIndex(Mesh mesh, IReadOnlyList<ConstraintPolyline>? designLines, double tolerance)
+    {
+        if (designLines == null || designLines.Count == 0)
+            return null;
+        BoundingBox bounds = mesh.GetBoundingBox(false);
+        double magnitude = Math.Max(
+            Math.Max(Math.Abs(bounds.Min.X), Math.Abs(bounds.Max.X)),
+            Math.Max(Math.Abs(bounds.Min.Y), Math.Abs(bounds.Max.Y)));
+        return DesignLineIndex.Create(designLines, Math.Max(tolerance, magnitude / (1 << 22)));
+    }
+
     /// <summary>
     /// The shading copy built from the mesh's flat arrays by <see cref="ShadingSeamSplitter"/>, without
     /// Rhino's edge topology: that cost 33 of 44 ms on a 100,911-face terrain, on the UI thread at the first
     /// draw after every edit, and usually found no seam. Returns false (the caller falls back to the Rhino
     /// route) for a mesh the arrays do not describe one-to-one: quads, or no vertex normals.
     /// </summary>
-    private static bool TryCreateFromArrays(Mesh mesh, out Mesh result)
+    private static bool TryCreateFromArrays(Mesh mesh, DesignLineIndex? lines, out Mesh result)
     {
         result = mesh;
         if (mesh.Faces.QuadCount > 0 || mesh.Normals.Count != mesh.Vertices.Count)
@@ -162,7 +187,9 @@ internal static class TerrainPresentationMesh
             data.FaceCount,
             mesh.Normals.ToFloatArray(),
             WallFaceMinSlopeDegrees,
-            MitreCreaseAngleDegrees);
+            MitreCreaseAngleDegrees,
+            lines,
+            DesignCreaseAngleDegrees);
         if (split == null)
             return true;
 
@@ -192,7 +219,8 @@ internal static class TerrainPresentationMesh
     }
 
     /// <summary>
-    /// Unwelds every seam where a wall face meets a non-wall face, plus any mitre between two wall faces.
+    /// Unwelds every seam where a wall face meets a non-wall face, any mitre between two wall faces, and any
+    /// crease along a designed line.
     ///
     /// Classifying the FACES is what matters, rather than measuring the angle between them. A wall leaning
     /// 75° that meets ground sloping 20° the same way creases at only 55°, so an angle test set anywhere
@@ -200,7 +228,7 @@ internal static class TerrainPresentationMesh
     /// Verified live in Rhino on exactly that case: an angle test left the rail reading 47.5°, while this
     /// test split it into 75.0° for the wall and 20.0° for the ground.
     /// </summary>
-    private static bool TryUnweldWallSeams(Mesh mesh)
+    private static bool TryUnweldSeams(Mesh mesh, DesignLineIndex? lines)
     {
         mesh.FaceNormals.ComputeFaceNormals();
         int faceCount = mesh.Faces.Count;
@@ -215,6 +243,7 @@ internal static class TerrainPresentationMesh
             isWall[face] = Math.Abs(mesh.FaceNormals[face].Z) <= wallLimit;
 
         double mitreLimit = Math.Cos(RhinoMath.ToRadians(MitreCreaseAngleDegrees));
+        double creaseLimit = Math.Cos(RhinoMath.ToRadians(DesignCreaseAngleDegrees));
         var seams = new List<int>();
         global::Rhino.Geometry.Collections.MeshTopologyEdgeList edges = mesh.TopologyEdges;
         for (int edge = 0; edge < edges.Count; edge++)
@@ -234,12 +263,23 @@ internal static class TerrainPresentationMesh
                 continue;
             }
 
-            if (!isWall[a])
+            if (!isWall[a] && lines == null)
                 continue;
 
             Vector3f na = mesh.FaceNormals[a];
             Vector3f nb = mesh.FaceNormals[b];
-            if ((na.X * nb.X) + (na.Y * nb.Y) + (na.Z * nb.Z) < mitreLimit)
+            double dot = (na.X * nb.X) + (na.Y * nb.Y) + (na.Z * nb.Z);
+            if (isWall[a] && dot < mitreLimit)
+            {
+                seams.Add(edge);
+                continue;
+            }
+
+            if (lines == null || dot >= creaseLimit)
+                continue;
+
+            Line line = edges.EdgeLine(edge);
+            if (lines.Contains(line.FromX, line.FromY, line.ToX, line.ToY))
                 seams.Add(edge);
         }
 

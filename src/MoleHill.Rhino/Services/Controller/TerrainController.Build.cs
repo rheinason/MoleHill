@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Globalization;
 using Eto.Forms;
+using MoleHill.Core.Engine;
 using MoleHill.Rhino.Model;
 using MoleHill.Rhino.UI;
 using Rhino;
@@ -351,18 +352,18 @@ internal sealed partial class TerrainController
         TerrainRuntimeCache uiCache = GetRuntimeCache(doc.RuntimeSerialNumber, terrain.TerrainId);
         uint docSerial = doc.RuntimeSerialNumber;
         Guid interimTerrainId = terrain.TerrainId;
-        Action<Mesh, Mesh?, TerrainColoring>? publishInterimGeometry = null;
+        Action<Mesh, Mesh?, IReadOnlyList<ConstraintPolyline>, TerrainColoring>? publishInterimGeometry = null;
         if (TerrainInterimPublishPolicy.ShouldPublishGeometryEarly(
                 mode,
                 uiCache.PeakDependentOutputsDuration,
                 uiCache.DisplayState != null))
         {
-            publishInterimGeometry = (primary, baseMesh, coloring) =>
+            publishInterimGeometry = (primary, baseMesh, designLines, coloring) =>
             {
                 Mesh primaryCopy = primary.DuplicateMesh();
                 Mesh? baseCopy = ReferenceEquals(baseMesh, primary) ? primaryCopy : baseMesh?.DuplicateMesh();
                 if (coloring.PreviewMesh == null)
-                    TerrainColoring.ReadyForDrawing(primaryCopy);
+                    TerrainColoring.ReadyForDrawing(primaryCopy, designLines, snapshot.ModelAbsoluteTolerance);
                 latency.Mark(TerrainLatencyPhase.InterimPublished);
                 RhinoApp.InvokeOnUiThread((Action)(() => PublishInterimGeometry(
                     docSerial,
@@ -558,21 +559,21 @@ internal sealed partial class TerrainController
         CancellationToken cancellationToken,
         Action<TerrainBuildProgress>? reportProgress = null,
         TerrainLatencyScope? latency = null,
-        Action<Mesh, Mesh?, TerrainColoring>? publishInterimGeometry = null)
+        Action<Mesh, Mesh?, IReadOnlyList<ConstraintPolyline>, TerrainColoring>? publishInterimGeometry = null)
     {
         var timer = Stopwatch.StartNew();
         latency?.Mark(TerrainLatencyPhase.WorkerStart);
         Task<TerrainColoring>? coloring = null;
         ulong primaryFingerprint = 0;
-        void ColorGeometry(Mesh primary, Mesh? baseMesh)
+        void ColorGeometry(Mesh primary, Mesh? baseMesh, IReadOnlyList<ConstraintPolyline> designLines)
         {
             // Reads the arrays once here, so the colouring and the output stages share them.
             primaryFingerprint = TerrainBuildService.ComputeMeshFingerprint(primary);
             if (TerrainColoring.ReadsOtherGeometry(snapshot.Terrain))
-                coloring = Task.FromResult(TerrainColoring.Prepare(snapshot, primary, baseMesh ?? primary));
+                coloring = Task.FromResult(TerrainColoring.Prepare(snapshot, primary, baseMesh ?? primary, designLines));
             else
-                coloring = Task.Run(() => TerrainColoring.Prepare(snapshot, primary, baseMesh ?? primary));
-            publishInterimGeometry?.Invoke(primary, baseMesh, coloring.GetAwaiter().GetResult());
+                coloring = Task.Run(() => TerrainColoring.Prepare(snapshot, primary, baseMesh ?? primary, designLines));
+            publishInterimGeometry?.Invoke(primary, baseMesh, designLines, coloring.GetAwaiter().GetResult());
         }
 
         try
