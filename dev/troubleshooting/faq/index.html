@@ -6758,6 +6758,12 @@ usage statistics. Installing and updating go through Rhino's Package Manager, on
 <p>It appears only inside Rhino.Inside.Revit (Revit 2025 or later). In plain Rhino it is hidden on purpose.</p>
 <h2 id="a-file-saved-in-a-newer-version-opens-read-only-or-not-at-all">A file saved in a newer version opens read-only or not at all.<a class="headerlink" href="#a-file-saved-in-a-newer-version-opens-read-only-or-not-at-all" title="Permanent link">¶</a></h2>
 <p>Document formats move forward between versions. Keep a copy of important files before updating, and update every machine that opens them.</p>
+<div class="admonition danger">
+<p class="admonition-title">MoleHill 1.8.0 and earlier can erase terrains</p>
+<p>Saving a file from 1.10.0-beta or later in MoleHill 1.8.0 or earlier erases its terrains. Install 1.8.1 or
+later on every computer that shares your files. Versions 1.8.1 to 1.9.1 cannot show those terrains, but
+keep them in the file.</p>
+</div>
 <h2 id="where-are-my-terrains-layers">Where are my terrain's layers?<a class="headerlink" href="#where-are-my-terrains-layers" title="Permanent link">¶</a></h2>
 <p>Under a <code>MoleHill</code> root named for the terrain. See <a href="../output/#output-is-on-the-wrong-layer">Output problems</a>.</p>
 
